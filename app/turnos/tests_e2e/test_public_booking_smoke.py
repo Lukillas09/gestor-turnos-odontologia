@@ -288,6 +288,8 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         self.page.fill("input[name='email']", "lucia.publica@example.com")
         self.page.fill("[name='motivo']", "Control E2E")
 
+        # El bloqueo del doble envío lo agrega un script diferido.
+        self.page.wait_for_load_state("load")
         guard_state = self.page.evaluate("""() => {
             const form = document.querySelector('[data-public-patient-form]');
             const button = form.querySelector('[data-public-submit]');
@@ -670,6 +672,8 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
                         "link", name="Cambiar horario"
                     ).click()
                     self.page.get_by_role("heading", name="Cambiar horario").wait_for()
+                    # Sin JavaScript "Guardar" queda habilitado: lo desactiva un script diferido.
+                    self.page.wait_for_load_state("load")
                     guardar = self.page.locator("[data-public-slot-continue]")
                     self.assertTrue(guardar.is_disabled())
                     nuevo = "12:00" if nombre == "mobile" else "12:30"

@@ -284,6 +284,9 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
         self.page.get_by_role("link", name="Volver al asiento").click()
 
         boton_finalizar = self.page.get_by_role("button", name="Finalizar", exact=True)
+        boton_finalizar.wait_for()
+        # El botón responde recién cuando el script de la página lo enlaza.
+        self.page.wait_for_load_state("load")
         boton_finalizar.focus()
         self.assertTrue(boton_finalizar.evaluate("elemento => document.activeElement === elemento"))
         self.page.keyboard.press("Enter")
@@ -316,6 +319,8 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
 
         self.page.get_by_role("link", name="Exportar", exact=True).click()
         self.page.get_by_role("heading", name="Exportar historia clínica completa").wait_for()
+        # Una descarga iniciada antes corta la carga de la página.
+        self.page.wait_for_load_state("load")
         self.page.get_by_label("Motivo de la exportación").select_option("solicitud_paciente")
         with self.page.expect_download() as descarga_info:
             self.page.get_by_role("button", name="Generar exportación").click()
