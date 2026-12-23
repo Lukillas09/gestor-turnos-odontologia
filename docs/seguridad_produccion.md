@@ -27,7 +27,7 @@ Estado actual:
 - El DNI por si solo ya no permite consultar turnos.
 - El acceso publico usa OTP por email enviado al contacto ya registrado del paciente.
 - Las respuestas al solicitar acceso son genericas para evitar enumeracion.
-- Los codigos OTP y tokens de accion se guardan hasheados.
+- Los codigos OTP se guardan con PBKDF2 y los tokens de accion, de 256 bits al azar, con HMAC-SHA256.
 - Cancelar y reprogramar requieren sesion publica verificada, `POST`, CSRF y permisos de un solo uso.
 - Los permisos quedan invalidos si cambia la version publica del turno.
 - La solicitud publica de turno exige DNI, guarda una fotografia en `SolicitudTurnoPublica` y no sobrescribe datos de un `Paciente` existente.

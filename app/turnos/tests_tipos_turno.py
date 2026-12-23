@@ -5,7 +5,6 @@ from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
@@ -47,6 +46,7 @@ from turnos.models import (
 )
 from turnos.notifications import _renderizar_email_turno
 from turnos.public_access.services import reprogramar_turno_publico_seguro
+from turnos.public_access.tokens import hash_token_accion
 from turnos.services import cancelar_turno, reprogramar_turno
 from turnos.solicitudes_publicas.services import crear_solicitud_publica_de_turno
 from turnos.tests import crear_idempotency_token_para_cliente
@@ -595,7 +595,7 @@ class TiposTurnoFlujoPublicoTests(TestCase):
             turno=turno,
             paciente=turno.paciente,
             tipo_accion=AccionPublicaTurno.TipoAccion.REPROGRAMAR,
-            token_hash=make_password(token),
+            token_hash=hash_token_accion(token),
             version_turno=turno.version_publica,
             expira_en=timezone.now() + timedelta(minutes=10),
         )
@@ -697,7 +697,7 @@ class TiposTurnoFlujoPublicoTests(TestCase):
             turno=turno,
             paciente=turno.paciente,
             tipo_accion=AccionPublicaTurno.TipoAccion.REPROGRAMAR,
-            token_hash=make_password(token),
+            token_hash=hash_token_accion(token),
             version_turno=turno.version_publica,
             expira_en=timezone.now() + timedelta(minutes=10),
         )

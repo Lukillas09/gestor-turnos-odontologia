@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 
 from historias.access_policy import registrar_evento_acceso_clinico
 from historias.models import AccesoClinicoAuditoria
@@ -34,6 +35,7 @@ from .tokens import (
     PUBLIC_ACTION_TOKENS_SESSION_KEY,
     generar_codigo_otp,
     generar_token_accion,
+    hash_token_accion,
     hash_valor_publico,
     normalizar_documento,
     obtener_ip_cliente,
@@ -386,7 +388,7 @@ def _generar_permisos_persistentes(paciente_id, turnos):
                 paciente_id=paciente_id,
                 turno=turno,
                 tipo_accion=tipo_accion,
-                token_hash=make_password(token),
+                token_hash=hash_token_accion(token),
                 version_turno=turno.version_publica,
                 expira_en=ahora + timedelta(seconds=settings.TURNOS_PUBLIC_ACTION_TOKEN_SECONDS),
             )
@@ -579,7 +581,7 @@ def _accion_publica_valida(accion, token, paciente_id, tipo_accion, *, turno=Non
     if turno.version_publica != accion.version_turno:
         return False
 
-    return check_password(token, accion.token_hash)
+    return constant_time_compare(hash_token_accion(token), accion.token_hash)
 
 
 def _consumir_accion(accion):

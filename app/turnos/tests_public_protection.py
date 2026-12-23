@@ -38,10 +38,15 @@ from turnos.public_access.rate_limit import (
     incrementar_limite,
     leer_contador,
 )
+from turnos.public_access.services import (
+    cancelar_turno_publico_seguro,
+    validar_accion_publica_sin_consumir,
+)
 from turnos.public_access.tokens import (
     PUBLIC_ACCESS_PENDING_CHALLENGE_KEY,
     PUBLIC_ACCESS_SESSION_KEY,
     PUBLIC_ACTION_TOKENS_SESSION_KEY,
+    hash_token_accion,
     hash_valor_publico,
 )
 from turnos.solicitudes_publicas.proteccion import (
@@ -554,6 +559,78 @@ class ProteccionesPublicasFailClosedTests(TestCase):
         self.assertFalse(AccionPublicaTurno.objects.exists())
         self.assertNotIn(PUBLIC_ACTION_TOKENS_SESSION_KEY, self.client.session)
 
+    def test_mis_turnos_emite_permisos_sin_hash_lento_ni_token_en_claro(self):
+        self._habilitar_sesion_publica()
+
+        with patch("turnos.public_access.services.make_password") as hash_lento:
+            respuesta = self.client.get(reverse("turnos:mis_turnos_publico"))
+
+        self.assertEqual(respuesta.status_code, 200)
+        hash_lento.assert_not_called()
+        tokens = self.client.session[PUBLIC_ACTION_TOKENS_SESSION_KEY]
+        self.assertEqual(len(tokens), 2)
+        for accion in AccionPublicaTurno.objects.all():
+            token = tokens[str(accion.pk)]
+            self.assertEqual(accion.token_hash, hash_token_accion(token))
+            self.assertNotIn(token, accion.token_hash)
+            self.assertEqual(
+                validar_accion_publica_sin_consumir(
+                    accion.pk, token, self.paciente.pk, accion.tipo_accion
+                ),
+                accion,
+            )
+
+    def test_permiso_invalido_vencido_ajeno_usado_o_con_hash_anterior_se_rechaza(self):
+        ahora = timezone.now()
+        otro_paciente = Paciente.objects.create(
+            nombre="Paciente",
+            apellido="Ajeno",
+            documento="76543113",
+            email="ajeno@example.test",
+        )
+
+        for tipo_accion in AccionPublicaTurno.TipoAccion:
+            _otra_accion, otro_token = self._crear_accion(tipo_accion)
+            token_viejo = token_urlsafe(32)
+            casos = {
+                "token inexistente": ({}, {"token": token_urlsafe(32)}),
+                "token vacío": ({}, {"token": ""}),
+                "token de otro permiso": ({}, {"token": otro_token}),
+                "vencido": ({"expira_en": ahora - timedelta(seconds=1)}, {}),
+                "de otro paciente": ({}, {"paciente_id": otro_paciente.pk}),
+                "ya usado": ({"utilizado_en": ahora}, {}),
+                "revocado": ({"revocado_en": ahora}, {}),
+                "hash PBKDF2 anterior": (
+                    {"token_hash": make_password(token_viejo)},
+                    {"token": token_viejo},
+                ),
+            }
+            for nombre, (cambios, argumentos) in casos.items():
+                with self.subTest(tipo_accion=tipo_accion, caso=nombre):
+                    accion, token = self._crear_accion(tipo_accion)
+                    if cambios:
+                        AccionPublicaTurno.objects.filter(pk=accion.pk).update(**cambios)
+                    argumentos = {
+                        "token": token,
+                        "paciente_id": self.paciente.pk,
+                        **argumentos,
+                    }
+
+                    self.assertIsNone(
+                        validar_accion_publica_sin_consumir(
+                            accion.pk, tipo_accion=tipo_accion, **argumentos
+                        )
+                    )
+                    if tipo_accion == AccionPublicaTurno.TipoAccion.CANCELAR:
+                        self.assertFalse(
+                            cancelar_turno_publico_seguro(
+                                accion.pk, motivo_cancelacion="", **argumentos
+                            )
+                        )
+
+        self.turno.refresh_from_db()
+        self.assertEqual(self.turno.estado, Turno.Estado.PENDIENTE)
+
     def test_cancelacion_falla_cerrado_sin_mutar_turno_accion_ni_callback(self):
         accion, token = self._crear_accion(AccionPublicaTurno.TipoAccion.CANCELAR)
 
@@ -746,7 +823,7 @@ class ProteccionesPublicasFailClosedTests(TestCase):
             turno=self.turno,
             paciente=self.paciente,
             tipo_accion=tipo_accion,
-            token_hash=make_password(token),
+            token_hash=hash_token_accion(token),
             version_turno=self.turno.version_publica,
             expira_en=timezone.now() + timedelta(minutes=10),
         )
