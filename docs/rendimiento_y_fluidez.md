@@ -15,19 +15,29 @@ Las animaciones respetan `prefers-reduced-motion`, por lo que se desactivan si e
 
 ## CSS base
 
-El CSS global ya no vive inline en `base.html`. El punto de entrada es `app/static/css/app.css`, que carga:
+`base.html` enlaza cada hoja de `app/static/css/` en forma directa, sin `@import`, y cada página recibe solo las de su superficie. Comunes:
 
 - `tokens.css`: variables estáticas y defaults.
 - `base.css`: layout general, topbars, sidebar y tipografía base.
 - `forms.css`: botones, formularios, tablas y paneles comunes.
 - `components.css`: componentes compartidos, iconos, skeletons, mensajes y estados vacíos.
-- `internal.css`: pacientes, turnos, agenda, historias y pantallas internas.
-- `public.css`: landing pública, solicitud pública, autogestión y revisión visual.
-- `mobile-navigation.css`: navegación inferior y drawer móvil.
 - `animations.css`: movimiento breve y controlado.
 - `responsive.css`: breakpoints, tactilidad y `prefers-reduced-motion`.
 
-`base.html` conserva solo las variables dinámicas del color principal configurado en el perfil del consultorio.
+Solo el panel:
+
+- `internal.css`: pacientes, turnos, agenda, historias, solicitudes y configuración.
+- `mobile-navigation.css`: navegación inferior y drawer móvil.
+- `internal-shell.css`: barra lateral, barra superior y aspecto del panel.
+
+Solo la web pública:
+
+- `public.css`: portada, reserva, datos y Mis turnos.
+- `public-responsive.css`: sus breakpoints.
+
+Separarlas bajó el CSS comprimido de 39,6 a 27,3 kB en la web pública y de 49,1 a 37,6 kB en el panel.
+
+`base.html` no lleva estilos en línea: los colores salen de `tokens.css`.
 
 ## Vistas alcanzadas
 

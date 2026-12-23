@@ -1,0 +1,21 @@
+{# Calendario de la reserva y de "Cambiar horario"; lo mueve public-booking.js sobre el campo de fecha. #}
+<div class="public-pick-date">
+    <div class="public-native-date">
+        <label class="booking-date-label" for="{{ campo.id_for_label }}">Seleccioná un día</label>
+        {{ campo }}
+        {% if campo.errors %}<div class="field-error">{{ campo.errors }}</div>{% endif %}
+    </div>
+    <button class="public-calendar-toggle" type="button" data-public-calendar-toggle aria-expanded="false" hidden>
+        {% include "includes/icon.html" with name="calendar" %} <span>Ver calendario</span>
+    </button>
+    <div class="public-visual-calendar" data-public-calendar data-days-without-slots="{{ dias_sin_horarios|join:' ' }}" hidden>
+        <div class="public-calendar-header">
+            <button type="button" data-public-calendar-prev aria-label="Ver mes anterior" title="Mes anterior">{% include "includes/icon.html" with name="arrow-left" %}</button>
+            <strong data-public-calendar-month aria-live="polite"></strong>
+            <button type="button" data-public-calendar-next aria-label="Ver mes siguiente" title="Mes siguiente">{% include "includes/icon.html" with name="arrow-right" %}</button>
+        </div>
+        <div class="public-calendar-weekdays" aria-hidden="true"><span>Lu</span><span>Ma</span><span>Mi</span><span>Ju</span><span>Vi</span><span>Sá</span><span>Do</span></div>
+        <div class="public-calendar-days" role="group" aria-labelledby="date-title" data-public-calendar-days></div>
+        <p class="public-calendar-window" data-public-calendar-window></p>
+    </div>
+</div>

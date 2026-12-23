@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from consultorio.services import obtener_configuracion_consultorio
 
@@ -27,9 +28,7 @@ class RangoReservaPublica:
 class TurnosAfectadosPorExcepcionError(Exception):
     def __init__(self, turnos, mensaje=None):
         self.turnos = list(turnos)
-        self.mensaje = mensaje or (
-            "La excepción afecta turnos pendientes o confirmados existentes."
-        )
+        self.mensaje = mensaje or "El bloqueo afecta turnos pendientes o confirmados existentes."
         super().__init__(self.mensaje)
 
 
@@ -168,6 +167,30 @@ def obtener_excepciones_activas(odontologo, fecha_desde, fecha_hasta):
     return excepciones.order_by("fecha_desde", "hora_inicio", "odontologo_id")
 
 
+def obtener_avisos_publicos_de_cierre(odontologo):
+    """Mensajes que el consultorio escribió para pacientes, sin el motivo ni el tipo internos."""
+    rango = obtener_rango_reserva_publica()
+    excepciones = obtener_excepciones_activas(
+        odontologo, rango.fecha_minima, rango.fecha_maxima
+    ).exclude(mensaje_publico="")
+    return [
+        {"periodo": _describir_periodo(excepcion), "mensaje": excepcion.mensaje_publico}
+        for excepcion in excepciones
+    ]
+
+
+def _describir_periodo(excepcion):
+    formato = "l j \\d\\e F"
+    desde = date_format(excepcion.fecha_desde, formato)
+    if excepcion.fecha_desde == excepcion.fecha_hasta:
+        periodo = desde.capitalize()
+    else:
+        periodo = f"Del {desde} al {date_format(excepcion.fecha_hasta, formato)}"
+    if excepcion.hora_inicio:
+        periodo += f", de {excepcion.hora_inicio:%H:%M} a {excepcion.hora_fin:%H:%M}"
+    return periodo
+
+
 def obtener_excepciones_para_fecha(fecha, odontologo=None):
     return obtener_excepciones_activas(odontologo, fecha, fecha)
 
@@ -202,7 +225,7 @@ def validar_intervalo_sin_excepcion(odontologo, fecha, hora_inicio, hora_fin):
         raise ValidationError(
             {
                 "hora_inicio": (
-                    "El horario está bloqueado por una excepción de agenda: "
+                    "El horario está bloqueado en la agenda: "
                     f"{excepcion.get_tipo_display()} ({excepcion.alcance_display})."
                 )
             }
@@ -264,7 +287,7 @@ def actualizar_excepcion_agenda(excepcion, datos, usuario=None, confirmar_afecta
         bloquear_agendas_de_turnos(claves_bloqueadas)
         original = ExcepcionAgenda.objects.select_for_update().get(pk=excepcion.pk)
         if _identidad_agenda_excepcion(original) != referencia:
-            raise ValidationError("La excepción cambió mientras se procesaba. Volvé a intentar.")
+            raise ValidationError("El bloqueo cambió mientras se procesaba. Volvé a intentar.")
 
         for campo, valor in datos.items():
             setattr(original, campo, valor)
@@ -290,7 +313,7 @@ def desactivar_excepcion_agenda(excepcion, usuario=None):
         bloquear_agendas_de_turnos(claves_bloqueadas)
         excepcion = ExcepcionAgenda.objects.select_for_update().get(pk=excepcion.pk)
         if _identidad_agenda_excepcion(excepcion) != referencia:
-            raise ValidationError("La excepción cambió mientras se procesaba. Volvé a intentar.")
+            raise ValidationError("El bloqueo cambió mientras se procesaba. Volvé a intentar.")
         excepcion.activo = False
         excepcion.desactivada_en = timezone.now()
         excepcion.desactivada_por = usuario if getattr(usuario, "is_authenticated", False) else None

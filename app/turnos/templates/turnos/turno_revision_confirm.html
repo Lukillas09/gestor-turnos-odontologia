@@ -4,11 +4,11 @@
 
 {% block content %}
     <div class="review-shell">
-        <div class="patient-backline animate-fade-up">
+        <div class="patient-backline">
             <a class="button button-secondary button-small button-subtle" href="{% url 'turnos:detalle' turno.pk %}">&larr; Volver al turno</a>
         </div>
 
-        <section class="review-hero animate-fade-up">
+        <section class="review-hero">
             <div class="review-hero-copy">
                 <p class="eyebrow">Solicitud web</p>
                 <h1>Revisar y confirmar turno</h1>
@@ -20,7 +20,7 @@
             </div>
         </section>
 
-        <section class="review-summary-grid animate-fade-up" aria-label="Resumen del turno">
+        <section class="review-summary-grid" aria-label="Resumen del turno">
             <article class="review-info-card">
                 <div class="review-card-header">
                     <h2>Paciente</h2>
@@ -70,7 +70,7 @@
             </article>
         </section>
 
-        <form class="review-form animate-fade-up" method="post" novalidate data-review-confirm-form>
+        <form class="review-form" method="post" novalidate data-review-confirm-form>
             {% csrf_token %}
 
             {% if form.non_field_errors %}
@@ -225,7 +225,7 @@
         </form>
 
         {% if conflicto %}
-            <section class="panel-section turno-conflict-panel animate-fade-up">
+            <section class="panel-section turno-conflict-panel">
                 <div class="section-header">
                     <div>
                         <h2>Turno conflictivo</h2>

@@ -5,11 +5,11 @@
 {% block extra_head %}{% if mostrar_odontograma_en_form %}{% get_static_prefix as STATIC_PREFIX %}<link rel="stylesheet" href="{{ STATIC_PREFIX }}odontogramas/odontograma.css">{% endif %}{% endblock %}
 
 {% block content %}
-    <header class="internal-page-heading animate-fade-up"><div><p class="eyebrow">Historia clínica</p><h1>{{ titulo }}</h1><p class="subtitle">{{ subtitulo }}</p></div><a class="button button-secondary" href="{{ url_cancelar }}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a></header>
+    <header class="internal-page-heading"><div><p class="eyebrow">Historia clínica</p><h1>{{ titulo }}</h1><p class="subtitle">{{ subtitulo }}</p></div><a class="button button-secondary" href="{{ url_cancelar }}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a></header>
 
-    <div class="clinical-state-banner clinical-state-draft animate-fade-up" role="status">{% include "includes/icon.html" with name="edit" %}<div><strong>Estado: Borrador</strong><span>Los cambios quedan versionados. Al finalizar, el asiento se bloquea.</span></div></div>
+    <div class="clinical-state-banner clinical-state-draft" role="status">{% include "includes/icon.html" with name="edit" %}<div><strong>Estado: Borrador</strong><span>Los cambios quedan versionados. Al finalizar, el asiento se bloquea.</span></div></div>
 
-    <form class="form-panel internal-form-v2 clinical-entry-form animate-fade-up" method="post" enctype="multipart/form-data" novalidate>
+    <form class="form-panel internal-form-v2 clinical-entry-form" method="post" enctype="multipart/form-data" novalidate>
         {% csrf_token %}{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
         {% if form.non_field_errors %}<div class="form-error-panel" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 

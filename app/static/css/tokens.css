@@ -1,57 +1,30 @@
 :root {
-    --bg: #f5f7fa;
+    /* Una sola paleta para la web pública y el panel: los tokens generales apuntan a los de marca. */
+    --bg: var(--public-surface-soft);
     --surface: #ffffff;
-    --surface-subtle: #f8fafc;
+    --surface-subtle: var(--public-surface-soft);
     --surface-raised: #ffffff;
-    --text: #172033;
-    --muted: #64748b;
-    --line: #dce3ec;
-    --line-strong: #cbd5e1;
+    --text: var(--public-text);
+    --muted: var(--public-muted);
+    --line: var(--public-border);
+    --line-strong: var(--public-border-strong);
 
-    --primary: #2563eb;
-    --primary-dark: #1d4ed8;
-    --primary-soft: #eff6ff;
+    --primary: var(--public-accent);
+    --primary-dark: var(--public-accent-strong);
+    --primary-soft: var(--public-accent-soft);
     --primary-contrast: #ffffff;
 
-    --navy-950: #0b1324;
-    --navy-900: #111c32;
-    --navy-800: #1d2b45;
-    --teal-700: #0f766e;
-    --teal-600: #0d9488;
-    --teal-500: #14b8a6;
-    --teal-100: #ccfbf1;
-    --teal-50: #f0fdfa;
-    --blue-700: #1d4ed8;
-    --blue-600: #2563eb;
-    --blue-100: #dbeafe;
-    --blue-50: #eff6ff;
-    --green-700: #15803d;
-    --green-100: #dcfce7;
-    --green-50: #f0fdf4;
-    --amber-700: #b45309;
-    --amber-100: #fef3c7;
-    --amber-50: #fffbeb;
-    --red-700: #b42318;
-    --red-100: #fee2e2;
-    --red-50: #fff1f2;
-    --gray-950: #0f172a;
-    --gray-900: #1e293b;
-    --gray-700: #334155;
-    --gray-600: #475569;
-    --gray-500: #64748b;
-    --gray-300: #cbd5e1;
-    --gray-200: #e2e8f0;
-    --gray-100: #f1f5f9;
-    --gray-50: #f8fafc;
-
-    --danger: var(--red-700);
-    --danger-bg: var(--red-50);
-    --warning-bg: var(--amber-50);
-    --warning-text: var(--amber-700);
-    --info-bg: var(--blue-50);
-    --info-text: var(--blue-700);
-    --success-bg: var(--green-50);
-    --success-text: var(--green-700);
+    --danger: var(--public-danger);
+    --danger-bg: var(--public-danger-bg);
+    --danger-line: #eac4bf;
+    --warning-bg: var(--public-warning-bg);
+    --warning-text: var(--public-warning-text);
+    --warning-line: #e0c897;
+    --info-bg: var(--public-surface-soft);
+    --info-text: var(--public-accent);
+    --success-bg: var(--public-green-soft);
+    --success-text: var(--public-green-ink);
+    --success-line: #b5d3c1;
 
     --font-family:
         Inter,
@@ -87,11 +60,11 @@
     --radius-xl: 22px;
     --radius-pill: 999px;
 
-    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-    --shadow-sm: 0 6px 18px rgba(15, 23, 42, 0.06);
-    --shadow-md: 0 14px 36px rgba(15, 23, 42, 0.1);
-    --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.14);
-    --shadow-overlay: 0 28px 80px rgba(2, 6, 23, 0.24);
+    --shadow-xs: 0 1px 2px rgba(22, 41, 31, 0.05);
+    --shadow-sm: 0 6px 18px rgba(22, 41, 31, 0.06);
+    --shadow-md: 0 14px 36px rgba(22, 41, 31, 0.1);
+    --shadow-lg: 0 24px 60px rgba(22, 41, 31, 0.14);
+    --shadow-overlay: 0 28px 80px rgba(22, 41, 31, 0.24);
     --shadow: var(--shadow-xs);
 
     --motion-instant: 80ms;
@@ -115,26 +88,28 @@
     --content-max: 1320px;
     --bottom-nav-height: 72px;
 
-    --public-bg: #fbfaf7;
-    --public-surface: #fffefa;
-    --public-surface-soft: #f7f1e7;
-    --public-text: #2d2823;
-    --public-muted: #5e5750;
-    --public-subtle: #6b645c;
-    --public-border: #e6ded2;
-    --public-border-strong: #d9c9ae;
-    --public-gold: #be9142;
-    --public-gold-dark: #956b29;
-    --public-gold-ink: #8a6224;
-    --public-gold-ink-hover: #74511c;
-    --public-gold-soft: #f6eddd;
+    /* Marca: verde para acciones y selección, salvia para bandas, bronce para avisos.
+       El dorado del trazo no alcanza contraste de texto: solo línea, avance y foco. */
+    --public-bg: #ffffff;
+    --public-surface: #ffffff;
+    --public-surface-soft: #eff5f1;
+    --public-text: #16291f;
+    --public-muted: #4d6157;
+    --public-subtle: #566a60;
+    --public-disabled: #8b9d93;
+    --public-border: #c9d8ce;
+    --public-border-strong: #7d9486;
+    --public-accent: #1f4a3b;
+    --public-accent-strong: #163529;
+    --public-accent-soft: #dce8df;
+    --public-trazo: #a8752a;
     --public-green: #3f7d60;
     --public-green-ink: #2f5e48;
     --public-green-soft: #eaf3ed;
-    --public-warning-bg: #fdf3dc;
-    --public-warning-text: #7a5410;
+    --public-warning-bg: #f4e8d3;
+    --public-warning-text: #7d5518;
     --public-danger: #a33f3f;
     --public-danger-bg: #fff8f7;
-    --public-shadow: 0 18px 48px rgba(71, 55, 34, 0.08);
+    --public-shadow: 0 18px 48px rgba(22, 41, 31, 0.08);
     --public-font-serif: Fraunces, Georgia, "Times New Roman", serif;
 }

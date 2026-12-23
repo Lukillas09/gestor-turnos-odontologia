@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Indicaciones postoperatorias | Gestor de Turnos{% endblock %}
 {% block content %}
-<header class="internal-page-heading animate-fade-up">
+<header class="internal-page-heading">
     <div><p class="eyebrow">Documentos clínicos</p><h1>Indicaciones postoperatorias</h1><p class="subtitle">{{ paciente.nombre }} {{ paciente.apellido }}</p></div>
     <div class="clinical-actions">
         {% if puede_crear %}<a class="button" href="{% url 'indicaciones:crear' paciente.pk %}">{% include "includes/icon.html" with name="plus" %} Nueva indicación</a>{% endif %}
@@ -10,9 +10,9 @@
 </header>
 
 {% if indicaciones %}
-<section class="indication-list stagger-list" aria-label="Historial de indicaciones">
+<section class="indication-list" aria-label="Historial de indicaciones">
     {% for indicacion in indicaciones %}
-    <article class="indication-list-item animate-fade-up" style="--stagger-index: {{ forloop.counter0 }};">
+    <article class="indication-list-item">
         <div class="indication-list-date"><strong>{{ indicacion.emitida_en|default:indicacion.creado_en|date:"d/m/Y" }}</strong><span>{{ indicacion.emitida_en|default:indicacion.creado_en|time:"H:i" }}</span></div>
         <div class="indication-list-main"><h2><a href="{% url 'indicaciones:detalle' paciente.pk indicacion.uuid %}">{{ indicacion.titulo }}</a></h2><p>{{ indicacion.procedimiento|default:"Sin procedimiento especificado" }}</p><span>{{ indicacion.odontologo }}</span></div>
         <div class="indication-list-status">

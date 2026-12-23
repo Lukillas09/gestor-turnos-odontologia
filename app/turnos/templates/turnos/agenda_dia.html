@@ -1,27 +1,22 @@
 {% extends "base.html" %}
 
-{% block title %}Agenda diaria | Gestor de Turnos{% endblock %}
+{% block title %}Agenda del día | Gestor de Turnos{% endblock %}
 
 {% block content %}
 <div class="clinical-agenda clinical-agenda-day">
-    <header class="internal-page-heading agenda-page-heading animate-fade-up">
+    <header class="internal-page-heading agenda-page-heading">
         <div>
-            <p class="eyebrow">Turnos</p>
-            <h1>Agenda diaria</h1>
+            <h1>Agenda</h1>
             <p class="subtitle">{{ fecha|date:"l d \d\e F \d\e Y"|capfirst }}</p>
         </div>
         <div class="agenda-heading-actions">
-            <nav class="segmented-control" aria-label="Vista de agenda">
-                <a class="is-active" href="{% url 'turnos:agenda_dia' %}?fecha={{ fecha|date:'Y-m-d' }}{% if odontologo %}&amp;odontologo={{ odontologo.pk }}{% endif %}" aria-current="page">Día</a>
-                <a href="{% url 'turnos:agenda_semana' %}?fecha={{ fecha|date:'Y-m-d' }}{% if odontologo %}&amp;odontologo={{ odontologo.pk }}{% endif %}">Semana</a>
-            </nav>
+            {% include "turnos/includes/agenda_vistas.html" with vista="dia" fecha_vista=fecha odontologo_vista=odontologo %}
             <nav class="agenda-date-navigation" aria-label="Cambiar día">
                 <a class="button button-icon button-secondary" href="{% url 'turnos:agenda_dia' %}?fecha={{ fecha_anterior|date:'Y-m-d' }}{% if odontologo %}&amp;odontologo={{ odontologo.pk }}{% endif %}{% if busqueda %}&amp;buscar={{ busqueda|urlencode }}{% endif %}" aria-label="Día anterior">{% include "includes/icon.html" with name="arrow-left" %}</a>
-                <a class="button button-secondary" href="{% url 'turnos:agenda_dia' %}">Hoy</a>
+                <a class="button button-secondary" href="{% url 'turnos:agenda_dia' %}">Ir a hoy</a>
                 <a class="button button-icon button-secondary" href="{% url 'turnos:agenda_dia' %}?fecha={{ fecha_siguiente|date:'Y-m-d' }}{% if odontologo %}&amp;odontologo={{ odontologo.pk }}{% endif %}{% if busqueda %}&amp;buscar={{ busqueda|urlencode }}{% endif %}" aria-label="Día siguiente">{% include "includes/icon.html" with name="arrow-right" %}</a>
             </nav>
             {% if puede_gestionar_turnos %}<a class="button clinical-primary-action" href="{% url 'turnos:crear' %}?fecha={{ fecha|date:'Y-m-d' }}{% if odontologo %}&amp;odontologo={{ odontologo.pk }}{% endif %}">{% include "includes/icon.html" with name="plus" %} Nuevo turno</a>{% endif %}
-            <a class="button button-secondary agenda-view-link" href="{% url 'turnos:agenda_semana' %}?fecha={{ fecha|date:'Y-m-d' }}{% if odontologo %}&amp;odontologo={{ odontologo.pk }}{% endif %}{% if busqueda %}&amp;buscar={{ busqueda|urlencode }}{% endif %}">{% include "includes/icon.html" with name="calendar" %} Ver agenda semanal</a>
         </div>
     </header>
 
@@ -32,13 +27,13 @@
         <div class="is-cancelled"><span>Cancelados</span><strong>{{ resumen_estados.cancelado }}</strong><small>turnos</small></div>
     </section>
 
-    <details class="agenda-filters-panel" data-clinical-filter-panel open>
-        <summary>{% include "includes/icon.html" with name="filter" %} Filtros <span>{% if busqueda or odontologo %}Activos{% endif %}</span></summary>
+    <details class="agenda-filters-panel" data-clinical-filter-panel{% if filtros_form.errors %} open{% endif %}>
+        {% include "includes/filter_summary.html" with cantidad=cantidad_filtros_activos %}
         <form class="agenda-filter-form" method="get">
             <div><label for="{{ filtros_form.fecha.id_for_label }}">Fecha</label>{{ filtros_form.fecha }}</div>
             <div><label for="{{ filtros_form.odontologo.id_for_label }}">Odontólogo</label>{{ filtros_form.odontologo }}</div>
             <div class="agenda-search-field"><label for="{{ filtros_form.buscar.id_for_label }}">Buscar</label><span>{% include "includes/icon.html" with name="search" %}{{ filtros_form.buscar }}</span></div>
-            <div class="filter-actions"><button type="submit">Aplicar</button><a class="button button-secondary" href="{% url 'turnos:agenda_dia' %}">Limpiar</a></div>
+            <div class="filter-actions"><button class="button-secondary" type="submit">Aplicar</button><a class="button button-secondary" href="{% url 'turnos:agenda_dia' %}">Limpiar</a></div>
         </form>
     </details>
 
@@ -55,9 +50,9 @@
     {% include "turnos/includes/excepciones_agenda_panel.html" %}
 
     {% if agenda_odontologos %}
-        <div class="agenda-professional-list agenda-workspace-v2 stagger-list">
+        <div class="agenda-professional-list agenda-workspace-v2">
             {% for agenda in agenda_odontologos %}
-                <section class="agenda-professional-v2 animate-fade-up" style="--stagger-index: {{ forloop.counter0 }};" aria-labelledby="profesional-{{ agenda.odontologo.pk }}">
+                <section class="agenda-professional-v2" aria-labelledby="profesional-{{ agenda.odontologo.pk }}">
                     <header class="agenda-professional-header">
                         <div class="agenda-professional-identity">
                             <span class="patient-avatar">{{ agenda.odontologo.nombre_completo|first|upper }}</span>

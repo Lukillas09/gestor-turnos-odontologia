@@ -1,6 +1,6 @@
 <div class="public-mine-actions">
     {% if item.reprogramar_accion %}
-        <a class="button public-outline-button" href="{% url 'turnos:mis_turnos_reprogramar' item.reprogramar_accion.id %}">{% include "includes/icon.html" with name="refresh" %} Reprogramar</a>
+        <a class="button public-outline-button" href="{% url 'turnos:mis_turnos_reprogramar' item.reprogramar_accion.id %}">{% include "includes/icon.html" with name="refresh" %} Cambiar horario</a>
     {% endif %}
     {% if item.cancelar_accion %}
         <details class="public-mine-cancel">

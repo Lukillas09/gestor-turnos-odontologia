@@ -15,6 +15,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
 from django.db.models.deletion import ProtectedError
+from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -1147,7 +1148,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertTrue(response.context["usar_shell_publico"])
         self.assertContains(response, '<body class="public-shell-body">')
         self.assertContains(response, 'class="topbar public-topbar"')
-        self.assertContains(response, 'id="main-content" class="page page-transition"')
+        self.assertContains(response, 'id="main-content" class="page"')
         self.assertNotContains(response, 'class="app-sidebar"')
         self.assertNotContains(response, 'class="app-topbar"')
         self.assertNotContains(response, 'class="mobile-navigation"')
@@ -1160,7 +1161,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response_interna, 'class="app-topbar"')
         self.assertContains(response_interna, 'class="mobile-navigation"')
 
-    def test_shell_publico_v3_header_footer_y_fuente_local(self):
+    def test_shell_publico_v3_header_footer_y_fuente_compartida(self):
         response = self.client.get(reverse("landing_publica"))
 
         self.assertEqual(response.status_code, 200)
@@ -1180,14 +1181,30 @@ class SolicitudTurnoPublicaTests(TestCase):
 
         response = self.client.get(reverse("login"))
 
-        self.assertNotContains(response, "public-fonts.css")
+        self.assertContains(response, static("css/public-fonts.css"))
         self.assertNotContains(response, 'class="public-footer"')
 
         self.client.force_login(self.odontologo.usuario)
         response = self.client.get(reverse("inicio"))
 
-        self.assertNotContains(response, "public-fonts.css")
+        self.assertContains(response, static("css/public-fonts.css"))
         self.assertNotContains(response, 'class="public-footer"')
+
+    def test_trazo_se_dibuja_en_la_portada_y_cede_ante_un_logo_propio(self):
+        portada = self.client.get(reverse("landing_publica"))
+        reserva = self.client.get(reverse("turnos:solicitud_publica"))
+
+        self.assertContains(portada, 'class="trazo trazo-dibujo"', count=1)
+        self.assertContains(reserva, 'class="trazo"', count=2)
+        self.assertNotContains(reserva, "trazo-dibujo")
+
+        configuracion = SimpleNamespace(logo_url="/media/logo-propio.png", nombre_visible="Prueba")
+        for plantilla in ("includes/public_topbar.html", "includes/public_footer.html"):
+            html = render_to_string(plantilla, {"configuracion_consultorio": configuracion})
+            self.assertIn("/media/logo-propio.png", html)
+            self.assertNotIn("trazo", html)
+        with patch.object(ConfiguracionConsultorio, "logo_url", "/media/logo-propio.png"):
+            self.assertNotContains(self.client.get(reverse("landing_publica")), "trazo")
 
     def test_landing_v3_muestra_secciones_y_contacto_abierto(self):
         configuracion = self._configurar_contacto_publico()
@@ -1202,11 +1219,13 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response, "Elegí el profesional")
         self.assertContains(response, "Enviá y esperá la confirmación")
         self.assertContains(response, 'id="equipo"')
-        self.assertContains(response, "Gestioná tus solicitudes")
-        self.assertContains(response, 'class="public-home-band public-home-info"')
+        self.assertContains(response, "Consultalo, cambialo o cancelalo")
+        self.assertNotContains(response, "y sin complicaciones")
+        self.assertNotContains(response, "¿Qué necesitás?")
+        self.assertContains(response, 'class="public-home-section public-home-info"')
         self.assertNotContains(response, "public-contact-details")
         self.assertContains(response, "Lunes a viernes de 9 a 18")
-        self.assertContains(response, 'href="tel:261 555 0101"', count=2)
+        self.assertContains(response, 'href="tel:261 555 0101"', count=1)
         self.assertContains(response, "https://www.google.com/maps/search/?api=1&amp;query=Av.")
         self.assertContains(response, "&middot; San Rafael")
         self.assertContains(response, "¿Listo para tu próxima visita?")
@@ -2241,6 +2260,9 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response, f'class="public-progress-label" href="{url_seleccion}"')
         # Stepper, "Volver" y "Cambiar" vuelven a la misma selección.
         self.assertContains(response, f'href="{url_seleccion}"', count=3)
+        self.assertContains(response, "public-progress is-advancing")
+        html = response.content.decode()
+        self.assertLess(html.index("public-patient-summary"), html.index("public-patient-form"))
         self.assertContains(response, "Si ya no está disponible, te avisamos para que elijas otro.")
         self.assertNotContains(response, "te mostramos otras opciones")
         self.assertContains(response, 'id="id_telefono-help"')
@@ -2410,6 +2432,22 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertNotContains(response, "Paz, Lucia")
         self.assertNotContains(response, "Consulta inicial")
 
+    def test_linea_de_avance_no_se_repite_al_volver_con_errores(self):
+        response = self.client.post(
+            reverse("turnos:solicitud_publica_datos"), self._datos_solicitud_publica(nombre="")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Paso 2 de 3")
+        self.assertNotContains(response, "is-advancing")
+
+    def test_solicitud_recibida_con_logo_propio_no_dibuja_el_trazo(self):
+        with patch.object(ConfiguracionConsultorio, "logo_url", "/media/logo-propio.png"):
+            response = self.client.get(reverse("turnos:solicitud_publica_ok"))
+
+        self.assertNotContains(response, "public-received-trazo")
+        self.assertContains(response, "public-received-icon")
+
     def test_confirmacion_publica_sin_turno_en_sesion_es_neutral(self):
         response = self.client.get(reverse("turnos:solicitud_publica_ok"))
 
@@ -2418,6 +2456,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response, "Todavía no es un turno confirmado.")
         self.assertNotContains(response, "public-received-turno")
         self.assertNotContains(response, "escribinos por WhatsApp")
+        self.assertContains(response, "public-received-trazo")
 
         self._configurar_contacto_publico()
         response = self.client.get(reverse("turnos:solicitud_publica_ok"))
@@ -3348,7 +3387,37 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response, "Datos por revisar")
         self.assertContains(response, "Alertas administrativas")
         self.assertContains(response, reverse("turnos:alertas_administrativas"))
-        self.assertNotContains(response, ">Solicitudes<")
+
+    def test_solicitudes_llega_a_las_dos_listas_aunque_haya_alertas(self):
+        self.client.force_login(self._crear_usuario_recepcion(username="recepcion.solicitudes"))
+        url_revisar = f"{reverse('turnos:lista')}?datos_por_revisar=on"
+        url_alertas = reverse("turnos:alertas_administrativas")
+
+        for url in (url_revisar, url_alertas):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+
+                self.assertContains(response, "<h1>Solicitudes</h1>", html=True)
+                self.assertContains(response, f'href="{url_revisar}"')
+                self.assertContains(response, f'href="{url_alertas}"')
+
+        # Aplicar otro filtro no puede sacar a la persona de Solicitudes.
+        self.assertContains(
+            self.client.get(url_revisar),
+            '<input type="hidden" name="datos_por_revisar" value="on">',
+            html=True,
+        )
+
+    def test_datos_por_revisar_es_un_filtro_para_quien_no_revisa_solicitudes(self):
+        asignar_rol(self.odontologo.usuario, ROL_ODONTOLOGO)
+        self.client.force_login(self.odontologo.usuario)
+
+        response = self.client.get(reverse("turnos:lista"), {"datos_por_revisar": "on"})
+
+        self.assertContains(response, "<h1>Agenda</h1>", html=True)
+        self.assertContains(response, "1 activo")
+        self.assertContains(response, 'type="checkbox" name="datos_por_revisar"')
+        self.assertNotContains(response, reverse("turnos:alertas_administrativas"))
 
     def test_admin_solicitud_publica_mantiene_fotografia_readonly(self):
         from django.contrib.admin.sites import AdminSite
@@ -3553,14 +3622,23 @@ class SolicitudTurnoPublicaTests(TestCase):
             motivo="Control pasado",
         )
         futuro = self._crear_turno_publico(paciente, hora_inicio=time(9, 0))
+        siguiente = self._crear_turno_publico(paciente, hora_inicio=time(11, 0))
 
         self._solicitar_y_validar_acceso_publico(paciente)
         response = self.client.get(reverse("turnos:mis_turnos_publico"))
 
         self.assertEqual(response.context["proximo_turno"]["turno"], futuro)
-        self.assertEqual([item["turno"] for item in response.context["otros_turnos"]], [pasado])
+        self.assertEqual(
+            [item["turno"] for item in response.context["turnos_siguientes"]], [siguiente]
+        )
+        self.assertEqual([item["turno"] for item in response.context["turnos_pasados"]], [pasado])
         self.assertContains(response, "Tu próximo turno")
-        self.assertContains(response, "Otras solicitudes")
+        self.assertContains(response, "Más adelante")
+        # Los pasados van plegados y el acceso se avisa una sola vez.
+        self.assertContains(response, '<details class="public-mine-past">')
+        self.assertContains(response, "Turnos pasados (1)")
+        self.assertContains(response, "Tu acceso es temporal", count=1)
+        self.assertNotContains(response, "Acceso verificado")
         self.assertContains(response, 'class="public-status-chip is-pendiente"')
         self.assertContains(response, 'class="public-status-chip is-confirmado"')
         self.assertContains(response, reverse("turnos:acceso_publico_cerrar"))
@@ -4002,12 +4080,20 @@ class SolicitudTurnoPublicaTests(TestCase):
             horarios_url,
             {"fecha": self.fecha_turno.isoformat()},
         )
-        horarios = [horario["value"] for horario in response_horarios.json()["horarios"]]
+        disponibilidad = response_horarios.json()
+        horarios = [
+            horario["label"]
+            for horario in disponibilidad["horarios_manana"] + disponibilidad["horarios_tarde"]
+        ]
 
         self.assertEqual(response_horarios.status_code, 200)
         self.assertIn("09:00", horarios)
         self.assertIn("12:00", horarios)
         self.assertNotIn("10:00", horarios)
+        self.assertIn(
+            self.fecha_turno.isoformat(),
+            [dia["fecha"] for dia in disponibilidad["dias_cercanos"] if dia["seleccionado"]],
+        )
 
         response = self.client.post(
             url,
@@ -4020,8 +4106,20 @@ class SolicitudTurnoPublicaTests(TestCase):
         turno.refresh_from_db()
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("hora_inicio", response.context["form"].errors)
+        self.assertContains(response, "Ese horario ya no está disponible. Elegí otro horario.")
         self.assertEqual(turno.hora_inicio, time(9, 0))
+
+        # Con otra fecha rechazada, la pantalla sigue mostrando el turno que está guardado.
+        response = self.client.post(
+            url,
+            {
+                "accion_token": token,
+                "fecha": (self.fecha_turno + timedelta(days=1)).isoformat(),
+                "hora_inicio": "03:00",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["turno"].fecha, self.fecha_turno)
 
         response = self.client.post(
             url,
@@ -4068,16 +4166,29 @@ class SolicitudTurnoPublicaTests(TestCase):
             {"fecha": self.fecha_turno.isoformat()},
         )
         contenido = response.json()
-        valores = [horario["value"] for horario in contenido["horarios"]]
+        horarios = contenido["horarios_manana"] + contenido["horarios_tarde"]
+        valores = [horario["label"] for horario in horarios]
 
         self.assertEqual(response.status_code, 200)
-        # Sin grupos de recomendados/alternativos ni puntajes: una sola lista cronológica.
-        self.assertEqual(set(contenido), {"horarios", "mensaje"})
+        # Sin grupos de recomendados/alternativos ni puntajes, y sin datos del turno.
+        self.assertEqual(
+            set(contenido),
+            {
+                "ok",
+                "mensaje",
+                "odontologo",
+                "fecha",
+                "dias_cercanos",
+                "dias_sin_horarios",
+                "avisos_cierre",
+                "horarios_manana",
+                "horarios_tarde",
+                "proximo_disponible",
+            },
+        )
         self.assertTrue(valores)
         self.assertEqual(valores, sorted(valores))
-        self.assertTrue(
-            all(set(horario) == {"value", "label"} for horario in contenido["horarios"])
-        )
+        self.assertTrue(all(set(horario) == {"label", "url"} for horario in horarios))
 
         pagina = self.client.get(
             reverse("turnos:mis_turnos_reprogramar", kwargs={"accion_id": accion.id})
@@ -4089,6 +4200,59 @@ class SolicitudTurnoPublicaTests(TestCase):
         ]
         self.assertEqual(opciones, sorted(opciones))
         self.assertNotContains(pagina, "Ver más horarios")
+
+    def test_reprogramacion_publica_apaga_dias_cerrados_y_ofrece_el_proximo(self):
+        paciente = self._crear_paciente_publico()
+        turno = self._crear_turno_publico(paciente, estado=Turno.Estado.PENDIENTE)
+        ExcepcionAgenda.objects.create(
+            odontologo=self.odontologo,
+            fecha_desde=self.fecha_turno,
+            fecha_hasta=self.fecha_turno,
+            tipo=ExcepcionAgenda.Tipo.OTRO,
+            motivo="Motivo interno",
+            mensaje_publico="Cerrado por mantenimiento.",
+        )
+        self._solicitar_y_validar_acceso_publico(paciente)
+        accion, _token = self._generar_permiso_publico(
+            turno, AccionPublicaTurno.TipoAccion.REPROGRAMAR
+        )
+        url = reverse("turnos:mis_turnos_reprogramar_horarios", kwargs={"accion_id": accion.id})
+
+        response = self.client.get(url, {"fecha": self.fecha_turno.isoformat()})
+        contenido = response.json()
+
+        self.assertTrue(contenido["ok"])
+        self.assertEqual(contenido["horarios_manana"] + contenido["horarios_tarde"], [])
+        self.assertIn(self.fecha_turno.isoformat(), contenido["dias_sin_horarios"])
+        self.assertGreater(
+            contenido["proximo_disponible"]["fecha"]["iso"], self.fecha_turno.isoformat()
+        )
+        self.assertEqual(
+            [aviso["mensaje"] for aviso in contenido["avisos_cierre"]],
+            ["Cerrado por mantenimiento."],
+        )
+        self.assertNotContains(response, "Motivo interno")
+
+        fuera = self.client.get(url, {"fecha": "2020-01-01"}).json()
+        self.assertFalse(fuera["ok"])
+        self.assertTrue(fuera["mensaje"])
+
+    def test_reprogramacion_de_un_pedido_pasado_arranca_en_la_ventana(self):
+        paciente = self._crear_paciente_publico()
+        turno = self._crear_turno_publico(paciente, estado=Turno.Estado.PENDIENTE)
+        Turno.objects.filter(pk=turno.pk).update(fecha=timezone.localdate() - timedelta(days=3))
+        turno.refresh_from_db()
+        self._solicitar_y_validar_acceso_publico(paciente)
+        accion, _token = self._generar_permiso_publico(
+            turno, AccionPublicaTurno.TipoAccion.REPROGRAMAR
+        )
+
+        pagina = self.client.get(
+            reverse("turnos:mis_turnos_reprogramar", kwargs={"accion_id": accion.id})
+        )
+
+        campo = pagina.context["form"]["fecha"]
+        self.assertEqual(campo.value().isoformat(), campo.field.widget.attrs["min"])
 
     @override_settings(
         TURNOS_PUBLIC_ACTION_LIMIT=1,
@@ -5180,6 +5344,7 @@ class TurnoRoleTests(TestCase):
         self.assertContains(response, "Otra")
         self.assertContains(response, "Turno ajeno")
         self.assertNotContains(response, "Turno no asociado")
+        self.assertEqual(response.context["resumen_turnos"]["total"], 2)
         self.assertNotContains(response, "Nuevo turno")
         self.assertNotContains(response, "Editar")
 
@@ -5464,7 +5629,7 @@ class AgendaViewsTests(TestCase):
         self.assertContains(response, "Contacto")
         self.assertContains(response, "status-pendiente")
         self.assertContains(response, "clinical-agenda-day")
-        self.assertContains(response, "Ver agenda semanal")
+        self.assertContains(response, f"{reverse('turnos:agenda_semana')}?fecha=2026-05-08")
         self.assertContains(response, "data-clinical-filter-panel")
         self.assertNotContains(response, "Fuera del dia")
 
@@ -5589,7 +5754,7 @@ class AgendaViewsTests(TestCase):
         self.assertContains(response, "1122334455")
         self.assertContains(response, "status-pendiente")
         self.assertContains(response, "clinical-agenda-week")
-        self.assertContains(response, "Ver agenda diaria")
+        self.assertContains(response, f"{reverse('turnos:agenda_dia')}?fecha=2026-05-04")
         self.assertContains(response, "data-clinical-filter-panel")
         self.assertNotContains(response, "Fuera de la semana")
 
@@ -6261,6 +6426,6 @@ class AgendaPorModulosTests(TestCase):
 
         turno.refresh_from_db()
         self.assertEqual(turno.estado, Turno.Estado.CONFIRMADO)
-        [item] = self._entrar_a_mis_turnos().context["otros_turnos"]
+        [item] = self._entrar_a_mis_turnos().context["turnos_pasados"]
         self.assertEqual(item["turno"], turno)
         self.assertIsNone(item["cancelar_accion"])

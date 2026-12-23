@@ -3,7 +3,7 @@
 {% block title %}Consultar mis turnos | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
 {% block content %}
-    <section class="public-access animate-fade-up" aria-labelledby="access-title">
+    <section class="public-access" aria-labelledby="access-title">
         <span class="public-access-icon" aria-hidden="true">{% include "includes/icon.html" with name="shield-check" %}</span>
         <div class="public-access-heading">
             <h1 id="access-title">Consultar mis turnos</h1>
@@ -22,7 +22,7 @@
                 </div>
             {% endif %}
 
-            <button class="button button-large public-gold-button" type="submit">Enviar código de acceso {% include "includes/icon.html" with name="arrow-right" %}</button>
+            <button class="button button-large public-primary-button" type="submit">Enviar código de acceso {% include "includes/icon.html" with name="arrow-right" %}</button>
         </form>
 
         <p class="public-access-note">

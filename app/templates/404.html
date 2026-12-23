@@ -1,0 +1,7 @@
+{% extends "error_base.html" %}
+
+{% block title %}No encontramos esta página | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
+
+{% block content %}
+    {% include "includes/error_page.html" with title="No encontramos esta página" description="Puede que la dirección esté mal escrita o que la página ya no exista." %}
+{% endblock %}

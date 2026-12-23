@@ -85,7 +85,7 @@ Flujo:
 
 1. El paciente elige odontólogo. Si ese profesional publica motivos, elige uno antes de la fecha.
    Con un único odontólogo activo, la pantalla abre en su primer día con lugar o pide el motivo.
-2. La pantalla consulta horarios disponibles. Los días cercanos son solo los que tienen lugar y un día completo muestra el próximo horario disponible.
+2. La pantalla consulta horarios disponibles. Los días cercanos son solo los que tienen lugar y un día completo muestra el próximo horario disponible. El calendario tacha los días de la ventana de reserva sin horarios, y arriba se ven los mensajes públicos de las excepciones de agenda activas del consultorio o de ese profesional. El motivo y el tipo internos nunca se envían.
 3. El paciente elige cualquier horario válido.
 4. Completa datos mínimos:
    - nombre;
@@ -143,9 +143,8 @@ Las solicitudes públicas normales crean dos registros:
 
 El trabajo diario ya no requiere entrar a una bandeja separada. El turno aparece directamente en:
 
-- listado de Turnos;
-- Agenda diaria;
-- Agenda semanal.
+- Solicitudes, para quien puede revisarlas;
+- Agenda, en las vistas Día, Semana y Lista.
 
 Si la solicitud necesita revisión se muestra la etiqueta `Datos por revisar`. Al abrir el turno se muestra la sección `Solicitud realizada desde la web`, con datos registrados y datos enviados lado a lado. Sólo se resaltan diferencias.
 
@@ -184,14 +183,14 @@ Ruta:
 Estas alertas:
 
 - no se muestran en la agenda;
-- aparecen en Inicio sólo cuando hay pendientes;
+- aparecen en Hoy sólo cuando hay pendientes, y siempre en la pestaña Alertas administrativas de Solicitudes;
 - se revisan desde una pantalla secundaria;
 - mantienen `SolicitudTurnoPublica` como historial;
 - no reactivan pacientes archivados automáticamente.
 
-Las rutas antiguas se conservan por compatibilidad:
+Rutas:
 
-- `/turnos/solicitudes-publicas/` redirige a Turnos con filtro `Datos por revisar` si no hay alertas, o a Alertas administrativas si existen.
+- `/turnos/solicitudes-publicas/` es la entrada Solicitudes del menú: abre los turnos con `Datos por revisar` si no hay alertas, o Alertas administrativas si existen. Las dos pantallas se enlazan entre sí.
 - `/turnos/solicitudes-publicas/<uuid>/` redirige al flujo de confirmar si la solicitud tiene turno, o permite revisar la alerta si no lo tiene.
 
 ## Autogestion Publica de Turnos
@@ -239,6 +238,7 @@ La reprogramacion publica:
 - requiere permiso de reprogramacion activo y token correcto;
 - solo se permite para turnos pendientes;
 - valida ventana pública, anticipación mínima y disponibilidad del nuevo horario;
+- la consulta de horarios responde con el mismo formato que la reserva, usa la duración del turno guardado y nunca informa horarios ocupados;
 - rechaza horarios dentro de excepciones de agenda;
 - conserva el turno en estado `pendiente`.
 

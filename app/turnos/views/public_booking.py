@@ -21,6 +21,7 @@ from config.db_errors import es_espera_de_base_agotada, sqlstate_de
 
 from ..excepciones import (
     buscar_proximo_horario_publico,
+    obtener_avisos_publicos_de_cierre,
     obtener_horarios_publicos_disponibles,
     obtener_horarios_publicos_por_dia,
     obtener_rango_reserva_publica,
@@ -50,6 +51,7 @@ from ..solicitudes_publicas.services import (
 from ..tipos_turno import (
     configuraciones_tipos_publicos,
     duraciones_por_modulos,
+    motivos_publicos_con_duracion,
     obtener_configuracion_tipo_publica,
     resolver_tipo_turno_publico,
     tipos_turno_publicos,
@@ -156,6 +158,7 @@ class LandingPublicaPacientesView(PublicShellMixin, TemplateView):
         context["odontologos_publicos"] = Odontologo.objects.filter(activo=True).select_related(
             "usuario"
         )
+        context["motivos_publicos"] = motivos_publicos_con_duracion()
         context["fecha_minima_reserva_publica"] = obtener_rango_reserva_publica().fecha_minima
         return context
 
@@ -185,6 +188,7 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
                 )
             )
 
+        horarios_por_dia = self._obtener_horarios_de_la_ventana(odontologo, bloqueada)
         return {
             "odontologo": odontologo,
             "fecha": fecha,
@@ -205,7 +209,13 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
                 [horario for horario in horarios if horario.hour >= 13],
                 configuracion_tipo,
             ),
-            "dias_cercanos": self._obtener_dias_cercanos(odontologo, fecha, configuracion_tipo),
+            "dias_cercanos": self._obtener_dias_cercanos(
+                odontologo, fecha, horarios_por_dia, configuracion_tipo
+            ),
+            "dias_sin_horarios": [
+                dia.isoformat() for dia, libres in horarios_por_dia.items() if not libres
+            ],
+            "avisos_cierre": obtener_avisos_publicos_de_cierre(odontologo),
             "cache_hit": cache_hit,
         }
 
@@ -235,10 +245,17 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
             for horario in horarios
         ]
 
-    def _obtener_dias_cercanos(self, odontologo, fecha, configuracion_tipo=None):
-        if not odontologo or not fecha:
-            return []
+    @staticmethod
+    def _obtener_horarios_de_la_ventana(odontologo, duracion_minutos):
+        rango = obtener_rango_reserva_publica()
+        dias = (rango.fecha_maxima - rango.fecha_minima).days + 1
+        return obtener_horarios_publicos_por_dia(
+            odontologo=odontologo,
+            fechas=[rango.fecha_minima + timedelta(days=offset) for offset in range(dias)],
+            duracion_minutos=duracion_minutos,
+        )
 
+    def _obtener_dias_cercanos(self, odontologo, fecha, horarios_por_dia, configuracion_tipo=None):
         rango = obtener_rango_reserva_publica()
         limite = _obtener_entero_configurado(
             "TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT",
@@ -246,20 +263,10 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
         )
         limite = max(1, limite)
         candidatos = self._obtener_fechas_candidatas_dias_cercanos(rango, fecha, limite)
-
-        if not candidatos:
-            return []
-
-        _atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
-        horarios_por_dia = obtener_horarios_publicos_por_dia(
-            odontologo=odontologo,
-            fechas=candidatos,
-            duracion_minutos=bloqueada,
-        )
         return [
             self._crear_dia_cercano(odontologo, dia, fecha, configuracion_tipo)
-            for dia, horarios in horarios_por_dia.items()
-            if horarios
+            for dia in candidatos
+            if horarios_por_dia.get(dia)
         ]
 
     @staticmethod
@@ -342,6 +349,8 @@ class SolicitudTurnoPublicaView(
                 "proximo_disponible": None,
                 "mensaje_sin_horarios": "",
                 "dias_cercanos": [],
+                "dias_sin_horarios": [],
+                "avisos_cierre": [],
                 **disponibilidad,
             }
         )
@@ -527,6 +536,8 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
                 "dias_cercanos": [
                     self._serializar_dia_cercano(dia) for dia in disponibilidad["dias_cercanos"]
                 ],
+                "dias_sin_horarios": disponibilidad["dias_sin_horarios"],
+                "avisos_cierre": disponibilidad["avisos_cierre"],
                 "horarios_manana": self._serializar_horarios(horarios_manana),
                 "horarios_tarde": self._serializar_horarios(horarios_tarde),
                 "proximo_disponible": self._serializar_proximo_disponible(

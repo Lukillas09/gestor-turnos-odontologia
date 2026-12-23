@@ -1,3 +1,6 @@
+from itertools import groupby
+from operator import attrgetter
+
 from django.core.exceptions import ValidationError
 
 from .models import TipoTurno, TipoTurnoOdontologo, Turno
@@ -29,6 +32,28 @@ def tipos_turno_publicos():
     return TipoTurno.objects.filter(
         pk__in=_configuraciones_tipos_reservables_publicamente().values("tipo_turno_id")
     ).order_by("orden_publico", "nombre", "pk")
+
+
+def motivos_publicos_con_duracion():
+    """Motivos de la portada; `odontologo_id` solo si los atiende un único profesional."""
+    configuraciones = (
+        _configuraciones_tipos_reservables_publicamente()
+        .select_related("tipo_turno")
+        .order_by("tipo_turno__orden_publico", "tipo_turno__nombre", "tipo_turno_id")
+    )
+    motivos = []
+    for tipo_turno, grupo in groupby(configuraciones, key=attrgetter("tipo_turno")):
+        grupo = list(grupo)
+        duraciones = [configuracion.duracion_atencion_minutos for configuracion in grupo]
+        motivos.append(
+            {
+                "tipo_turno": tipo_turno,
+                "duracion_minima": min(duraciones),
+                "duracion_maxima": max(duraciones),
+                "odontologo_id": grupo[0].odontologo_id if len(grupo) == 1 else None,
+            }
+        )
+    return motivos
 
 
 def obtener_configuracion_tipo_publica(odontologo, tipo_turno, *, bloquear=False):

@@ -4,10 +4,10 @@
 {% block title %}Mi perfil | Gestor de Turnos{% endblock %}
 
 {% block content %}
-    <header class="internal-page-heading animate-fade-up"><div><p class="eyebrow">Cuenta</p><h1>Mi perfil</h1><p class="subtitle">Datos visibles dentro del consultorio y preferencias profesionales.</p></div></header>
+    <header class="internal-page-heading"><div><p class="eyebrow">Cuenta</p><h1>Mi perfil</h1><p class="subtitle">Datos visibles dentro del consultorio y preferencias profesionales.</p></div></header>
 
     <div class="profile-layout profile-layout-v2">
-        <aside class="profile-photo-panel profile-identity-card animate-fade-up">
+        <aside class="profile-photo-panel profile-identity-card">
             <div class="profile-photo-preview" data-profile-photo-preview>
                 {% if odontologo and odontologo.foto_perfil_url %}<img src="{{ odontologo.foto_perfil_url }}" alt="Foto de {{ request.user.get_full_name|default:request.user.get_username }}" style="object-position: {{ odontologo.foto_object_position }};" data-profile-photo-image>{% else %}<span data-profile-photo-initial>{{ request.user.get_username|first|upper }}</span><img alt="" hidden data-profile-photo-image>{% endif %}
             </div>
@@ -15,7 +15,7 @@
             <form class="logout-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-secondary" type="submit">{% include "includes/icon.html" with name="logout" %} Cerrar sesión</button></form>
         </aside>
 
-        <form class="form-panel internal-form-v2 profile-form-v2 animate-fade-up" method="post" enctype="multipart/form-data" novalidate data-profile-form>
+        <form class="form-panel internal-form-v2 profile-form-v2" method="post" enctype="multipart/form-data" novalidate data-profile-form>
             {% csrf_token %}
             {% if form.non_field_errors %}<div class="form-error-panel" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 

@@ -141,10 +141,10 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
             return
         self.page.wait_for_timeout(450)
         SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
-        self.page.screenshot(path=SCREENSHOT_DIR / name, full_page=False)
+        self.page.screenshot(path=SCREENSHOT_DIR / name, full_page=False, animations="disabled")
 
     def _assert_no_horizontal_overflow(self):
-        # Medir antes de que carguen todas las hojas (base.css llega por @import) da falsos
+        # Medir antes de que carguen todas las hojas da falsos
         # overflow: la barra lateral todavía no es fixed y su adorno sobresale.
         self.page.wait_for_load_state("load")
         scroll_width = self.page.evaluate("document.documentElement.scrollWidth")
@@ -153,7 +153,7 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
 
     def _assert_turno_actions_menu(self):
         self.page.goto(f"{self.live_server_url}{reverse('turnos:lista')}")
-        self.page.get_by_role("heading", name="Agenda de turnos").wait_for()
+        self.page.get_by_role("heading", name="Agenda", exact=True).wait_for()
         cards = self.page.locator("[data-turno-card]")
         self.assertGreaterEqual(cards.count(), 2)
         first_card = cards.nth(0)
@@ -337,7 +337,7 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
         self.assertEqual(password.get_attribute("type"), "password")
 
         self._login()
-        self.page.get_by_role("heading", name="Resumen de la agenda").wait_for()
+        self.page.get_by_role("heading", name="Hoy", exact=True).wait_for()
         self.page.locator(".app-sidebar").wait_for()
         self.page.locator(".app-topbar").wait_for()
         self.page.locator(".internal-dashboard-footer").wait_for()
@@ -345,12 +345,12 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
         self._capture("internal-dashboard-desktop.png")
 
         self.page.goto(f"{self.live_server_url}{reverse('turnos:agenda_dia')}")
-        self.page.get_by_role("heading", name="Agenda diaria").wait_for()
+        self.page.get_by_role("heading", name="Agenda", exact=True).wait_for()
         self.page.get_by_text("Revisión preventiva").wait_for()
         self._capture("agenda-desktop.png")
 
         self.page.goto(f"{self.live_server_url}{reverse('turnos:lista')}")
-        self.page.get_by_role("heading", name="Agenda de turnos").wait_for()
+        self.page.get_by_role("heading", name="Agenda", exact=True).wait_for()
         self.page.get_by_text("Control E2E").wait_for()
 
         self.page.get_by_role("link", name="Ver").first.click()
@@ -370,20 +370,32 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
 
         self.page.locator(".mobile-navigation").wait_for()
         self.assertEqual(
-            self.page.get_by_role("link", name="Inicio").get_attribute("aria-current"),
+            self.page.get_by_role("link", name="Hoy", exact=True).get_attribute("aria-current"),
             "page",
         )
         self._capture("internal-dashboard-mobile.png")
         self._assert_no_horizontal_overflow()
 
         for name, heading in (
-            ("Agenda", "Agenda diaria"),
-            ("Turnos", "Agenda de turnos"),
-            ("Pacientes", "Directorio clínico"),
+            ("Agenda", "Agenda"),
+            ("Lista", "Agenda"),
+            ("Pacientes", "Pacientes"),
+            ("Solicitudes", "Solicitudes"),
         ):
             self.page.get_by_role("link", name=name, exact=True).click()
             self.page.get_by_role("heading", name=heading, exact=True).wait_for()
             self._assert_no_horizontal_overflow()
+
+        filtros = self.page.locator("[data-clinical-filter-panel]")
+        estado = filtros.locator("select[name='estado']")
+        self.assertFalse(estado.is_visible())
+        filtros.locator("summary").click()
+        estado.wait_for()
+        self.page.set_viewport_size({"width": 1280, "height": 844})
+        self.page.reload()
+        self.assertTrue(estado.is_visible())
+        self.assertFalse(filtros.locator("summary").is_visible())
+        self.page.set_viewport_size({"width": 390, "height": 844})
 
         more = self.page.locator(".mobile-more > summary")
         more.click()

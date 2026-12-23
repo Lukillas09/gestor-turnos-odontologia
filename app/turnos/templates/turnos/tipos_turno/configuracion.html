@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Servicios y agenda | Gestor de Turnos{% endblock %}
+{% block title %}Servicios | Gestor de Turnos{% endblock %}
 
 {% block content %}
-    <div class="internal-page-heading animate-fade-up">
+    <div class="internal-page-heading">
         <div>
             <p class="eyebrow">Configuración</p>
-            <h1>Servicios y agenda</h1>
+            <h1>Servicios</h1>
             <p class="subtitle">Motivos de visita y duraciones de cada profesional para la reserva online.</p>
         </div>
         {% if puede_gestionar_catalogo %}
@@ -15,7 +15,7 @@
     </div>
 
     {% if odontologos|length > 1 %}
-        <form class="filter-panel animate-fade-up" method="get">
+        <form class="filter-panel" method="get">
             <div>
                 <label for="odontologo-configuracion">Profesional</label>
                 <select id="odontologo-configuracion" name="odontologo">
@@ -24,12 +24,12 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="filter-actions"><button type="submit">Ver configuración</button></div>
+            <div class="filter-actions"><button class="button-secondary" type="submit">Ver servicios</button></div>
         </form>
     {% endif %}
 
     {% if odontologo_seleccionado %}
-        <section class="section-panel animate-fade-up">
+        <section class="section-panel">
             <div class="section-heading-row">
                 <div>
                     <h2>{{ odontologo_seleccionado.nombre_completo }}</h2>
@@ -70,7 +70,7 @@
     {% endif %}
 
     {% if puede_gestionar_catalogo %}
-        <section class="section-panel animate-fade-up">
+        <section class="section-panel">
             <div class="section-heading-row"><div><h2>Catálogo global</h2><p>Los tipos se desactivan en lugar de eliminarse para conservar el historial.</p></div></div>
             <div class="table-wrapper">
                 <table>

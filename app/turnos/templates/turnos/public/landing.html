@@ -4,71 +4,51 @@
 {% block title %}Turnos online | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
 {% block content %}
-    <section class="public-home-hero animate-fade-up" aria-labelledby="public-home-title">
+    <section class="public-home-hero" aria-labelledby="public-home-title">
         <div class="public-home-hero-copy">
-            <span class="public-home-badge"><i aria-hidden="true"></i> Turnos online 24/7</span>
-            <h1 id="public-home-title">
-                <span>{{ configuracion_consultorio.titulo_portada }}</span>
-                <em>y sin complicaciones</em>
-            </h1>
+            <h1 id="public-home-title">{{ configuracion_consultorio.titulo_portada }}</h1>
             <p class="public-home-lead">{{ configuracion_consultorio.texto_bienvenida }}</p>
             <div class="public-home-actions">
-                <a class="button button-large public-gold-button" href="{% url 'turnos:solicitud_publica' %}">
+                <a class="button button-large public-primary-button" href="{% url 'turnos:solicitud_publica' %}">
                     {% include "includes/icon.html" with name="calendar" %} Reservá tu turno
                 </a>
-                <a class="button button-large public-outline-button" href="{% url 'turnos:acceso_publico_solicitar' %}">
-                    Ver mis turnos {% include "includes/icon.html" with name="arrow-right" %}
-                </a>
+                <a class="button button-large public-outline-button" href="{% url 'turnos:acceso_publico_solicitar' %}">Ver mis turnos</a>
             </div>
-            <ul class="public-home-trust" aria-label="Características de la reserva">
-                <li>{% include "includes/icon.html" with name="check" %}<span>Sin crear una cuenta</span></li>
-                <li>{% include "includes/icon.html" with name="mail" %}<span>Seguimiento por email</span></li>
-                <li>{% include "includes/icon.html" with name="lock" %}<span>Datos protegidos</span></li>
+            <p class="public-home-note">No hace falta crear una cuenta ni recordar una contraseña.</p>
+        </div>
+        {% if configuracion_consultorio.logo_url %}
+            <img class="public-home-photo" src="{% static 'images/dental-clinic-hero.webp' %}" width="1448" height="1086" alt="">
+        {% else %}
+            <div class="public-home-trazo">{% include "includes/trazo.html" with dibujar=True %}</div>
+        {% endif %}
+    </section>
+
+    {% if not configuracion_consultorio.logo_url %}
+        <img class="public-home-photo public-home-photo-wide" src="{% static 'images/dental-clinic-hero.webp' %}" width="1448" height="1086" alt="">
+    {% endif %}
+
+    {% if motivos_publicos %}
+        <section class="public-home-section public-home-reasons" id="motivos" aria-labelledby="reasons-title">
+            <h2 id="reasons-title">¿Qué necesitás?</h2>
+            <ul>
+                {% for motivo in motivos_publicos %}
+                    <li>
+                        <a href="{% url 'turnos:solicitud_publica' %}{% if motivo.odontologo_id %}?odontologo={{ motivo.odontologo_id }}&amp;tipo_turno={{ motivo.tipo_turno.pk }}&amp;fecha={{ fecha_minima_reserva_publica|date:'Y-m-d' }}{% endif %}">
+                            <strong>{{ motivo.tipo_turno.nombre }}</strong>
+                            <span>{{ motivo.tipo_turno.descripcion_publica }}</span>
+                            <small>{{ motivo.duracion_minima }}{% if motivo.duracion_maxima != motivo.duracion_minima %} a {{ motivo.duracion_maxima }}{% endif %} minutos</small>
+                            {% include "includes/icon.html" with name="arrow-right" %}
+                        </a>
+                    </li>
+                {% endfor %}
             </ul>
-        </div>
-
-        <div class="public-home-visual">
-            <span class="public-home-visual-backdrop" aria-hidden="true"></span>
-            <img src="{% static 'images/dental-clinic-hero.webp' %}" width="1448" height="1086" alt="Consultorio odontológico preparado para recibir pacientes">
-            <p class="public-home-floating-note">
-                <span aria-hidden="true">{% include "includes/icon.html" with name="mail" %}</span>
-                <span><strong>Te avisamos por email</strong> Cuando el consultorio confirme tu turno.</span>
-            </p>
-        </div>
-    </section>
-
-    {% include "turnos/includes/public_benefits.html" %}
-
-    <section class="public-home-section public-home-how" aria-labelledby="how-title">
-        <div class="public-home-heading public-home-heading-centered">
-            <p class="eyebrow">Así de fácil</p>
-            <h2 id="how-title">¿Cómo funciona?</h2>
-        </div>
-        <ol class="public-home-steps">
-            <li>
-                <span class="public-home-step-number" aria-hidden="true">1</span>
-                <strong>Elegí el profesional</strong>
-                <p>Seleccioná con quién querés atenderte.</p>
-            </li>
-            <li>
-                <span class="public-home-step-number" aria-hidden="true">2</span>
-                <strong>Elegí día y horario</strong>
-                <p>Ves solo los horarios disponibles.</p>
-            </li>
-            <li class="is-final">
-                <span class="public-home-step-number" aria-hidden="true">3</span>
-                <strong>Enviá y esperá la confirmación</strong>
-                <p>El consultorio revisa tu solicitud y te avisa cuando la confirma.</p>
-            </li>
-        </ol>
-    </section>
+        </section>
+    {% endif %}
 
     {% if odontologos_publicos %}
         <section class="public-home-section public-home-team" id="equipo" aria-labelledby="professionals-title">
             <div class="public-home-heading">
-                <p class="eyebrow">Profesionales</p>
-                <h2 id="professionals-title">Nuestro equipo</h2>
-                <p>Conocé a los profesionales con turnos online disponibles.</p>
+                <h2 id="professionals-title">Quién te atiende</h2>
             </div>
             <div class="public-home-team-grid">
                 {% for profesional in odontologos_publicos %}
@@ -94,62 +74,41 @@
         </section>
     {% endif %}
 
-    <section class="public-home-section public-home-manage" aria-labelledby="patient-actions-title">
-        <div class="public-home-manage-card">
-            <div class="public-home-heading">
-                <p class="eyebrow">Ya tengo un turno</p>
-                <h2 id="patient-actions-title">Gestioná tus solicitudes</h2>
-                <p>Ingresás con un código temporal que te enviamos por email. No necesitás contraseña.</p>
-            </div>
-            <div class="public-home-manage-links">
-                <a href="{% url 'turnos:acceso_publico_solicitar' %}">
-                    <span aria-hidden="true">{% include "includes/icon.html" with name="appointments" %}</span>
-                    <strong>Consultar mis turnos</strong>
-                    <small>Revisá estado, fecha y profesional.</small>
-                </a>
-                <a href="{% url 'turnos:acceso_publico_solicitar' %}">
-                    <span aria-hidden="true">{% include "includes/icon.html" with name="refresh" %}</span>
-                    <strong>Reprogramar o cancelar</strong>
-                    <small>Verificamos tu identidad antes de cualquier cambio.</small>
-                </a>
-            </div>
-        </div>
+    <section class="public-home-band public-home-how" aria-labelledby="how-title">
+        <h2 id="how-title">Cómo pedir tu turno</h2>
+        <ol class="public-home-steps">
+            <li>
+                <strong>Elegí el profesional</strong>
+                <p>Si ofrece varios motivos de consulta, elegís también el tuyo.</p>
+            </li>
+            <li>
+                <strong>Elegí día y horario</strong>
+                <p>Ves solo los horarios disponibles.</p>
+            </li>
+            <li>
+                <strong>Enviá y esperá la confirmación</strong>
+                <p>El consultorio revisa tu solicitud y te avisa por email cuando la confirma.</p>
+            </li>
+        </ol>
     </section>
 
     {% with config=configuracion_consultorio %}
     {% if config.telefono and config.mostrar_telefono or config.whatsapp_url and config.mostrar_whatsapp or config.email and config.mostrar_email or config.horario_atencion and config.mostrar_horario_atencion or config.direccion_completa and config.mostrar_direccion or config.politica_cancelacion %}
-        <section class="public-home-band public-home-info" aria-labelledby="info-title">
+        <section class="public-home-section public-home-info" aria-labelledby="info-title">
             <div class="public-home-info-main">
-                <div class="public-home-heading">
-                    <p class="eyebrow">Visitanos</p>
-                    <h2 id="info-title">Información del consultorio</h2>
+                <h2 id="info-title">Dónde estamos y cómo contactarnos</h2>
+                <div class="public-home-info-actions">
+                    {% if config.whatsapp_url and config.mostrar_whatsapp %}<a class="button public-home-whatsapp" href="{{ config.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% include "includes/icon.html" with name="whatsapp" %} WhatsApp<span class="sr-only"> (abre en otra pestaña)</span></a>{% endif %}
+                    {% if config.direccion_completa and config.mostrar_direccion %}<a class="button public-outline-button" href="https://www.google.com/maps/search/?api=1&amp;query={{ config.direccion_completa|urlencode }}" target="_blank" rel="noopener noreferrer">Cómo llegar<span class="sr-only"> (abre Google Maps en otra pestaña)</span></a>{% endif %}
                 </div>
-                <ul class="public-home-contact-grid">
-                    {% if config.direccion_completa and config.mostrar_direccion %}<li>{% include "includes/icon.html" with name="home" %}<span><small>Dirección</small>{{ config.direccion_completa }}</span></li>{% endif %}
-                    {% if config.telefono and config.mostrar_telefono %}<li>{% include "includes/icon.html" with name="phone" %}<a href="tel:{{ config.telefono }}"><small>Teléfono</small>{{ config.telefono }}</a></li>{% endif %}
-                    {% if config.whatsapp_url and config.mostrar_whatsapp %}<li>{% include "includes/icon.html" with name="whatsapp" %}<a href="{{ config.whatsapp_url }}" target="_blank" rel="noopener noreferrer"><small>WhatsApp</small>Escribir al consultorio</a></li>{% endif %}
-                    {% if config.email and config.mostrar_email %}<li>{% include "includes/icon.html" with name="mail" %}<a href="mailto:{{ config.email }}"><small>Email</small>{{ config.email }}</a></li>{% endif %}
-                </ul>
-                {% if config.horario_atencion and config.mostrar_horario_atencion or config.politica_cancelacion %}
-                    <div class="public-home-info-notes">
-                        {% if config.horario_atencion and config.mostrar_horario_atencion %}<div><strong>Horarios de atención</strong><p>{{ config.horario_atencion|linebreaksbr }}</p></div>{% endif %}
-                        {% if config.politica_cancelacion %}<div><strong>Política de cancelación</strong><p>{{ config.politica_cancelacion|linebreaksbr }}</p></div>{% endif %}
-                    </div>
-                {% endif %}
-                {% if config.telefono and config.mostrar_telefono or config.whatsapp_url and config.mostrar_whatsapp %}
-                    <div class="public-home-quick-contact">
-                        {% if config.telefono and config.mostrar_telefono %}<a class="button public-outline-button" href="tel:{{ config.telefono }}">{% include "includes/icon.html" with name="phone" %} Llamar</a>{% endif %}
-                        {% if config.whatsapp_url and config.mostrar_whatsapp %}<a class="button public-home-whatsapp" href="{{ config.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% include "includes/icon.html" with name="whatsapp" %} WhatsApp</a>{% endif %}
-                    </div>
-                {% endif %}
             </div>
-            {% if config.direccion_completa and config.mostrar_direccion %}
-                <div class="public-home-map">
-                    <span aria-hidden="true">{% include "includes/icon.html" with name="home" %}</span>
-                    <p>{{ config.direccion_completa }}</p>
-                    <a class="button public-outline-button" href="https://www.google.com/maps/search/?api=1&amp;query={{ config.direccion_completa|urlencode }}" target="_blank" rel="noopener noreferrer">Cómo llegar<span class="sr-only"> (abre Google Maps en otra pestaña)</span> {% include "includes/icon.html" with name="arrow-right" %}</a>
-                </div>
-            {% endif %}
+            <dl class="public-home-contact">
+                {% if config.direccion_completa and config.mostrar_direccion %}<div><dt>Dirección</dt><dd>{{ config.direccion_completa }}</dd></div>{% endif %}
+                {% if config.horario_atencion and config.mostrar_horario_atencion %}<div><dt>Horarios de atención</dt><dd>{{ config.horario_atencion|linebreaksbr }}</dd></div>{% endif %}
+                {% if config.telefono and config.mostrar_telefono %}<div><dt>Teléfono</dt><dd><a href="tel:{{ config.telefono }}">{{ config.telefono }}</a></dd></div>{% endif %}
+                {% if config.email and config.mostrar_email %}<div><dt>Email</dt><dd><a href="mailto:{{ config.email }}">{{ config.email }}</a></dd></div>{% endif %}
+                {% if config.politica_cancelacion %}<div><dt>Cancelaciones</dt><dd>{{ config.politica_cancelacion|linebreaksbr }}</dd></div>{% endif %}
+            </dl>
         </section>
     {% endif %}
     {% endwith %}
@@ -158,7 +117,7 @@
         <div class="public-home-final-card">
             <div>
                 <h2 id="final-cta-title">¿Listo para tu próxima visita?</h2>
-                <p>Elegí tu horario y enviá tu solicitud cuando quieras.</p>
+                <p>¿Ya pediste un turno? Consultalo, cambialo o cancelalo en <a href="{% url 'turnos:acceso_publico_solicitar' %}">Mis turnos</a>.</p>
             </div>
             <a class="button button-large public-home-final-button" href="{% url 'turnos:solicitud_publica' %}">
                 {% include "includes/icon.html" with name="calendar" %} Reservar turno
@@ -167,6 +126,6 @@
     </section>
 
     <div class="public-home-sticky-cta">
-        <a class="button button-large public-gold-button" href="{% url 'turnos:solicitud_publica' %}">Reservar turno</a>
+        <a class="button button-large public-primary-button" href="{% url 'turnos:solicitud_publica' %}">Reservar turno</a>
     </div>
 {% endblock %}

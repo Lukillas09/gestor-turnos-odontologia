@@ -6,22 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{{ configuracion_consultorio.nombre_visible|default:"Gestor de Turnos" }}{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/forms.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components.css' %}">
     {% if request.user.is_authenticated and not usar_shell_publico %}
+        <link rel="stylesheet" href="{% static 'css/internal.css' %}">
+        <link rel="stylesheet" href="{% static 'css/mobile-navigation.css' %}">
+        <link rel="stylesheet" href="{% static 'css/animations.css' %}">
+        <link rel="stylesheet" href="{% static 'css/responsive.css' %}">
         <link rel="stylesheet" href="{% static 'css/internal-shell.css' %}">
+    {% else %}
+        <link rel="stylesheet" href="{% static 'css/public.css' %}">
+        <link rel="stylesheet" href="{% static 'css/animations.css' %}">
+        <link rel="stylesheet" href="{% static 'css/responsive.css' %}">
+        <link rel="stylesheet" href="{% static 'css/public-responsive.css' %}">
     {% endif %}
-    {% if usar_shell_publico %}
-        <link rel="preload" href="{% static 'fonts/fraunces/fraunces-latin-500-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
-        <link rel="stylesheet" href="{% static 'css/public-fonts.css' %}">
-    {% endif %}
-    <style>
-        :root {
-            --primary: {{ configuracion_consultorio.color_principal|default:"#2563EB" }};
-            --primary-dark: {{ configuracion_consultorio.color_principal_oscuro|default:"#1D4ED8" }};
-            --primary-soft: {{ configuracion_consultorio.color_principal_suave|default:"#EFF6FF" }};
-            --primary-contrast: {{ configuracion_consultorio.color_texto_sobre_principal|default:"#FFFFFF" }};
-        }
-    </style>
+    <link rel="preload" href="{% static 'fonts/fraunces/fraunces-latin-500-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'css/public-fonts.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% if request.user.is_authenticated and not usar_shell_publico %}app-shell-body internal-shell{% else %}public-shell-body{% endif %}{% endblock %}">
@@ -35,7 +36,7 @@
         {% endif %}
     {% endblock %}
 
-    <main id="main-content" class="{% block main_class %}{% if request.user.is_authenticated and not usar_shell_publico %}app-page{% else %}page{% endif %} page-transition{% endblock %}" tabindex="-1">
+    <main id="main-content" class="{% block main_class %}{% if request.user.is_authenticated and not usar_shell_publico %}app-page{% else %}page{% endif %}{% endblock %}" tabindex="-1">
         {% include "includes/clinical_emergency_banner.html" %}
         {% include "includes/messages.html" %}
 

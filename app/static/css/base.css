@@ -42,7 +42,7 @@ button,
 input,
 select,
 textarea {
-    -webkit-tap-highlight-color: rgba(15, 118, 110, 0.14);
+    -webkit-tap-highlight-color: rgba(31, 74, 59, 0.14);
 }
 
 a:focus-visible,
@@ -50,7 +50,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--primary) 28%, transparent);
+    outline: 3px solid var(--public-trazo);
     outline-offset: 2px;
 }
 
@@ -104,7 +104,7 @@ textarea:focus-visible {
 }
 
 .brand-logo {
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--line);
 }
 
@@ -127,7 +127,7 @@ textarea:focus-visible {
 }
 
 .brand-copy small {
-    color: rgba(226, 232, 240, 0.62);
+    color: rgba(255, 255, 255, 0.62);
     font-size: var(--font-xs);
     font-weight: 600;
 }
@@ -163,14 +163,6 @@ textarea:focus-visible {
     font-size: var(--font-lg);
 }
 
-.app-topbar-kicker {
-    display: block;
-    color: var(--muted);
-    font-size: var(--font-xs);
-    font-weight: 750;
-    text-transform: uppercase;
-}
-
 .app-topbar-actions {
     display: flex;
     align-items: center;
@@ -203,7 +195,7 @@ textarea:focus-visible {
 
 .app-user-profile-link:hover {
     border-color: var(--line);
-    background: var(--gray-50);
+    background: var(--surface-subtle);
 }
 
 .app-user-text {
@@ -259,10 +251,10 @@ textarea:focus-visible {
     display: grid;
     place-items: center;
     overflow: hidden;
-    border: 6px solid #eef2f7;
+    border: 6px solid var(--line);
     border-radius: 999px;
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--primary-soft);
+    color: var(--primary);
     font-size: 64px;
     font-weight: 800;
 }
@@ -296,7 +288,7 @@ textarea:focus-visible {
     flex-direction: column;
     gap: 18px;
     border-right: 1px solid rgba(255, 255, 255, 0.06);
-    background: var(--navy-950);
+    background: var(--primary-dark);
     color: #ffffff;
 }
 
@@ -325,7 +317,7 @@ textarea:focus-visible {
 
 .app-sidebar-label {
     margin: 14px 8px 6px;
-    color: rgba(226, 232, 240, 0.5);
+    color: rgba(255, 255, 255, 0.5);
     font-size: 11px;
     font-weight: 800;
     text-transform: uppercase;
@@ -338,7 +330,7 @@ textarea:focus-visible {
     min-height: 44px;
     border-radius: var(--radius-sm);
     padding: 9px 11px;
-    color: rgba(241, 245, 249, 0.76);
+    color: rgba(255, 255, 255, 0.76);
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;
@@ -352,7 +344,7 @@ textarea:focus-visible {
 
 .app-sidebar-link.is-active {
     background: color-mix(in srgb, var(--primary) 28%, transparent);
-    box-shadow: inset 3px 0 0 var(--teal-500);
+    box-shadow: inset 3px 0 0 var(--public-green);
 }
 
 .app-sidebar-link-icon {
@@ -370,7 +362,7 @@ textarea:focus-visible {
     margin-top: auto;
     padding: var(--space-4) var(--space-5);
     border-top: 1px solid rgba(255, 255, 255, 0.08);
-    color: rgba(226, 232, 240, 0.58);
+    color: rgba(255, 255, 255, 0.58);
     font-size: var(--font-xs);
     font-weight: 700;
 }
@@ -379,8 +371,8 @@ textarea:focus-visible {
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background: var(--teal-500);
-    box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.14);
+    background: var(--public-green);
+    box-shadow: 0 0 0 4px rgba(31, 74, 59, 0.14);
 }
 
 .app-page {
@@ -414,7 +406,7 @@ textarea:focus-visible {
 
 .nav-link:hover,
 .nav-link.is-active {
-    background: var(--gray-100);
+    background: var(--surface-subtle);
     color: var(--text);
 }
 
@@ -457,27 +449,6 @@ textarea:focus-visible {
     text-decoration: underline;
 }
 
-@keyframes fade-up-in {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.page-transition,
-.animate-fade-up {
-    animation: fade-up-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-.animate-fade-up {
-    animation-delay: calc(var(--stagger-index, 0) * 35ms);
-}
-
 .smooth-action,
 .button,
 button,
@@ -506,8 +477,8 @@ button,
 
 .card-hover:hover,
 .card-hover:focus-within {
-    border-color: #b7dfe5;
-    box-shadow: 0 8px 20px rgba(16, 24, 40, 0.08);
+    border-color: var(--line);
+    box-shadow: 0 8px 20px rgba(22, 41, 31, 0.08);
     transform: translateY(-1px);
 }
 

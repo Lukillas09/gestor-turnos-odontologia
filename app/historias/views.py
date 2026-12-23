@@ -162,6 +162,9 @@ class HistoriaClinicaListView(PacienteHistoriaClinicaMixin, ListView):
         )
         context["filtros_form"] = self.filtros_form
         context["filtros_querystring"] = query_params.urlencode()
+        context["cantidad_filtros_activos"] = sum(
+            bool(self.request.GET.get(campo)) for campo in self.filtros_form.fields
+        )
         context["puede_crear_historia_clinica"] = puede_crear_historia_de_paciente(
             self.request.user,
             self.paciente,

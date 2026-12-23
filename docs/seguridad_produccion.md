@@ -62,7 +62,7 @@ Antes de produccion real:
 - Ejecutar periódicamente `python manage.py limpiar_protecciones_publicas` con lotes acotados para rate limits e idempotencias vencidas.
 - Capacitar a recepcion para actualizar el email del paciente desde el panel interno si no tiene contacto utilizable.
 - Revisar periodicamente los turnos filtrados por `Datos por revisar` y aplicar cambios solo campo por campo.
-- Revisar `/turnos/alertas-administrativas/` cuando Inicio avise que hay solicitudes sin turno.
+- Revisar `/turnos/alertas-administrativas/` cuando Hoy avise que hay solicitudes sin turno.
 - No pedir ni aceptar emails nuevos como prueba de identidad dentro del flujo publico.
 
 ## 3. Autorizacion interna por objeto

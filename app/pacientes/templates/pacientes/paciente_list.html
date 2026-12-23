@@ -4,12 +4,10 @@
 
 {% block content %}
     <div class="patient-directory">
-        <span class="patient-directory-ornament" aria-hidden="true"><i></i><i></i><i></i></span>
 
-        <header class="patient-directory-heading animate-fade-up">
+        <header class="patient-directory-heading">
             <div class="patient-directory-heading-copy">
-                <p class="patient-directory-eyebrow">Pacientes</p>
-                <h1>Directorio clínico</h1>
+                <h1>Pacientes</h1>
                 <p>Gestioná tu base de pacientes y accedé rápido a su información clínica.</p>
             </div>
             {% if puede_gestionar_pacientes %}
@@ -20,7 +18,7 @@
             {% endif %}
         </header>
 
-        <section class="patient-metric-grid animate-fade-up" aria-label="Resumen de pacientes">
+        <section class="patient-metric-grid" aria-label="Resumen de pacientes">
             <a class="patient-metric-card patient-metric-card-active" href="{{ metricas_pacientes.url_activos }}">
                 <span class="patient-metric-icon" aria-hidden="true">{% include "includes/icon.html" with name="patients" %}</span>
                 <span class="patient-metric-copy">
@@ -50,7 +48,7 @@
             </a>
         </section>
 
-        <section class="patient-directory-tools animate-fade-up" aria-label="Búsqueda y filtros de pacientes">
+        <section class="patient-directory-tools" aria-label="Búsqueda y filtros de pacientes">
             <div class="patient-directory-search-row">
                 <form class="patient-directory-search" method="get" role="search">
                     <input type="hidden" name="estado" value="{{ estado_actual }}">
@@ -112,9 +110,9 @@
                     <span>Último turno</span>
                     <span>Acciones</span>
                 </div>
-                <div class="patient-directory-rows stagger-list">
+                <div class="patient-directory-rows">
                     {% for paciente in pacientes %}
-                        <article class="patient-directory-row animate-fade-up" style="--stagger-index: {{ forloop.counter0 }};">
+                        <article class="patient-directory-row">
                             <div class="patient-directory-identity">
                                 <div class="patient-directory-avatar" aria-hidden="true">{{ paciente.nombre|first|upper }}{{ paciente.apellido|first|upper }}</div>
                                 <div class="patient-directory-person">
@@ -135,7 +133,7 @@
                                             <span>{% include "includes/icon.html" with name="phone" %}<span>Sin teléfono</span></span>
                                         {% endif %}
                                         {% if paciente.email %}
-                                            <a href="mailto:{{ paciente.email }}" aria-label="Enviar email a {{ paciente.nombre }} {{ paciente.apellido }}">{% include "includes/icon.html" with name="mail" %}<span>{{ paciente.email }}</span></a>
+                                            <a href="mailto:{{ paciente.email }}" aria-label="Enviar email a {{ paciente.nombre }} {{ paciente.apellido }}: {{ paciente.email }}">{% include "includes/icon.html" with name="mail" %}<span>{{ paciente.email }}</span></a>
                                         {% endif %}
                                     </div>
                                 </div>
@@ -192,7 +190,7 @@
         </section>
 
         {% if is_paginated %}
-            <nav class="patient-directory-pagination animate-fade-up" aria-label="Paginación de pacientes">
+            <nav class="patient-directory-pagination" aria-label="Paginación de pacientes">
                 {% if page_obj.has_previous %}
                     <a href="?{% if paginacion_query %}{{ paginacion_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% include "includes/icon.html" with name="arrow-left" %}Anterior</a>
                 {% else %}

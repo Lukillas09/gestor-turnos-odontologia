@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Revisar indicación | Gestor de Turnos{% endblock %}
 {% block content %}
-<header class="internal-page-heading animate-fade-up"><div><p class="eyebrow">Documento clínico</p><h1>Revisar indicación</h1><p class="subtitle">Comprobá el contenido antes de emitirlo.</p></div><a class="button button-secondary" href="{% url 'indicaciones:detalle' paciente.pk indicacion.uuid %}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a></header>
+<header class="internal-page-heading"><div><p class="eyebrow">Documento clínico</p><h1>Revisar indicación</h1><p class="subtitle">Comprobá el contenido antes de emitirlo.</p></div><a class="button button-secondary" href="{% url 'indicaciones:detalle' paciente.pk indicacion.uuid %}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a></header>
 <div class="indication-review-layout">
-    <section class="panel-section animate-fade-up">{% include "indicaciones/includes/documento.html" %}</section>
-    <aside class="indication-review-action animate-fade-up">
+    <section class="panel-section">{% include "indicaciones/includes/documento.html" %}</section>
+    <aside class="indication-review-action">
         <form class="form-panel internal-form-v2" method="post" action="{% url 'indicaciones:emitir' paciente.pk indicacion.uuid %}" novalidate>
             {% csrf_token %}
             <div class="clinical-lock-warning" role="alert">{% include "includes/icon.html" with name="lock" %}<div><h2>La emisión es permanente</h2><p>Una vez emitida, esta indicación no podrá modificarse. Para corregirla deberás anularla y crear un nuevo documento.</p></div></div>

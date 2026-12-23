@@ -167,39 +167,5 @@ class ConfiguracionConsultorio(models.Model):
 
         return f"{palabras[0][0]}{palabras[1][0]}".upper()
 
-    @property
-    def color_principal_oscuro(self):
-        return _mezclar_color(self.color_principal, "#000000", 0.20)
-
-    @property
-    def color_principal_suave(self):
-        return _mezclar_color(self.color_principal, "#FFFFFF", 0.88)
-
-    @property
-    def color_texto_sobre_principal(self):
-        r, g, b = _hex_a_rgb(self.color_principal)
-        luminancia = ((r * 299) + (g * 587) + (b * 114)) / 1000
-        return "#111827" if luminancia > 150 else "#FFFFFF"
-
     def __str__(self):
         return self.nombre_visible
-
-
-def _hex_a_rgb(valor):
-    color = normalizar_color_hex(valor).lstrip("#")
-    return tuple(int(color[indice : indice + 2], 16) for indice in (0, 2, 4))
-
-
-def _rgb_a_hex(r, g, b):
-    return f"#{r:02X}{g:02X}{b:02X}"
-
-
-def _mezclar_color(origen, destino, proporcion_destino):
-    r1, g1, b1 = _hex_a_rgb(origen)
-    r2, g2, b2 = _hex_a_rgb(destino)
-    proporcion_origen = 1 - proporcion_destino
-    return _rgb_a_hex(
-        round((r1 * proporcion_origen) + (r2 * proporcion_destino)),
-        round((g1 * proporcion_origen) + (g2 * proporcion_destino)),
-        round((b1 * proporcion_origen) + (b2 * proporcion_destino)),
-    )

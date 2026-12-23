@@ -5,11 +5,11 @@
 
 {% block content %}
     <div class="review-shell">
-        <div class="patient-backline animate-fade-up">
+        <div class="patient-backline">
             <a class="button button-secondary button-small button-subtle" href="{% url 'turnos:alertas_administrativas' %}">&larr; Volver a alertas</a>
         </div>
 
-        <div class="review-hero animate-fade-up">
+        <div class="review-hero">
             <div class="review-hero-copy">
                 <p class="eyebrow">Revisión administrativa</p>
                 <h1>{{ titulo_revision }}</h1>
@@ -31,7 +31,7 @@
         </div>
 
         {% if es_paciente_nuevo %}
-            <section class="review-summary-grid animate-fade-up" aria-label="Resumen de la solicitud">
+            <section class="review-summary-grid" aria-label="Resumen de la solicitud">
                 <article class="review-info-card">
                     <div class="review-card-header">
                         <h2>Datos del paciente</h2>
@@ -92,7 +92,7 @@
                 </article>
             </section>
         {% else %}
-            <section class="review-comparison-card animate-fade-up" aria-labelledby="diferencias-title">
+            <section class="review-comparison-card" aria-labelledby="diferencias-title">
                 <div class="review-card-header">
                     <div>
                         <h2 id="diferencias-title">Diferencias informadas</h2>
@@ -166,7 +166,7 @@
             </section>
         {% endif %}
 
-        <form class="review-form animate-fade-up" method="post" novalidate data-review-form>
+        <form class="review-form" method="post" novalidate data-review-form>
             {% csrf_token %}
 
             {% if form.non_field_errors %}

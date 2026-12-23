@@ -1,0 +1,22 @@
+<article class="public-mine-row">
+    <div class="public-mine-when">
+        <span class="public-mine-date" aria-hidden="true">
+            <small>{{ item.turno.fecha|date:"M" }}</small>
+            <strong>{{ item.turno.fecha|date:"j" }}</strong>
+        </span>
+        <div>
+            <strong>{{ item.turno.fecha|date:"l j \d\e F"|capfirst }}</strong>
+            <span>{{ item.hora }}{% if item.duracion_atencion %} ({{ item.duracion_atencion }} min){% endif %}</span>
+            <span>{% if item.tipo_turno %}{{ item.tipo_turno }} con {% endif %}{{ item.odontologo }}</span>
+        </div>
+    </div>
+    <div class="public-mine-row-side">
+        {% include "turnos/includes/public_status_chip.html" with estado=item.turno.estado label=item.estado %}
+        {% if item.reprogramar_accion or item.cancelar_accion %}
+            <details class="public-mine-manage">
+                <summary>Gestionar<span class="sr-only"> el turno del {{ item.turno.fecha|date:"j \d\e F" }}</span></summary>
+                {% include "turnos/includes/public_turno_actions.html" %}
+            </details>
+        {% endif %}
+    </div>
+</article>

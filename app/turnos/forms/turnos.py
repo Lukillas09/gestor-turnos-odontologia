@@ -41,6 +41,7 @@ class TurnoForm(forms.ModelForm):
             "notas",
         )
         labels = {
+            "odontologo": "Odontólogo",
             "hora_inicio": "Hora de inicio",
             "duracion_minutos": "Duración en minutos",
         }

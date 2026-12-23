@@ -23,6 +23,11 @@ class ExcepcionAgendaForm(forms.ModelForm):
             "motivo",
             "mensaje_publico",
         )
+        labels = {
+            "odontologo": "Odontólogo",
+            "todo_el_dia": "Todo el día",
+            "mensaje_publico": "Mensaje para pacientes",
+        }
         widgets = {
             "fecha_desde": HtmlDateInput(),
             "fecha_hasta": HtmlDateInput(),

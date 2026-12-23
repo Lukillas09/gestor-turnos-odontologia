@@ -51,11 +51,14 @@
     const odontologoControl = form ? form.elements.namedItem("odontologo") : null;
     const tipoControl = form ? form.elements.namedItem("tipo_turno") : null;
     const fechaControl = form ? form.elements.namedItem("fecha") : null;
+    // Solo en "Cambiar horario": el horario elegido se guarda en el formulario.
+    const horaControl = form ? form.elements.namedItem("hora_inicio") : null;
     const servicePicker = panel.querySelector("[data-public-service-picker]");
     const serviceStep = panel.querySelector("[data-public-service-step]");
     const dateStep = panel.querySelector("[data-public-date-step]");
     const summaryServiceRow = panel.querySelector("[data-summary-service-row]");
     const visualCalendar = panel.querySelector("[data-public-calendar]");
+    const closures = panel.querySelector("[data-public-closures]");
     const calendarDays = panel.querySelector("[data-public-calendar-days]");
     const calendarMonth = panel.querySelector("[data-public-calendar-month]");
     const calendarWindow = panel.querySelector("[data-public-calendar-window]");
@@ -75,6 +78,9 @@
     // El motivo se pide solo si el profesional publica motivos.
     let serviceRequired = Boolean(serviceStep && !serviceStep.hidden);
     let calendarVisibleMonth = null;
+    let daysWithoutSlots = new Set(
+        visualCalendar ? visualCalendar.dataset.daysWithoutSlots.split(" ") : []
+    );
     const debounceDelay = 350;
 
     if (!form || !results || !availabilityUrl || !odontologoControl || !fechaControl) {
@@ -220,6 +226,9 @@
             actionControl.setAttribute("aria-disabled", "true");
             delete actionControl.dataset.href;
         }
+        if (horaControl) {
+            horaControl.value = "";
+        }
         updateCompactSummary();
     }
 
@@ -293,7 +302,7 @@
     function renderEmpty(title, message) {
         setBusy(false);
         results.innerHTML = `
-            <div class="empty-state public-booking-empty animate-fade-up">
+            <div class="empty-state public-booking-empty">
                 <h3>${escapeHtml(title)}</h3>
                 <p>${escapeHtml(message)}</p>
             </div>
@@ -303,7 +312,7 @@
     function renderError() {
         setBusy(false);
         results.innerHTML = `
-            <div class="empty-state public-booking-empty public-booking-error animate-fade-up" role="alert">
+            <div class="empty-state public-booking-empty public-booking-error" role="alert">
                 <h3>No pudimos cargar los horarios</h3>
                 <p>Revisá tu conexión e intentá nuevamente.</p>
                 <button class="button public-outline-button" type="button" data-public-retry>Reintentar</button>
@@ -402,10 +411,10 @@
             const label = date ? formatDateChip(date) : {weekday: "", day: day.label};
             return `
                 <a class="public-date-chip${day.seleccionado ? " is-active" : ""}"
-                    href="${escapeHtml(day.url)}" data-public-date="${escapeHtml(day.fecha)}"
-                    aria-label="${escapeHtml(date ? formatDayMonth(date) : day.label)}"${day.seleccionado ? ' aria-current="date"' : ""}>
+                    href="${escapeHtml(day.url)}" data-public-date="${escapeHtml(day.fecha)}"${day.seleccionado ? ' aria-current="date"' : ""}>
                     <small>${escapeHtml(label.weekday)}</small>
                     <strong>${escapeHtml(label.day)}</strong>
+                    <span class="sr-only">${escapeHtml(date ? formatDayMonth(date).split(" ").slice(2).join(" ") : "")}</span>
                 </a>
             `;
         }).join("");
@@ -439,11 +448,23 @@
         }
         const date = next.fecha ? parseIsoDate(next.fecha.iso) : null;
         const label = date ? formatDayMonth(date) : next.fecha && next.fecha.display;
-        return `<a class="button public-outline-button public-next-available" href="${escapeHtml(next.url)}" data-public-next-available>Próximo disponible: ${escapeHtml(label)} · ${escapeHtml(next.hora)}</a>`;
+        const action = horaControl ? `data-public-date="${escapeHtml(next.fecha.iso)}"` : "data-public-next-available";
+        return `<a class="button public-outline-button public-next-available" href="${escapeHtml(next.url)}" ${action}>Próximo disponible: ${escapeHtml(label)} · ${escapeHtml(next.hora)}</a>`;
     }
 
     function renderNoSlots(data) {
         return `<div class="empty-state public-booking-empty"><h3>Sin horarios para este día</h3><p>${escapeHtml(data.mensaje || "Probá con otra fecha disponible.")}</p>${renderNextAvailable(data.proximo_disponible)}</div>`;
+    }
+
+    function setClosedDays(days, notices) {
+        daysWithoutSlots = new Set(days);
+        if (closures) {
+            closures.innerHTML = notices.map(function (notice) {
+                return `<li><strong>${escapeHtml(notice.periodo)}:</strong> ${escapeHtml(notice.mensaje)}</li>`;
+            }).join("");
+            closures.hidden = notices.length === 0;
+        }
+        renderCalendar();
     }
 
     function renderSlotLists(data) {
@@ -454,6 +475,7 @@
             ${renderSelectedDate(data.fecha)}
             ${groups || renderNoSlots(data)}
         `;
+        results.animate({ opacity: [0, 1] }, 160);
     }
 
     function renderAvailability(data) {
@@ -468,6 +490,7 @@
             selectService(data.tipo_turno.id, data.tipo_turno);
         }
         renderSlotLists(data);
+        setClosedDays(data.dias_sin_horarios, data.avisos_cierre);
         if (data.fecha && data.fecha.iso) {
             fechaControl.value = data.fecha.iso;
             updateDateSummary();
@@ -562,7 +585,8 @@
                 signal: request.signal,
             });
             const data = await response.json();
-            if (!response.ok) {
+            // 403: el permiso para cambiar el turno venció; el mensaje explica cómo seguir.
+            if (!response.ok && response.status !== 403) {
                 throw new Error(data.codigo || "availability_error");
             }
             renderAvailability(data);
@@ -607,7 +631,9 @@
             const iso = toIsoDate(date);
             const outside = date.getMonth() !== monthStart.getMonth();
             const disabled = Boolean((minimum && date < minimum) || (maximum && date > maximum));
+            const withoutSlots = !disabled && daysWithoutSlots.has(iso);
             const isSelected = sameDay(date, selected);
+            const unavailableLabel = disabled ? ", fuera de la ventana de reserva" : ", sin horarios";
             const tabIndex = !disabled && (isSelected || (!selected && !firstEnabledAssigned)) ? 0 : -1;
             if (tabIndex === 0) {
                 firstEnabledAssigned = true;
@@ -615,9 +641,9 @@
             cells.push(`
                 <button class="public-calendar-day${outside ? " is-outside" : ""}${isSelected ? " is-selected" : ""}"
                     type="button" data-public-calendar-day="${iso}"
-                    aria-label="${escapeHtml(formatReadableDate(date))}${disabled ? ", fuera de la ventana de reserva" : ""}"
+                    aria-label="${escapeHtml(formatReadableDate(date))}${disabled || withoutSlots ? unavailableLabel : ""}"
                     aria-pressed="${isSelected ? "true" : "false"}"
-                    tabindex="${tabIndex}"${disabled ? " disabled" : ""}>${date.getDate()}</button>
+                    tabindex="${tabIndex}"${disabled ? " disabled" : ""}${withoutSlots ? ' aria-disabled="true"' : ""}>${date.getDate()}</button>
             `);
         }
 
@@ -654,6 +680,8 @@
             return;
         }
         visualCalendar.hidden = false;
+        // El campo nativo queda oculto detrás del calendario: tampoco recibe el foco.
+        fechaControl.tabIndex = -1;
         syncCalendarFromControl();
 
         if (calendarToggle) {
@@ -676,7 +704,7 @@
         });
         calendarDays.addEventListener("click", function (event) {
             const day = event.target.closest("[data-public-calendar-day]");
-            if (!day || day.disabled) {
+            if (!day || day.disabled || day.getAttribute("aria-disabled") === "true") {
                 return;
             }
             fechaControl.value = day.dataset.publicCalendarDay;
@@ -728,6 +756,7 @@
         const professional = event.target.closest("[data-public-professional]");
         if (professional) {
             selectProfessional(professional.dataset.publicProfessional);
+            setClosedDays([], []);
             if (typesUrl) {
                 // Only pointer clicks move focus forward; arrow keys keep it in the radiogroup.
                 updateTypes(event.detail > 0);
@@ -739,12 +768,14 @@
         const service = event.target.closest("[data-public-service]");
         if (service) {
             selectService(service.dataset.publicService);
+            setClosedDays([], []);
             updateAvailability();
         }
     });
 
     odontologoControl.addEventListener("change", function () {
         selectProfessional(odontologoControl.value);
+        setClosedDays([], []);
         if (typesUrl) {
             updateTypes(false);
         } else {
@@ -754,6 +785,7 @@
     if (tipoControl) {
         tipoControl.addEventListener("change", function () {
             selectService(tipoControl.value);
+            setClosedDays([], []);
             scheduleAvailabilityUpdate();
         });
     }
@@ -800,7 +832,12 @@
         });
         if (actionBar && actionLabel && actionControl) {
             actionLabel.textContent = `${slot.dataset.publicSlot} h`;
-            actionControl.dataset.href = slot.href;
+            if (horaControl) {
+                const time = slot.dataset.publicSlot;
+                horaControl.replaceChildren(new Option(time, time, true, true));
+            } else {
+                actionControl.dataset.href = slot.href;
+            }
             actionControl.disabled = false;
             actionControl.setAttribute("aria-disabled", "false");
             actionBar.classList.remove("is-empty");
@@ -832,4 +869,7 @@
     syncRovingTabindex(servicePicker);
     initializeCalendar();
     hideAction();
+    if (horaControl) {
+        updateAvailability();
+    }
 })();

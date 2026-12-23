@@ -85,6 +85,9 @@ class TurnoReprogramacionAccesoPublicoForm(HorariosDisponiblesFormMixin, forms.M
         coerce=convertir_a_hora,
         empty_value=None,
         label="Nuevo horario",
+        error_messages={
+            "invalid_choice": "Ese horario ya no está disponible. Elegí otro horario.",
+        },
     )
 
     class Meta:
@@ -101,9 +104,11 @@ class TurnoReprogramacionAccesoPublicoForm(HorariosDisponiblesFormMixin, forms.M
         accion_token = kwargs.pop("accion_token", "")
         super().__init__(*args, **kwargs)
         self.fields["accion_token"].initial = accion_token
-        self.initial.setdefault("fecha", self.instance.fecha)
-        self.initial.setdefault("hora_inicio", self._formatear_horario(self.instance.hora_inicio))
         rango = obtener_rango_reserva_publica()
+        # Un pedido viejo o fuera de la ventana arranca en el primer día que se puede elegir.
+        if not rango.fecha_minima <= self.instance.fecha <= rango.fecha_maxima:
+            self.initial["fecha"] = rango.fecha_minima
+        self.initial.setdefault("hora_inicio", self._formatear_horario(self.instance.hora_inicio))
         self.fields["fecha"].widget.attrs.update(
             {
                 "min": rango.fecha_minima.isoformat(),

@@ -4,17 +4,16 @@ La interfaz V2 sigue la dirección "clínica moderna, clara y tranquila". El obj
 
 ## Fundamentos
 
-Los tokens viven en `app/static/css/tokens.css`. El color de marca continúa llegando desde la configuración del consultorio mediante `--primary`, `--primary-dark`, `--primary-soft` y `--primary-contrast`.
+Los tokens viven en `app/static/css/tokens.css`, con una sola paleta para la web pública, el ingreso y el panel. Los generales (`--primary`, `--text`, `--line`, `--success-*`, `--warning-*`, `--danger-*`) apuntan a los de marca (`--public-*`). Usá los generales en el panel y no declares paletas por hoja de estilos.
+
+El color configurable del consultorio (`color_principal`) no cambia la interfaz: solo se usa en los PDF de indicaciones postoperatorias. Los colores de las caras del odontograma son clínicos y no siguen la paleta.
 
 ### Color
 
-- Navy (`--navy-950` a `--navy-800`): navegación y contraste estructural.
-- Azul dinámico: acciones principales, selección y foco.
-- Teal y menta: información clínica, confirmación y apoyo visual.
-- Verde: estados confirmados o correctos.
-- Ámbar: pendientes y elementos que requieren atención.
-- Rojo: errores, cancelaciones y acciones destructivas.
-- Grises: superficies, bordes, texto secundario y jerarquía.
+- Verde (`--primary`, `--primary-dark`): acciones, selección y barra lateral.
+- Salvia (`--bg`, `--surface-subtle`, `--primary-soft`): fondo del panel, bloques interiores, íconos y opción activa.
+- `--success-*`: confirmado o correcto. `--warning-*` (bronce sobre arena): pendientes y avisos. `--danger-*`: errores, cancelaciones y acciones destructivas.
+- `--text`, `--muted`: texto principal y secundario. `--line` separa bloques; `--line-strong` (3,25:1) bordea los campos.
 
 Los estados siempre incluyen texto o iconografía; nunca dependen solo del color.
 
@@ -22,7 +21,7 @@ Los estados siempre incluyen texto o iconografía; nunca dependen solo del color
 
 La interfaz usa una pila nativa sin descargas externas: `Inter`, `ui-sans-serif`, fuentes del sistema, `Segoe UI`, Roboto, Helvetica y Arial. La escala va de `--font-xs` (metadatos) a `--font-4xl` (hero público). Inputs y contenido móvil conservan 16 px para evitar zoom involuntario.
 
-El shell público (`usar_shell_publico`) usa además Fraunces (`--public-font-serif`) para titulares y números grandes. Se sirve desde `static/fonts/fraunces/` (licencia OFL, subset latino 400/500/400 itálica) mediante `css/public-fonts.css`, sin depender de servicios externos de fuentes. El panel interno y el login no la cargan.
+Fraunces (`--public-font-serif`) se usa para titulares en toda la app. En el panel va solo en el título de la pantalla y de sus bloques en Hoy: nombres, horas y cantidades usan la pila nativa con cifras de ancho fijo. Se sirve desde `static/fonts/fraunces/` (licencia OFL, subset latino 400/500/400 itálica) mediante `css/public-fonts.css`, sin depender de servicios externos de fuentes.
 
 ### Espacio, radio y sombra
 
@@ -55,7 +54,26 @@ Las variantes principales son `.button`, `.button-secondary`, `.button-tertiary`
 
 ### Navegación
 
-En escritorio, el panel interno usa sidebar navy y topbar contextual. Hasta 767 px se reemplaza por navegación inferior: Inicio, Agenda, Turnos, Pacientes y Más. El drawer Más tiene overlay, cierre visible, `aria-expanded`, Escape y ciclo de foco.
+En escritorio, el panel interno usa barra lateral verde profundo y una barra superior con la fecha y la cuenta. Hasta 767 px se reemplaza por navegación inferior: Hoy, Agenda, Pacientes, Solicitudes (solo para quien puede revisarlas) y Más. El drawer Más tiene overlay, cierre visible, `aria-expanded`, Escape y ciclo de foco.
+
+Cada pantalla del panel tiene un único nombre, igual en el menú, el título y los botones:
+
+| Sección | Qué contiene |
+| --- | --- |
+| Hoy | Resumen y turnos del día (`/inicio/`). |
+| Agenda | Día, Semana y Lista: las tres vistas se cambian con el mismo selector. |
+| Pacientes | Directorio, fichas e historias. |
+| Solicitudes | Turnos de la web con datos por revisar y alertas administrativas. |
+| Configuración | Perfil del consultorio, Servicios, Bloqueos y Google Calendar. |
+
+La sección activa la calcula `obtener_seccion_panel` (`usuarios/context_processors.py`); los menús no comparan rutas por su cuenta. "Bloqueo" es el nombre visible de `ExcepcionAgenda`.
+
+### Acciones y filtros del panel
+
+- Un solo botón lleno por pantalla: la acción principal. Las acciones de cada fila, "Aplicar" y el botón de un estado vacío son secundarias.
+- Lo que cancela o desactiva dentro de una lista o un detalle usa `.button-soft-danger`; el rojo lleno queda para la pantalla que confirma una acción sensible.
+- El estado siempre lleva color y palabra (`.status-badge`).
+- Los filtros van en `<details data-clinical-filter-panel>` con `includes/filter_summary.html`: plegados en celular, con la cantidad de filtros activos, y siempre a la vista desde 768 px. No usan JavaScript; en un navegador sin `::details-content` el botón también aparece en escritorio.
 
 ## Iconografía e ilustraciones
 
@@ -63,11 +81,19 @@ En escritorio, el panel interno usa sidebar navy y topbar contextual. Hasta 767 
 
 ## Experiencia pública V3
 
-La superficie pública usa los tokens `--public-*` (marfil, oro y verde salvia), Fraunces para titulares, botón primario en `--public-gold-ink` y componentes propios: header, stepper de barras, footer público y chip de estado. El detalle de pantallas, decisiones y criterios de accesibilidad está en [Interfaz UI/UX V3](ui-ux-v3.md).
+La superficie pública usa los tokens `--public-*` (blanco, verde y salvia), Fraunces para titulares, botón primario en `--public-accent` y componentes propios: header, línea de avance, footer público y chip de estado. El detalle de pantallas, decisiones y criterios de accesibilidad está en [Interfaz UI/UX V3](ui-ux-v3.md).
+
+Cada color de marca tiene una función:
+
+- Verde (`--public-accent`, `--public-accent-strong`): acciones y selección. Salvia (`--public-accent-soft`): bandas, fechas e íconos.
+- Bronce sobre arena (`--public-warning-text`, `--public-warning-bg`): avisos y pendientes.
+- Dorado (`--public-trazo`): solo el trazo, el paso actual y el foco. No llega a 4,5:1 sobre blanco, así que nunca va en texto.
+
+El logo por defecto es `includes/trazo.html`, un SVG calcado del PNG original. Si el consultorio carga su propio logo, se muestra ese archivo y el trazo no aparece. Sobre la barra lateral, verde profundo, `--public-trazo` se aclara a `#d9b26a`.
 
 ## Movimiento
 
-Las duraciones se mantienen entre 80 y 260 ms. Se permiten entrada suave, hover de 1-2 px, selección, toast, drawer y skeleton. `prefers-reduced-motion: reduce` elimina traslaciones, escalas y shimmer.
+Las duraciones se mantienen entre 80 y 260 ms. Los bloques no tienen animación de entrada. Se permiten respuesta al tocar, selección, toast, drawer, skeleton y la aparición por opacidad de los horarios (160 ms). La única excepción larga es el trazo de la portada, que se dibuja una vez en 1,5 s. `prefers-reduced-motion: reduce` lo muestra ya dibujado y elimina traslaciones, escalas y shimmer.
 
 ## Responsive
 

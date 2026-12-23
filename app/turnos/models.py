@@ -588,7 +588,7 @@ class ExcepcionAgenda(models.Model):
         self._validar_horario(errors)
 
         if self.odontologo_id and self.odontologo and not self.odontologo.activo:
-            errors["odontologo"] = "No se pueden cargar excepciones para odontólogos inactivos."
+            errors["odontologo"] = "No se pueden cargar bloqueos para odontólogos inactivos."
 
         if not errors and self.activo:
             self._validar_duplicado_activo(errors)
@@ -607,9 +607,7 @@ class ExcepcionAgenda(models.Model):
                 errors["fecha_hasta"] = "El rango no puede superar 366 días corridos."
 
             if self.activo and self.fecha_hasta < timezone.localdate():
-                errors["fecha_hasta"] = (
-                    "No se pueden crear excepciones activas totalmente vencidas."
-                )
+                errors["fecha_hasta"] = "No se pueden crear bloqueos activos con fechas ya pasadas."
 
     def _validar_horario(self, errors):
         if self.todo_el_dia:

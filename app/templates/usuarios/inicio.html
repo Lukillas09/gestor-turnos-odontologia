@@ -1,67 +1,60 @@
 {% extends "base.html" %}
 
-{% block title %}Inicio | Gestor de Turnos{% endblock %}
+{% block title %}Hoy | Gestor de Turnos{% endblock %}
 
 {% block content %}
 <div class="internal-dashboard">
-    <header class="internal-page-heading dashboard-heading animate-fade-up">
+    <header class="internal-page-heading dashboard-heading">
         <div>
-            <p class="dashboard-greeting">Buen día, {{ request.user.first_name|default:request.user.username }}</p>
-            {% if es_dashboard_odontologo %}
-                <h1>Tu agenda de hoy</h1>
-                <p class="subtitle">{{ hoy|date:"l d \d\e F"|capfirst }} · {{ rol_principal }}</p>
-            {% else %}
-                <h1>Resumen de la agenda</h1>
-                <p class="subtitle">{{ hoy|date:"l d \d\e F"|capfirst }} · {{ rol_principal }}</p>
-            {% endif %}
+            <p class="dashboard-greeting">Hola, {{ request.user.first_name|default:request.user.username }}</p>
+            <h1>Hoy</h1>
+            <p class="subtitle">{{ hoy|date:"l d \d\e F"|capfirst }} · {{ rol_principal }}</p>
         </div>
         <div class="dashboard-shortcuts" aria-label="Atajos de trabajo">
             {% if puede_gestionar_turnos %}
-                <a class="button" href="{% url 'turnos:crear' %}">{% include "includes/icon.html" with name="plus" %} Nuevo turno</a>
+                <a class="button dashboard-primary-action" href="{% url 'turnos:crear' %}">{% include "includes/icon.html" with name="plus" %} Nuevo turno</a>
+            {% elif puede_ver_turnos %}
+                <a class="button dashboard-primary-action" href="{{ url_turnos_hoy }}">{% include "includes/icon.html" with name="agenda-day" %} Ver agenda</a>
             {% endif %}
             {% if puede_gestionar_pacientes %}
                 <a class="button button-secondary" href="{% url 'pacientes:crear' %}">{% include "includes/icon.html" with name="patients" %} Nuevo paciente</a>
             {% endif %}
             {% if puede_ver_excepciones_agenda %}
-                <a class="button button-secondary" href="{% url 'turnos:excepcion_crear' %}">{% include "includes/icon.html" with name="block" %} Bloquear agenda</a>
-            {% endif %}
-            {% if puede_ver_turnos %}
-                <a class="button button-tertiary" href="{{ url_turnos_hoy }}">{% include "includes/icon.html" with name="agenda-day" %} Ver agenda</a>
+                <a class="button button-secondary" href="{% url 'turnos:excepcion_crear' %}">{% include "includes/icon.html" with name="block" %} Nuevo bloqueo</a>
             {% endif %}
         </div>
     </header>
 
-    <section class="metric-grid dashboard-metric-grid stagger-list" aria-label="Resumen de agenda">
-        <a class="metric-card dashboard-metric dashboard-metric-blue animate-fade-up" style="--stagger-index: 0;" href="{{ url_turnos_hoy }}">
+    <section class="metric-grid dashboard-metric-grid" aria-label="Resumen de agenda">
+        <a class="metric-card dashboard-metric dashboard-metric-blue" href="{{ url_turnos_hoy }}">
             <span class="dashboard-metric-icon">{% include "includes/icon.html" with name="calendar" %}</span>
-            <span class="dashboard-metric-copy"><span>Turnos de hoy</span><strong>{{ turnos_hoy }}</strong><small>Abrir agenda diaria</small></span>
+            <span class="dashboard-metric-copy"><span>Turnos de hoy</span><strong>{{ turnos_hoy }}</strong><small>Abrir la agenda del día</small></span>
             {% include "includes/icon.html" with name="arrow-right" %}
         </a>
-        <a class="metric-card dashboard-metric dashboard-metric-teal animate-fade-up" style="--stagger-index: 1;" href="{{ url_turnos_semana }}">
+        <a class="metric-card dashboard-metric dashboard-metric-teal" href="{{ url_turnos_semana }}">
             <span class="dashboard-metric-icon">{% include "includes/icon.html" with name="agenda-week" %}</span>
             <span class="dashboard-metric-copy"><span>Turnos de la semana</span><strong>{{ turnos_semana }}</strong><small>{{ inicio_semana|date:"d/m" }} al {{ fin_semana|date:"d/m" }}</small></span>
             {% include "includes/icon.html" with name="arrow-right" %}
         </a>
-        <a class="metric-card dashboard-metric dashboard-metric-amber animate-fade-up" style="--stagger-index: 2;" href="{{ url_turnos_pendientes }}">
+        <a class="metric-card dashboard-metric dashboard-metric-amber" href="{{ url_turnos_pendientes }}">
             <span class="dashboard-metric-icon">{% include "includes/icon.html" with name="clock" %}</span>
             <span class="dashboard-metric-copy"><span>{% if es_dashboard_odontologo %}Mis pendientes{% else %}Pendientes{% endif %}</span><strong>{{ turnos_pendientes }}</strong><small>Requieren seguimiento</small></span>
             {% include "includes/icon.html" with name="arrow-right" %}
         </a>
-        <a class="metric-card dashboard-metric dashboard-metric-red animate-fade-up" style="--stagger-index: 3;" href="{{ url_turnos_datos_por_revisar }}">
+        <a class="metric-card dashboard-metric dashboard-metric-red" href="{{ url_turnos_datos_por_revisar }}">
             <span class="dashboard-metric-icon">{% include "includes/icon.html" with name="alert" %}</span>
             <span class="dashboard-metric-copy"><span>Datos por revisar</span><strong>{{ turnos_datos_por_revisar }}</strong><small>Solicitudes web</small></span>
             {% include "includes/icon.html" with name="arrow-right" %}
         </a>
     </section>
 
-    <div class="dashboard-workspace">
-        <section class="dashboard-agenda-section animate-fade-up" aria-labelledby="dashboard-today-title">
+    <div class="dashboard-workspace{% if not alertas_administrativas_publicas and not puede_conectar_google_calendar %} is-single{% endif %}">
+        <section class="dashboard-agenda-section" aria-labelledby="dashboard-today-title">
             <div class="section-header">
                 <div>
-                    <p class="eyebrow">Agenda operativa</p>
                     <h2 id="dashboard-today-title">Turnos de hoy</h2>
                     {% if es_dashboard_odontologo and odontologo_inicio %}
-                        <p class="subtitle">Solo se muestran los turnos de {{ odontologo_inicio }}.</p>
+                        <p class="subtitle">Tus turnos y los de los pacientes que compartís.</p>
                     {% else %}
                         <p class="subtitle">Próximas atenciones del consultorio.</p>
                     {% endif %}
@@ -70,9 +63,9 @@
             </div>
 
             {% if turnos_hoy_lista %}
-                <div class="dashboard-timeline stagger-list">
+                <div class="dashboard-timeline">
                     {% for turno in turnos_hoy_lista %}
-                        <article class="dashboard-timeline-row animate-fade-up" style="--stagger-index: {{ forloop.counter0 }};">
+                        <article class="dashboard-timeline-row">
                             <time datetime="{{ turno.fecha|date:'Y-m-d' }}T{{ turno.hora_inicio|time:'H:i' }}">{{ turno.hora_inicio|time:"H:i" }}</time>
                             <span class="dashboard-timeline-marker status-{{ turno.estado }}" aria-hidden="true"></span>
                             <div class="dashboard-timeline-content">
@@ -94,28 +87,22 @@
             {% endif %}
         </section>
 
-        <aside class="dashboard-side-panel animate-fade-up" aria-labelledby="dashboard-review-title">
-            <div class="dashboard-side-header">
-                <span class="dashboard-side-icon">{% include "includes/icon.html" with name="alert" %}</span>
-                <div><p class="eyebrow">Seguimiento</p><h2 id="dashboard-review-title">Para revisar</h2></div>
-            </div>
-            <div class="dashboard-review-list">
-                <a href="{{ url_turnos_pendientes }}"><span><strong>Turnos pendientes</strong><small>Esperan confirmación</small></span><b>{{ turnos_pendientes }}</b></a>
-                <a href="{{ url_turnos_datos_por_revisar }}"><span><strong>Datos por revisar</strong><small>Información enviada por pacientes</small></span><b>{{ turnos_datos_por_revisar }}</b></a>
+        {% if alertas_administrativas_publicas or puede_conectar_google_calendar %}
+            <aside class="dashboard-side-panel" aria-label="Seguimiento">
                 {% if alertas_administrativas_publicas %}
-                    <a href="{{ url_alertas_administrativas }}"><span><strong>Alertas administrativas</strong><small>Requieren intervención</small></span><b>{{ alertas_administrativas_publicas }}</b></a>
+                    <div class="dashboard-side-header">
+                        <span class="dashboard-side-icon">{% include "includes/icon.html" with name="alert" %}</span>
+                        <h2>Para revisar</h2>
+                    </div>
+                    <div class="dashboard-review-list">
+                        <a href="{{ url_alertas_administrativas }}"><span><strong>Alertas administrativas</strong><small>Pedidos de la web sin turno</small></span><b>{{ alertas_administrativas_publicas }}</b></a>
+                    </div>
                 {% endif %}
-            </div>
-            {% if puede_conectar_google_calendar %}
-                <a class="dashboard-calendar-status" href="{% url 'turnos:google_calendar' %}">{% include "includes/icon.html" with name="google" %}<span><strong>Google Calendar</strong><small>Revisar conexión y sincronización</small></span>{% include "includes/icon.html" with name="arrow-right" %}</a>
-            {% endif %}
-            <div class="dashboard-week-summary">
-                <span>Esta semana</span>
-                <strong>{{ turnos_semana }} turnos</strong>
-                <small>Del {{ inicio_semana|date:"d/m" }} al {{ fin_semana|date:"d/m" }}</small>
-            </div>
-            <span class="dashboard-panel-ornament" aria-hidden="true"><i></i><i></i><i></i></span>
-        </aside>
+                {% if puede_conectar_google_calendar %}
+                    <a class="dashboard-calendar-status" href="{% url 'turnos:google_calendar' %}">{% include "includes/icon.html" with name="google" %}<span><strong>Google Calendar</strong><small>Revisar conexión y sincronización</small></span>{% include "includes/icon.html" with name="arrow-right" %}</a>
+                {% endif %}
+            </aside>
+        {% endif %}
     </div>
 
     {% include "includes/brand_footer.html" with footer_class="internal-dashboard-footer" %}

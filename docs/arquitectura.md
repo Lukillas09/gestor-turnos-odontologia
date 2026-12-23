@@ -88,7 +88,7 @@ Responsabilidades:
 - Excepciones operativas de agenda.
 - Solicitud pública.
 - Autogestión pública con OTP por email, sesión temporal y permisos de acción de un solo uso.
-- Agenda diaria y semanal.
+- Agenda por día, por semana y en lista.
 - Emails transaccionales.
 - Recordatorios.
 - Google Calendar OAuth y sincronización.
@@ -297,7 +297,7 @@ Reglas:
 
 - Turnos internos: se crean como `confirmado`.
 - Turnos públicos: se crean como `pendiente`; usan el módulo del odontólogo (`duracion_turno_minutos`) o los módulos enteros del motivo elegido, derivados y revalidados en el servidor.
-- Solicitudes públicas normales: crean un `Turno` y una `SolicitudTurnoPublica`; el turno aparece directamente en Turnos y Agenda.
+- Solicitudes públicas normales: crean un `Turno` y una `SolicitudTurnoPublica`; el turno aparece directamente en Solicitudes y Agenda.
 - `SolicitudTurnoPublica` se conserva como auditoría de los datos enviados, diferencias, revisor, fecha de revisión y campos aceptados/descartados.
 - Si el DNI ya existe, los datos enviados no modifican automáticamente el `Paciente`; sólo se aplican campos seleccionados desde la revisión interna.
 - Si el DNI corresponde a un paciente archivado, no se crea turno y la solicitud queda como alerta administrativa sin reactivar ni borrar pacientes.
@@ -454,7 +454,7 @@ Supabase mantiene:
 
 ## Frontend base
 
-`base.html` mantiene solo la estructura HTML general, los bloques Django y las variables CSS dinámicas del color del consultorio. El CSS estático vive en `app/static/css/` con `app.css` como punto de entrada y se divide en tokens, base, formularios, vistas internas, vistas públicas y responsive.
+`base.html` mantiene solo la estructura HTML general, los bloques Django y las variables CSS dinámicas del color del consultorio. El CSS estático vive en `app/static/css/`. `base.html` enlaza las hojas comunes y después solo las de la superficie que se muestra: el panel (`internal.css`, `mobile-navigation.css`, `internal-shell.css`) o la web pública (`public.css`, `public-responsive.css`). No hay `@import`.
 
 La navegación interna, la navegación pública, mensajes y banner de emergencia clínica viven en includes reutilizables bajo `app/templates/includes/`.
 
@@ -466,7 +466,10 @@ La interfaz continúa siendo server-rendered con Django Templates. No se agregó
 - `components.css`: botones, badges, mensajes, estados vacíos, skeletons e iconos.
 - `mobile-navigation.css`: navegación inferior y drawer accesible para el panel interno.
 - `animations.css`: transiciones breves con fallback para `prefers-reduced-motion`.
-- `public.css`, `internal.css` y `responsive.css`: superficies de producto y adaptación por viewport.
+- `internal.css` e `internal-shell.css`: solo el panel. `public.css` y `public-responsive.css`: solo la web pública.
+- `responsive.css`: adaptación por viewport común a las dos superficies.
+
+Una clase que usan las dos superficies va en una hoja común (`base.css`, `forms.css`, `components.css`): si queda en `public.css`, el panel no la recibe, y al revés.
 
 Los SVG se sirven desde `app/static/images/` y fueron creados para el proyecto. `includes/icon.html` centraliza la iconografía de trazo con `currentColor`; `form_field.html`, `empty_state.html` y `public_stepper.html` evitan repetir markup.
 

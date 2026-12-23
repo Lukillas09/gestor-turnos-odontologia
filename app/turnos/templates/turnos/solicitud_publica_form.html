@@ -6,12 +6,38 @@
 {% block content %}
     {% include "turnos/includes/public_stepper.html" with current_step=2 current_label="Completá tus datos" %}
 
-    <header class="public-pick-heading animate-fade-up">
+    <header class="public-pick-heading">
         <h1>Completá tus datos</h1>
         <p>Los usamos solo para gestionar tu turno y avisarte cuando esté confirmado.</p>
     </header>
 
     <div class="public-patient">
+        {% if odontologo and fecha and hora_inicio %}
+            <aside class="public-patient-summary" aria-labelledby="patient-summary-title">
+                <div class="public-patient-summary-header">
+                    <h2 id="patient-summary-title">Tu turno</h2>
+                    <a href="{{ url_seleccion }}">Cambiar<span class="sr-only"> horario</span></a>
+                </div>
+                <div class="public-patient-summary-professional">
+                    <span class="public-patient-summary-avatar" aria-hidden="true">
+                        {% if odontologo.foto_perfil_url %}
+                            <img src="{{ odontologo.foto_perfil_url }}" alt="" style="object-position: {{ odontologo.foto_object_position }};">
+                        {% else %}
+                            {{ odontologo.nombre_completo|first|upper }}
+                        {% endif %}
+                    </span>
+                    <span><strong>{{ odontologo.nombre_completo }}</strong><small>{{ odontologo.especialidad|default:"Odontología general" }}</small></span>
+                </div>
+                <dl class="public-patient-summary-list">
+                    {% if tipo_turno %}<div><dt>Motivo</dt><dd>{{ tipo_turno.nombre }}</dd></div>{% endif %}
+                    <div><dt>Fecha</dt><dd>{{ fecha|date:"l j \d\e F"|capfirst }}</dd></div>
+                    <div><dt>Horario</dt><dd>{{ hora_inicio|time:"H:i" }} a {{ hora_fin|time:"H:i" }}</dd></div>
+                    <div><dt>Duración</dt><dd>{{ duracion_atencion_minutos }} minutos</dd></div>
+                </dl>
+                <p class="public-patient-summary-note">Al enviar verificamos que el horario siga libre. Si ya no está disponible, te avisamos para que elijas otro.</p>
+            </aside>
+        {% endif %}
+
         <form class="public-patient-form" method="post" novalidate data-public-patient-form aria-label="Tus datos de contacto">
             {% csrf_token %}
 
@@ -62,38 +88,12 @@
                 </div>
                 <div class="public-patient-actions">
                     {% if url_seleccion %}<a class="public-patient-back" href="{{ url_seleccion }}">Volver</a>{% endif %}
-                    <button class="button button-large public-gold-button" type="submit" data-public-submit>
+                    <button class="button button-large public-primary-button" type="submit" data-public-submit>
                         {% include "includes/icon.html" with name="send" %} <span>Enviar solicitud</span>
                     </button>
                 </div>
             </div>
         </form>
-
-        {% if odontologo and fecha and hora_inicio %}
-            <aside class="public-patient-summary" aria-labelledby="patient-summary-title">
-                <div class="public-patient-summary-header">
-                    <h2 id="patient-summary-title">Tu turno</h2>
-                    <a href="{{ url_seleccion }}">Cambiar<span class="sr-only"> horario</span></a>
-                </div>
-                <div class="public-patient-summary-professional">
-                    <span class="public-patient-summary-avatar" aria-hidden="true">
-                        {% if odontologo.foto_perfil_url %}
-                            <img src="{{ odontologo.foto_perfil_url }}" alt="" style="object-position: {{ odontologo.foto_object_position }};">
-                        {% else %}
-                            {{ odontologo.nombre_completo|first|upper }}
-                        {% endif %}
-                    </span>
-                    <span><strong>{{ odontologo.nombre_completo }}</strong><small>{{ odontologo.especialidad|default:"Odontología general" }}</small></span>
-                </div>
-                <dl class="public-patient-summary-list">
-                    {% if tipo_turno %}<div><dt>Motivo</dt><dd>{{ tipo_turno.nombre }}</dd></div>{% endif %}
-                    <div><dt>Fecha</dt><dd>{{ fecha|date:"l j \d\e F"|capfirst }}</dd></div>
-                    <div><dt>Horario</dt><dd>{{ hora_inicio|time:"H:i" }} a {{ hora_fin|time:"H:i" }}</dd></div>
-                    <div><dt>Duración</dt><dd>{{ duracion_atencion_minutos }} minutos</dd></div>
-                </dl>
-                <p class="public-patient-summary-note">Al enviar verificamos que el horario siga libre. Si ya no está disponible, te avisamos para que elijas otro.</p>
-            </aside>
-        {% endif %}
     </div>
 {% endblock %}
 

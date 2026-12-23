@@ -155,7 +155,7 @@ class LoginInternoTests(TestCase):
         self.assertContains(response, 'class="internal-login-topbar"')
         self.assertContains(response, f'href="{static("css/tokens.css")}"')
         self.assertContains(response, f'href="{static("css/login.css")}"')
-        self.assertContains(response, f'src="{static("images/consultorio-abete-logo.png")}"')
+        self.assertContains(response, 'class="trazo"')
         self.assertContains(response, "Volver a turnos online")
         self.assertContains(response, f'href="{reverse("landing_publica")}"')
         self.assertNotContains(response, 'class="public-topbar"')
@@ -268,6 +268,71 @@ class PerfilUsuarioTests(TestCase):
         self.assertTrue(odontologo.foto_perfil.name.startswith("odontologos/"))
 
 
+class MenuDelPanelTests(TestCase):
+    def _entrar(self, *roles, odontologo=False, **campos):
+        usuario = get_user_model().objects.create_user(username="menu.panel", **campos)
+        for rol in roles:
+            asignar_rol(usuario, rol)
+        if odontologo:
+            Odontologo.objects.create(usuario=usuario, matricula="MN-MENU")
+        self.client.force_login(usuario)
+
+    def _menu(self, url=None):
+        """Textos del menú lateral, con la entrada activa entre corchetes."""
+        html = self.client.get(url or reverse("inicio")).content.decode()
+        lateral = html[html.index('<nav class="app-sidebar-nav">') :]
+        lateral = lateral[: lateral.index("</nav>")]
+        return [
+            f"[{texto}]" if 'aria-current="page"' in enlace else texto
+            for enlace in lateral.split("<a ")[1:]
+            for texto in [
+                enlace.split('app-sidebar-link-text">')[1].split("<")[0],
+            ]
+        ]
+
+    def test_cada_rol_ve_solo_sus_entradas(self):
+        casos = (
+            ("recepcion", (ROL_RECEPCIONISTA,), False, ["Solicitudes"]),
+            ("odontologo", (ROL_ODONTOLOGO,), True, []),
+            ("administrador", (ROL_ADMINISTRADOR,), False, []),
+        )
+        for nombre, roles, odontologo, extra in casos:
+            with self.subTest(rol=nombre):
+                get_user_model().objects.filter(username="menu.panel").delete()
+                self._entrar(*roles, odontologo=odontologo)
+
+                menu = self._menu()
+
+                self.assertEqual(menu[:3], ["[Hoy]", "Agenda", "Pacientes"])
+                self.assertEqual([x for x in menu if x == "Solicitudes"], extra)
+                self.assertIn("Servicios", menu)
+                self.assertIn("Bloqueos", menu)
+                self.assertEqual("Google Calendar" in menu, odontologo)
+                Odontologo.objects.all().delete()
+
+    def test_marca_una_sola_seccion_por_pantalla(self):
+        self._entrar(is_superuser=True, is_staff=True)
+        casos = (
+            (reverse("inicio"), "Hoy"),
+            (reverse("turnos:agenda_dia"), "Agenda"),
+            (reverse("turnos:agenda_semana"), "Agenda"),
+            (reverse("turnos:lista"), "Agenda"),
+            (reverse("turnos:crear"), "Agenda"),
+            (reverse("turnos:lista") + "?datos_por_revisar=on", "Solicitudes"),
+            (reverse("turnos:alertas_administrativas"), "Solicitudes"),
+            (reverse("pacientes:lista"), "Pacientes"),
+            (reverse("turnos:excepciones"), "Bloqueos"),
+            (reverse("turnos:excepcion_crear"), "Bloqueos"),
+            (reverse("turnos:configuracion_servicios"), "Servicios"),
+            (reverse("consultorio:configuracion"), "Perfil del consultorio"),
+        )
+        for url, seccion in casos:
+            with self.subTest(url=url):
+                activas = [x for x in self._menu(url) if x.startswith("[")]
+
+                self.assertEqual(activas, [f"[{seccion}]"])
+
+
 class InicioDashboardTests(TestCase):
     def test_inicio_requiere_login(self):
         response = self.client.get(reverse("inicio"))
@@ -282,7 +347,7 @@ class InicioDashboardTests(TestCase):
         response = self.client.get(reverse("inicio"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Resumen de la agenda")
+        self.assertContains(response, "<h1>Hoy</h1>", html=True)
         self.assertContains(response, "Turnos de hoy")
         self.assertContains(response, "Turnos de la semana")
         self.assertContains(response, "Pendientes")
@@ -290,8 +355,9 @@ class InicioDashboardTests(TestCase):
         self.assertContains(response, "internal-dashboard-footer")
         self.assertContains(response, f'href="{static("css/tokens.css")}"')
         self.assertContains(response, f'href="{static("css/internal-shell.css")}"')
-        self.assertContains(response, f'src="{static("images/consultorio-abete-logo.png")}"')
+        self.assertContains(response, 'class="trazo"')
         self.assertContains(response, 'class="app-sidebar"')
+        self.assertNotContains(response, "--primary:")
         self.assertContains(response, 'class="app-topbar"')
         self.assertNotContains(response, "Accesos rápidos")
 
@@ -340,7 +406,7 @@ class InicioDashboardTests(TestCase):
         response = self.client.get(reverse("inicio"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Resumen de la agenda")
+        self.assertContains(response, "<h1>Hoy</h1>", html=True)
         self.assertContains(response, "Turnos de hoy")
         self.assertContains(response, "Turnos de la semana")
         self.assertContains(response, "Pendientes")
@@ -425,7 +491,10 @@ class InicioDashboardTests(TestCase):
         response = self.client.get(reverse("inicio"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Tu agenda de hoy")
+        self.assertContains(response, "<h1>Hoy</h1>", html=True)
+        self.assertContains(response, "dashboard-primary-action", count=1)
+        self.assertContains(response, "Ver agenda")
+        self.assertNotContains(response, "Nuevo turno")
         self.assertContains(response, "Control propio")
         self.assertContains(response, reverse("turnos:detalle", kwargs={"pk": turno_propio.pk}))
         self.assertContains(

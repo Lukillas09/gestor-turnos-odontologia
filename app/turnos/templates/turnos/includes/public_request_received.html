@@ -4,7 +4,11 @@ Respuesta neutral tras enviar una solicitud: el mismo texto para todos los resul
 {% endcomment %}
 <div class="public-received">
     <section class="public-received-status" role="status" aria-live="polite" aria-labelledby="received-title">
-        <span class="public-received-icon" aria-hidden="true">{% include "includes/icon.html" with name="check" %}</span>
+        {% if configuracion_consultorio.logo_url %}
+            <span class="public-received-icon" aria-hidden="true">{% include "includes/icon.html" with name="check" %}</span>
+        {% else %}
+            <div class="public-received-trazo">{% include "includes/trazo.html" with dibujar=True %}</div>
+        {% endif %}
         <h1 id="received-title">¡Recibimos tu solicitud!</h1>
         <p>Todavía no es un turno confirmado. El consultorio la revisa y se comunica por un medio de contacto válido.</p>
     </section>
@@ -42,7 +46,7 @@ Respuesta neutral tras enviar una solicitud: el mismo texto para todos los resul
     </article>
 
     <div class="public-received-actions">
-        <a class="button button-large public-gold-button" href="{% url 'turnos:acceso_publico_solicitar' %}">Ver mis turnos</a>
+        <a class="button button-large public-primary-button" href="{% url 'turnos:acceso_publico_solicitar' %}">Ver mis turnos</a>
         <a class="button button-large public-outline-button" href="{% url 'turnos:solicitud_publica' %}">Solicitar otro turno</a>
     </div>
 

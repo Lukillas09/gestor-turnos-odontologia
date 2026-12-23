@@ -3,7 +3,7 @@
 {% block title %}Verificar acceso | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
 {% block content %}
-    <section class="public-access animate-fade-up" aria-labelledby="verify-title">
+    <section class="public-access" aria-labelledby="verify-title">
         <span class="public-access-icon" aria-hidden="true">{% include "includes/icon.html" with name="mail" %}</span>
         <div class="public-access-heading">
             <h1 id="verify-title">Revisá tu email</h1>
@@ -14,7 +14,7 @@
             {% csrf_token %}
             {% if form.non_field_errors %}<div class="form-error-summary" role="alert">{{ form.non_field_errors }}</div>{% endif %}
             {% include "includes/form_field.html" with field=form.codigo extra_class="public-code-field" %}
-            <button class="button button-large public-gold-button" type="submit">Ingresar a mis turnos</button>
+            <button class="button button-large public-primary-button" type="submit">Ingresar a mis turnos</button>
         </form>
 
         <div class="public-access-resend">

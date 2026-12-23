@@ -61,6 +61,7 @@ class AgendaDiaView(VerTurnosRequeridoMixin, TemplateView):
         context["filtros_form"] = filtros_form
         context["odontologo"] = odontologo
         context["busqueda"] = busqueda
+        context["cantidad_filtros_activos"] = bool(busqueda) + bool(odontologo_solicitado)
         context["fecha"] = fecha
         context["fecha_anterior"] = fecha - timedelta(days=1)
         context["fecha_siguiente"] = fecha + timedelta(days=1)
@@ -105,6 +106,7 @@ class AgendaSemanaView(VerTurnosRequeridoMixin, TemplateView):
         context["filtros_form"] = filtros_form
         context["odontologo"] = odontologo
         context["busqueda"] = busqueda
+        context["cantidad_filtros_activos"] = bool(busqueda) + bool(odontologo_solicitado)
         context["inicio_semana"] = inicio_semana
         context["fin_semana"] = inicio_semana + timedelta(days=6)
         context["hoy"] = timezone.localdate()

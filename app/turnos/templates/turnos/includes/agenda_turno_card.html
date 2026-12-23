@@ -15,9 +15,9 @@
     <footer class="agenda-turno-actions">
         <a class="button button-secondary button-small" href="{% url 'turnos:detalle' turno.pk %}">Ver detalle</a>
         {% if not compact %}
-            {% if turno.estado == "pendiente" and puede_gestionar_turnos or turno.estado == "pendiente" and turno.odontologo.usuario_id == request.user.id %}<a class="button button-success button-small" href="{% url 'turnos:confirmar' turno.pk %}">Confirmar</a>{% endif %}
+            {% if turno.estado == "pendiente" and puede_gestionar_turnos or turno.estado == "pendiente" and turno.odontologo.usuario_id == request.user.id %}<a class="button button-soft-primary button-small" href="{% url 'turnos:confirmar' turno.pk %}">Confirmar</a>{% endif %}
             {% if turno.estado == "pendiente" or turno.estado == "confirmado" %}{% if puede_gestionar_turnos or turno.odontologo.usuario_id == request.user.id %}<a class="button button-secondary button-small" href="{% url 'turnos:reprogramar' turno.pk %}">Reprogramar</a>{% endif %}{% endif %}
-            {% if puede_gestionar_turnos and turno.estado != "cancelado" %}<form class="inline-form" method="post" action="{% url 'turnos:cancelar' turno.pk %}">{% csrf_token %}<button class="button-danger button-small" type="submit">Cancelar</button></form>{% endif %}
+            {% if puede_gestionar_turnos and turno.estado != "cancelado" %}<form class="inline-form" method="post" action="{% url 'turnos:cancelar' turno.pk %}">{% csrf_token %}<button class="button-soft-danger button-small" type="submit">Cancelar turno</button></form>{% endif %}
         {% endif %}
     </footer>
 </article>

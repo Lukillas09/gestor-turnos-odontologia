@@ -648,7 +648,7 @@ class PerfilConsultorioPublicoTests(TestCase):
         self.assertNotContains(response, "3415550000")
         self.assertNotContains(response, "oculto@example.com")
 
-    def test_base_usa_nombre_configurado_y_color_principal(self):
+    def test_base_usa_nombre_configurado_y_paleta_fija(self):
         configuracion = obtener_o_crear_configuracion_consultorio()
         configuracion.nombre_comercial = "Consultorio Verde"
         configuracion.color_principal = "#0f766e"
@@ -657,9 +657,9 @@ class PerfilConsultorioPublicoTests(TestCase):
         response = self.client.get(reverse("landing_publica"))
 
         self.assertContains(response, "Turnos online | Consultorio Verde")
-        self.assertContains(response, "--primary: #0F766E;")
+        self.assertNotContains(response, "#0F766E")
 
-    def test_valores_predeterminados_mantienen_apariencia_anterior(self):
+    def test_valores_predeterminados_usan_textos_y_paleta_fija(self):
         obtener_o_crear_configuracion_consultorio()
 
         response = self.client.get(reverse("landing_publica"))
@@ -667,7 +667,7 @@ class PerfilConsultorioPublicoTests(TestCase):
         self.assertContains(response, NOMBRE_COMERCIAL_DEFAULT)
         self.assertContains(response, TITULO_PORTADA_DEFAULT)
         self.assertContains(response, TEXTO_BIENVENIDA_DEFAULT)
-        self.assertContains(response, f"--primary: {COLOR_PRINCIPAL_DEFAULT};")
+        self.assertNotContains(response, COLOR_PRINCIPAL_DEFAULT)
 
     def test_context_processor_no_crea_registro_en_request_publica(self):
         ConfiguracionConsultorio.objects.filter(pk=CONFIGURACION_CONSULTORIO_PK).delete()

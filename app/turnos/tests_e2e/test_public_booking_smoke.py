@@ -123,10 +123,12 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
             return
         if os.environ.get("CAPTURE_UI_FULL_PAGE") == "1":
             self.page.evaluate("window.scrollTo(0, 0)")
+        self.page.mouse.move(0, 0)
         self.page.wait_for_timeout(450)
         SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
         self.page.screenshot(
             path=SCREENSHOT_DIR / name,
+            animations="disabled",
             full_page=os.environ.get("CAPTURE_UI_FULL_PAGE") == "1",
         )
 
@@ -191,6 +193,47 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         self.page.fill("input[name='password']", "clave-segura-e2e")
         self.page.get_by_role("button", name="Ingresar").click()
         self.page.wait_for_url(f"**{reverse('inicio')}")
+
+    def test_calendario_apaga_los_dias_sin_horarios(self):
+        ExcepcionAgenda.objects.create(
+            tipo=ExcepcionAgenda.Tipo.FERIADO,
+            fecha_desde=self.fecha,
+            fecha_hasta=self.fecha,
+            motivo="Motivo interno",
+            mensaje_publico="Cerrado por feriado",
+        )
+        usuario = get_user_model().objects.create_user(username="dr.finde.e2e")
+        otro = Odontologo.objects.create(usuario=usuario, matricula="E2E-FINDE")
+        for dia_semana in (5, 6):
+            DisponibilidadOdontologo.objects.create(
+                odontologo=otro, dia_semana=dia_semana, hora_inicio=time(9), hora_fin=time(12)
+            )
+        sabado = self.fecha + timedelta(days=(5 - self.fecha.weekday()) % 7)
+        dia = self.page.locator(f"[data-public-calendar-day='{sabado.isoformat()}']")
+        avisos = self.page.locator("[data-public-closures]")
+
+        self.page.goto(
+            f"{self.live_server_url}{reverse('turnos:solicitud_publica')}"
+            f"?odontologo={self.odontologo.pk}&fecha={self.fecha.isoformat()}"
+        )
+        self.page.locator("[data-public-search-form].is-enhanced").wait_for()
+        self.assertEqual(dia.get_attribute("aria-disabled"), "true")
+        self.assertIn("Cerrado por feriado", avisos.inner_text())
+        dia.dispatch_event("click")
+        self.assertEqual(self.page.input_value("input[name='fecha']"), self.fecha.isoformat())
+
+        self.page.locator(f"[data-public-calendar-day='{self.fecha.isoformat()}']").focus()
+        self.page.keyboard.press("ArrowDown")
+        enfocado = self.page.evaluate("document.activeElement.dataset.publicCalendarDay")
+        self.assertEqual(enfocado, (self.fecha + timedelta(days=7)).isoformat())
+
+        with self.page.expect_response(lambda response: f"odontologo={otro.pk}" in response.url):
+            self.page.locator(f"[data-public-professional='{otro.pk}']").click()
+        self.page.locator(
+            f"[data-public-calendar-day='{(sabado + timedelta(days=2)).isoformat()}']"
+            "[aria-disabled='true']"
+        ).wait_for()
+        self.assertIsNone(dia.get_attribute("aria-disabled"))
 
     def test_flujo_publico_crea_un_turno_pendiente(self):
         self.page.goto(f"{self.live_server_url}{reverse('landing_publica')}")
@@ -624,11 +667,18 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
                     self._capture(f"public-my-appointments-{nombre}.png")
 
                     self.page.locator(".public-mine-next").get_by_role(
-                        "link", name="Reprogramar"
+                        "link", name="Cambiar horario"
                     ).click()
                     self.page.get_by_role("heading", name="Cambiar horario").wait_for()
-                    self.page.wait_for_load_state("networkidle")
+                    guardar = self.page.locator("[data-public-slot-continue]")
+                    self.assertTrue(guardar.is_disabled())
+                    nuevo = "12:00" if nombre == "mobile" else "12:30"
+                    self.page.locator(f"[data-public-slot='{nuevo}']").click()
                     self._assert_no_horizontal_overflow()
+                    self._capture(f"public-reschedule-{nombre}.png")
+                    guardar.click()
+                    self.page.get_by_text("Cambiamos el horario de tu turno.").wait_for()
+                    self.assertIn(nuevo, self.page.locator(".public-mine-time").inner_text())
 
     def test_landing_autenticada_conserva_shell_publico(self):
         self.page.set_viewport_size({"width": 390, "height": 844})

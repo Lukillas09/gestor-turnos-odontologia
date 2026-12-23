@@ -41,7 +41,7 @@ El sistema ya cuenta con una base funcional para uso controlado en staging:
   desactivado por defecto hasta completar la validación del entorno.
 - Turnos con estados `Pendiente`, `Confirmado` y `Cancelado`.
 - Turnos internos confirmados automáticamente.
-- Solicitudes públicas que crean turnos `Pendiente` y quedan visibles directamente en Turnos y Agenda. Cada turno ocupa un módulo del odontólogo (la duración de turno de su perfil) o los que necesite el motivo elegido, si el profesional publica motivos.
+- Solicitudes públicas que crean turnos `Pendiente` y quedan visibles directamente en Solicitudes y Agenda. Cada turno ocupa un módulo del odontólogo (la duración de turno de su perfil) o los que necesite el motivo elegido, si el profesional publica motivos.
 - Las solicitudes públicas conservan una fotografía independiente de los datos enviados como auditoría y no actualizan automáticamente pacientes existentes.
 - Revisión integrada en el detalle/confirmación del turno para conservar datos, aplicar campos seleccionados, validar pacientes nuevos o rechazar la solicitud.
 - Alertas administrativas separadas para solicitudes públicas excepcionales que no generan turno, por ejemplo pacientes archivados.

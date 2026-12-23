@@ -3,27 +3,27 @@
 {% block title %}Historia clínica de {{ paciente }} | Gestor de Turnos{% endblock %}
 
 {% block content %}
-    <div class="patient-backline animate-fade-up"><a class="button button-secondary button-small button-subtle" href="{% url 'pacientes:detalle' paciente.pk %}">{% include "includes/icon.html" with name="arrow-left" %} Volver a la ficha</a></div>
-    <header class="internal-page-heading clinical-history-heading animate-fade-up">
+    <div class="patient-backline"><a class="button button-secondary button-small button-subtle" href="{% url 'pacientes:detalle' paciente.pk %}">{% include "includes/icon.html" with name="arrow-left" %} Volver a la ficha</a></div>
+    <header class="internal-page-heading clinical-history-heading">
         <div class="clinical-history-patient"><span class="patient-avatar">{{ paciente.apellido|default:paciente.nombre|first|upper }}</span><div><p class="eyebrow">Historia clínica</p><h1>{{ paciente.nombre_completo }}</h1><p class="subtitle">DNI {{ paciente.documento|default:"-" }} · {{ page_obj.paginator.count }} asiento{% if page_obj.paginator.count != 1 %}s{% endif %}</p></div></div>
         {% if puede_crear_historia_clinica %}<a class="button" href="{% url 'historias:crear' paciente.pk %}">{% include "includes/icon.html" with name="plus" %} Nuevo borrador</a>{% endif %}
     </header>
 
-    <details class="list-filters-panel history-filters-panel animate-fade-up" open>
-        <summary>{% include "includes/icon.html" with name="filter" %} Filtrar historia</summary>
+    <details class="list-filters-panel history-filters-panel" data-clinical-filter-panel{% if filtros_form.errors %} open{% endif %}>
+        {% include "includes/filter_summary.html" with cantidad=cantidad_filtros_activos %}
         <form class="history-filter-form" method="get" novalidate>
             {% if filtros_form.non_field_errors %}<div class="field-error field-full" role="alert">{{ filtros_form.non_field_errors }}</div>{% endif %}
             {% include "includes/form_field.html" with field=filtros_form.q %}
             {% include "includes/form_field.html" with field=filtros_form.fecha_desde short=True %}
             {% include "includes/form_field.html" with field=filtros_form.fecha_hasta short=True %}
-            <div class="filter-actions"><button type="submit">Filtrar</button><a class="button button-secondary" href="{% url 'historias:lista_paciente' paciente.pk %}">Limpiar</a></div>
+            <div class="filter-actions"><button class="button-secondary" type="submit">Aplicar</button><a class="button button-secondary" href="{% url 'historias:lista_paciente' paciente.pk %}">Limpiar</a></div>
         </form>
     </details>
 
     {% if historias %}
-        <section class="clinical-history-timeline stagger-list" aria-label="Asientos clínicos">
+        <section class="clinical-history-timeline" aria-label="Asientos clínicos">
             {% for historia in historias %}
-                <article class="clinical-history-row animate-fade-up" style="--stagger-index: {{ forloop.counter0 }};">
+                <article class="clinical-history-row">
                     <div class="clinical-history-date">
                         <time datetime="{{ historia.fecha_hora_atencion|date:'c' }}"><strong>{{ historia.fecha_hora_atencion|date:"d" }}</strong><span>{{ historia.fecha_hora_atencion|date:"M Y" }}</span><small>{% if historia.migrada_desde_legacy %}Sin hora{% else %}{{ historia.fecha_hora_atencion|date:"H:i" }}{% endif %}</small></time>
                         <span class="clinical-history-dot" aria-hidden="true"></span>
@@ -52,5 +52,5 @@
         {% url 'historias:crear' paciente.pk as crear_historia_url %}{% if puede_crear_historia_clinica %}{% include "includes/empty_state.html" with icon_name="clinical" title="Sin asientos clínicos" description="Registrá el primer borrador clínico de este paciente." action_url=crear_historia_url action_label="Nuevo borrador" %}{% else %}{% include "includes/empty_state.html" with icon_name="clinical" title="Sin asientos clínicos" description="No hay registros clínicos para este paciente." %}{% endif %}
     {% endif %}
 
-    {% if is_paginated %}<nav class="pagination-actions animate-fade-up" aria-label="Paginación de historia clínica">{% if page_obj.has_previous %}<a class="button button-secondary" href="?{% if filtros_querystring %}{{ filtros_querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% include "includes/icon.html" with name="arrow-left" %} Anterior</a>{% endif %}<span class="muted">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="button button-secondary" href="?{% if filtros_querystring %}{{ filtros_querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Siguiente {% include "includes/icon.html" with name="arrow-right" %}</a>{% endif %}</nav>{% endif %}
+    {% if is_paginated %}<nav class="pagination-actions" aria-label="Paginación de historia clínica">{% if page_obj.has_previous %}<a class="button button-secondary" href="?{% if filtros_querystring %}{{ filtros_querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">{% include "includes/icon.html" with name="arrow-left" %} Anterior</a>{% endif %}<span class="muted">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="button button-secondary" href="?{% if filtros_querystring %}{{ filtros_querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Siguiente {% include "includes/icon.html" with name="arrow-right" %}</a>{% endif %}</nav>{% endif %}
 {% endblock %}

@@ -1,4 +1,4 @@
-<section class="panel-section odontograma-legend-panel animate-fade-up">
+<section class="panel-section odontograma-legend-panel">
     <div class="section-header">
         <div>
             <h2>Leyenda clínica</h2>
@@ -20,7 +20,7 @@
 
 <div class="odontograma-layout {% if not odontograma_mostrar_historial %}odontograma-layout-full{% endif %}">
     <section
-        class="panel-section odontograma-chart-panel animate-fade-up"
+        class="panel-section odontograma-chart-panel"
         id="odontogramaChart"
         data-save-mode="{{ odontograma_save_mode|default:'ajax' }}"
         {% if odontograma_save_mode == "deferred" %}
@@ -70,7 +70,7 @@
 
     {% if odontograma_mostrar_historial %}
         <aside class="odontograma-side-panel">
-            <section class="panel-section animate-fade-up">
+            <section class="panel-section">
                 <div class="section-header">
                     <div>
                         <h2>Historial</h2>

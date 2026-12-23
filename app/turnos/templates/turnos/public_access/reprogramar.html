@@ -1,75 +1,77 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Cambiar horario | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
 {% block content %}
-    <div class="public-mine animate-fade-up">
-        <a class="public-access-link public-mine-back" href="{% url 'turnos:mis_turnos_publico' %}">{% include "includes/icon.html" with name="arrow-left" %} Volver a mis turnos</a>
+    <a class="public-access-link public-mine-back" href="{% url 'turnos:mis_turnos_publico' %}">{% include "includes/icon.html" with name="arrow-left" %} Volver a mis turnos</a>
 
-        <header class="public-pick-heading">
-            <h1>Cambiar horario</h1>
-            <p>Elegí una nueva fecha y hora disponible con el mismo profesional.</p>
-        </header>
+    <header class="public-pick-heading">
+        <h1>Cambiar horario</h1>
+        <p>Tu turno actual: {{ turno.fecha|date:"l j \d\e F" }}, {{ turno.hora_inicio|time:"H:i" }} a {{ turno.hora_fin_atencion|time:"H:i" }}, con {{ turno.odontologo.nombre_completo }}.</p>
+    </header>
 
-        <div class="public-patient public-reprogram">
-            <form
-                class="public-patient-form public-reprogram-form"
-                method="post"
-                novalidate
-                data-horarios-form
-                data-horarios-url="{% url 'turnos:mis_turnos_reprogramar_horarios' accion.id %}"
-                data-odontologo-id="verificado"
-            >
-                {% csrf_token %}
-                {{ form.accion_token }}
-                <input type="hidden" name="duracion_minutos" value="{{ turno.duracion_minutos }}">
+    <section
+        class="public-pick"
+        data-public-availability
+        data-availability-url="{% url 'turnos:mis_turnos_reprogramar_horarios' accion.id %}"
+    >
+        <form class="public-pick-main" id="cambiar-horario" method="post" novalidate data-public-search-form>
+            {% csrf_token %}
+            {{ form.accion_token }}
+            <input type="hidden" name="odontologo" value="{{ turno.odontologo_id }}">
 
-                {% if form.non_field_errors %}<div class="form-error-summary" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-
-                <div class="public-patient-grid">
-                    {% include "includes/form_field.html" with field=form.fecha %}
-                    {% include "includes/form_field.html" with field=form.hora_inicio %}
+            {% if form.errors %}
+                <div class="form-error-summary" role="alert">
+                    {% include "includes/icon.html" with name="alert" %}
+                    <div><strong>No cambiamos el horario</strong>{{ form.non_field_errors }}{{ form.fecha.errors }}{{ form.hora_inicio.errors }}</div>
                 </div>
+            {% endif %}
 
-                <div class="public-patient-footer">
-                    <p class="public-patient-privacy">{% include "includes/icon.html" with name="info" %}<span>El horario anterior se reemplaza solo si el nuevo sigue disponible al guardar.</span></p>
-                    <div class="public-patient-actions">
-                        <a class="public-patient-back" href="{% url 'turnos:mis_turnos_publico' %}">Cancelar</a>
-                        <button class="button button-large public-gold-button" type="submit">{% include "includes/icon.html" with name="check" %} Guardar nuevo horario</button>
-                    </div>
+            <section class="public-pick-card" aria-labelledby="date-title">
+                <h2 class="public-pick-card-title" id="date-title">Nuevo día y horario</h2>
+                <ul class="public-closure-notices" data-public-closures aria-live="polite" hidden></ul>
+                <div class="public-pick-schedule">
+                    {% include "turnos/includes/public_date_picker.html" with campo=form.fecha %}
+                    <div class="public-pick-slots" data-public-results aria-live="polite" aria-busy="false"></div>
                 </div>
-            </form>
+                <div class="public-select-fallback">
+                    <label for="{{ form.hora_inicio.id_for_label }}">{{ form.hora_inicio.label }}</label>
+                    {{ form.hora_inicio }}
+                </div>
+            </section>
+        </form>
 
-            <aside class="public-patient-summary" aria-labelledby="current-title">
-                <div class="public-patient-summary-header">
-                    <h2 id="current-title">Turno actual</h2>
-                    {% include "turnos/includes/public_status_chip.html" with estado=turno.estado label=turno.get_estado_display %}
-                </div>
-                <div class="public-patient-summary-professional">
-                    <span class="public-patient-summary-avatar" aria-hidden="true">
-                        {% if turno.odontologo.foto_perfil_url %}
-                            <img src="{{ turno.odontologo.foto_perfil_url }}" alt="" style="object-position: {{ turno.odontologo.foto_object_position }};">
-                        {% else %}
-                            {{ turno.odontologo.nombre_completo|first|upper }}
-                        {% endif %}
-                    </span>
-                    <span><strong>{{ turno.odontologo }}</strong><small>{{ turno.odontologo.especialidad|default:"Odontología general" }}</small></span>
-                </div>
-                <dl class="public-patient-summary-list">
+        <aside class="public-pick-rail" aria-labelledby="summary-title">
+            <section class="public-selection-summary">
+                <h2 id="summary-title">Tu nuevo horario</h2>
+                <dl class="public-summary-list">
+                    <div><dt>Profesional</dt><dd>{{ turno.odontologo.nombre_completo }}</dd></div>
                     {% if turno.tipo_turno_nombre_snapshot %}<div><dt>Motivo</dt><dd>{{ turno.tipo_turno_nombre_snapshot }}</dd></div>{% endif %}
-                    <div><dt>Fecha</dt><dd>{{ turno.fecha|date:"l j \d\e F"|capfirst }}</dd></div>
-                    <div><dt>Horario</dt><dd>{{ turno.hora_inicio|time:"H:i" }} a {{ turno.hora_fin_atencion|time:"H:i" }}</dd></div>
                     {% if turno.duracion_atencion_minutos %}<div><dt>Duración</dt><dd>{{ turno.duracion_atencion_minutos }} minutos</dd></div>{% endif %}
+                    <div><dt>Fecha</dt><dd data-summary-date>Sin elegir</dd></div>
+                    <div class="is-empty" data-public-slot-action><dt>Horario</dt><dd data-public-slot-label>Sin elegir</dd></div>
                 </dl>
-                {% if configuracion_consultorio.whatsapp_url and configuracion_consultorio.mostrar_whatsapp %}
-                    <a class="public-whatsapp-help" href="{{ configuracion_consultorio.whatsapp_url }}" target="_blank" rel="noopener noreferrer">
-                        <span class="public-whatsapp-help-icon" aria-hidden="true">{% include "includes/icon.html" with name="whatsapp" %}</span>
-                        <span><strong>¿Necesitás ayuda?</strong><small>Escribinos por WhatsApp</small></span>
-                    </a>
-                {% endif %}
-            </aside>
-        </div>
-    </div>
+                <div class="public-summary-cta">
+                    <p class="public-summary-compact" data-summary-compact aria-hidden="true">Elegí un horario</p>
+                    <button class="button button-large public-summary-continue" type="submit" form="cambiar-horario" data-public-slot-continue>
+                        <span class="public-summary-continue-ready">Guardar nuevo horario</span>
+                        <span class="public-summary-continue-pending">Elegí un horario para guardar</span>
+                    </button>
+                </div>
+                <p class="public-summary-note">{% include "includes/icon.html" with name="info" %}<span>Tu horario actual se reemplaza solo si el nuevo sigue libre al guardar.</span></p>
+            </section>
 
-    {% include "turnos/includes/horarios_disponibles_script.html" %}
+            {% if configuracion_consultorio.whatsapp_url and configuracion_consultorio.mostrar_whatsapp %}
+                <a class="public-whatsapp-help" href="{{ configuracion_consultorio.whatsapp_url }}" target="_blank" rel="noopener noreferrer">
+                    <span class="public-whatsapp-help-icon" aria-hidden="true">{% include "includes/icon.html" with name="whatsapp" %}</span>
+                    <span><strong>¿No encontrás horario?</strong><small>Escribinos por WhatsApp</small></span>
+                </a>
+            {% endif %}
+        </aside>
+    </section>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'js/public-booking.js' %}" defer></script>
 {% endblock %}

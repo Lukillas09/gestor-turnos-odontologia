@@ -16,6 +16,10 @@ class TipoTurnoForm(forms.ModelForm):
             "activo",
             "visible_publicamente",
         )
+        labels = {
+            "descripcion_publica": "Descripción pública",
+            "visible_publicamente": "Visible públicamente",
+        }
         widgets = {
             "descripcion_publica": forms.Textarea(attrs={"rows": 3}),
         }

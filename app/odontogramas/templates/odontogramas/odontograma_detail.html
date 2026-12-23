@@ -9,11 +9,11 @@
 {% endblock %}
 
 {% block content %}
-    <div class="patient-backline animate-fade-up">
+    <div class="patient-backline">
         <a class="button button-secondary button-small button-subtle" href="{% url 'pacientes:detalle' paciente.pk %}">&larr; Volver al perfil</a>
     </div>
 
-    <div class="page-header animate-fade-up">
+    <div class="page-header">
         <div>
             <p class="eyebrow">Odontograma clínico</p>
             <h1>{{ paciente.nombre }} {{ paciente.apellido }}</h1>

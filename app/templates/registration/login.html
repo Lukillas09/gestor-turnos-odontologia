@@ -3,16 +3,15 @@
 
 {% block title %}Ingresar | {{ configuracion_consultorio.nombre_visible|default:"Gestor de Turnos" }}{% endblock %}
 {% block body_class %}internal-login-body{% endblock %}
-{% block main_class %}internal-login-page page-transition{% endblock %}
+{% block main_class %}internal-login-page{% endblock %}
 {% block shell_header %}{% include "includes/login_header.html" %}{% endblock %}
 {% block mobile_navigation %}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/login.css' %}">{% endblock %}
 
 {% block content %}
     <section class="internal-login" aria-labelledby="login-title">
-        <div class="internal-login-card animate-fade-up">
+        <div class="internal-login-card">
             <section class="internal-login-visual" aria-labelledby="login-welcome-title">
-                <span class="internal-login-botanical" aria-hidden="true"><i></i><i></i><i></i></span>
                 <span class="internal-login-dental-image" aria-hidden="true"></span>
 
                 <div class="internal-login-visual-copy">
@@ -20,7 +19,7 @@
                         {% if configuracion_consultorio.logo_url %}
                             <img src="{{ configuracion_consultorio.logo_url }}" alt="">
                         {% else %}
-                            <img src="{% static 'images/consultorio-abete-logo.png' %}" alt="">
+                            {% include "includes/trazo.html" %}
                         {% endif %}
                     </span>
                     <p class="internal-login-eyebrow">Área profesional</p>

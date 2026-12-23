@@ -351,7 +351,7 @@ def obtener_horarios_disponibles_por_dia(
 
     turnos_ocupados = defaultdict(list)
     for turno in turnos:
-        turnos_ocupados[turno.fecha].append(turno)
+        turnos_ocupados[turno.fecha].append((turno.fecha_hora_inicio, turno.fecha_hora_fin))
 
     excepciones = list(
         obtener_excepciones_activas(odontologo, min(horarios_por_dia), max(horarios_por_dia))
@@ -426,8 +426,11 @@ def _obtener_horarios_del_bloque(
     return horarios
 
 
-def _se_solapa_con_turnos(inicio, fin, turnos):
-    return any(inicio < turno.fecha_hora_fin and fin > turno.fecha_hora_inicio for turno in turnos)
+def _se_solapa_con_turnos(inicio, fin, turnos_ocupados):
+    return any(
+        inicio < fin_ocupado and fin > inicio_ocupado
+        for inicio_ocupado, fin_ocupado in turnos_ocupados
+    )
 
 
 def _se_solapa_con_excepciones(fecha, hora_inicio, hora_fin, excepciones):

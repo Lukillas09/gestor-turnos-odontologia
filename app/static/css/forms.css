@@ -33,7 +33,7 @@ button:hover {
 }
 
 .button-secondary:hover {
-    background: #eef2f7;
+    background: var(--line);
 }
 
 .button-subtle {
@@ -53,38 +53,38 @@ button:hover {
 }
 
 .button-clinical-primary {
-    border-color: #0f766e;
-    background: #0f766e;
+    border-color: var(--primary);
+    background: var(--primary);
     color: #ffffff;
 }
 
 .button-clinical-primary:hover {
-    border-color: #0d9488;
-    background: #0d9488;
+    border-color: var(--primary-dark);
+    background: var(--primary-dark);
 }
 
 .button-clinical-secondary {
-    border-color: #99f6e4;
-    background: #ecfdf5;
-    color: #047857;
+    border-color: var(--line);
+    background: var(--success-bg);
+    color: var(--success-text);
 }
 
 .button-clinical-secondary:hover {
-    border-color: #5eead4;
-    background: #d1fae5;
-    color: #065f46;
+    border-color: var(--primary);
+    background: var(--success-bg);
+    color: var(--success-text);
 }
 
 .button-clinical-tertiary {
-    border-color: #67e8f9;
-    background: #ecfeff;
-    color: #0e7490;
+    border-color: var(--line);
+    background: var(--surface-subtle);
+    color: var(--primary);
 }
 
 .button-clinical-tertiary:hover {
-    border-color: #22d3ee;
-    background: #cffafe;
-    color: #155e75;
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .button-danger {
@@ -92,8 +92,19 @@ button:hover {
     color: #ffffff;
 }
 
+.button-soft-danger {
+    border: 1px solid var(--danger-line);
+    background: var(--surface);
+    color: var(--danger);
+}
+
+.button-soft-danger:hover {
+    border-color: var(--danger);
+    background: var(--danger-bg);
+}
+
 .button-danger:hover {
-    background: #912018;
+    background: color-mix(in srgb, var(--danger) 85%, #000000);
 }
 
 .danger-link {
@@ -101,14 +112,14 @@ button:hover {
 }
 
 .button-success {
-    border-color: #067647;
-    background: #067647;
+    border-color: var(--success-text);
+    background: var(--success-text);
     color: #ffffff;
 }
 
 .button-success:hover {
-    border-color: #05603a;
-    background: #05603a;
+    border-color: var(--success-text);
+    background: color-mix(in srgb, var(--success-text) 85%, #000000);
 }
 
 .toolbar {
@@ -129,9 +140,10 @@ select,
 textarea {
     width: 100%;
     min-height: 44px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     border-radius: 6px;
     padding: 8px 10px;
+    accent-color: var(--primary);
     background: var(--surface);
     color: var(--text);
     font: inherit;
@@ -209,11 +221,11 @@ tr:last-child td {
 }
 
 .ficha-form-section {
-    border-color: #d7e8ee;
+    border-color: var(--line);
 }
 
 .form-error-panel {
-    border-color: #fecdca;
+    border-color: var(--danger-line);
     background: var(--danger-bg);
 }
 
@@ -242,11 +254,11 @@ tr:last-child td {
 .internal-form-v2 .form-error-panel,
 .internal-form-v2 > .field-error {
     margin: var(--space-4) var(--space-5) 0;
-    border: 1px solid var(--red-100);
+    border: 1px solid var(--danger-line);
     border-radius: var(--radius-sm);
     padding: var(--space-3) var(--space-4);
-    background: var(--red-50);
-    color: var(--red-700);
+    background: var(--danger-bg);
+    color: var(--danger);
 }
 
 .form-section {
@@ -272,8 +284,8 @@ tr:last-child td {
     display: grid;
     place-items: center;
     border-radius: var(--radius-sm);
-    background: var(--teal-50);
-    color: var(--teal-700);
+    background: var(--surface-subtle);
+    color: var(--primary);
 }
 
 .form-section > header h2,
@@ -282,7 +294,7 @@ tr:last-child td {
 }
 
 .form-section > header h2 {
-    color: var(--navy-800);
+    color: var(--text);
     font-size: var(--font-lg);
 }
 
@@ -315,13 +327,13 @@ tr:last-child td {
 }
 
 .form-field label {
-    color: var(--gray-700);
+    color: var(--text);
     font-size: var(--font-sm);
 }
 
 .required-mark {
     margin-left: 0.2rem;
-    color: var(--red-700);
+    color: var(--danger);
 }
 
 .form-field:focus-within label {
@@ -343,7 +355,7 @@ tr:last-child td {
 .form-field select:focus,
 .form-field textarea:focus {
     border-color: var(--primary);
-    outline: 3px solid color-mix(in srgb, var(--primary) 16%, transparent);
+    outline: 3px solid var(--public-trazo);
     outline-offset: 0;
 }
 
@@ -362,10 +374,10 @@ tr:last-child td {
     border-top: 1px solid var(--line);
     padding: var(--space-4) var(--space-5);
     background: color-mix(in srgb, var(--surface) 94%, transparent);
-    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 -8px 24px rgba(22, 41, 31, 0.05);
     backdrop-filter: blur(10px);
 }
 
 .form-clinical-section {
-    background: var(--teal-50);
+    background: var(--surface-subtle);
 }

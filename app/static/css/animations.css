@@ -1,50 +1,57 @@
-@keyframes ui-fade-up {
+/* Trazo del logo: se dibuja una vez en la portada y otra en la solicitud recibida. */
+.trazo {
+    width: 100%;
+    height: 100%;
+    display: block;
+    fill: none;
+    stroke: var(--public-trazo);
+    stroke-width: 11;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.trazo-dibujo path {
+    stroke-dasharray: 1;
+    animation: trazo-dibujar 1s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+
+.trazo-dibujo path + path {
+    animation-duration: 0.6s;
+    animation-delay: 0.9s;
+}
+
+@keyframes trazo-dibujar {
     from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
+        stroke-dashoffset: 1;
     }
 }
 
-@keyframes ui-check-in {
-    0% {
-        opacity: 0;
-        transform: scale(0.75);
-    }
+.public-progress.is-advancing li.is-current .public-progress-bar::after {
+    animation: avance-reserva 280ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
 
-    70% {
-        transform: scale(1.05);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1);
+@keyframes avance-reserva {
+    from {
+        transform: scaleX(0);
     }
 }
 
-.page-transition,
-.animate-fade-up {
-    animation: ui-fade-up var(--motion-slow) var(--ease-emphasized) both;
+/* En la solicitud recibida, el trazo empieza cuando la línea de avance llega al final. */
+.public-received-trazo .trazo-dibujo path {
+    animation-delay: 0.28s;
 }
 
-.animate-fade-up {
-    animation-delay: calc(var(--stagger-index, 0) * 28ms);
-}
-
-.animate-check {
-    animation: ui-check-in var(--motion-slow) var(--ease-emphasized) both;
+.public-received-trazo .trazo-dibujo path + path {
+    animation-delay: 1.18s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ui-skeleton::after {
-        display: none;
+    .trazo-dibujo path,
+    .public-progress.is-advancing li.is-current .public-progress-bar::after {
+        animation: none;
     }
 
-    .animate-check {
-        animation: none;
+    .ui-skeleton::after {
+        display: none;
     }
 }

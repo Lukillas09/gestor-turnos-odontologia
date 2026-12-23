@@ -25,9 +25,13 @@ Leé `docs/design-system.md` antes de empezar.
 
 ## 2. Estilos
 
-- Agregá reglas al CSS existente que corresponda (`components.css`, `forms.css`, `internal.css`,
-  `public.css`, `responsive.css`) usando tokens de `tokens.css`; no hardcodees colores ni
-  espaciados. El color de marca llega por `--primary*`.
+- Agregá reglas al CSS existente que corresponda usando tokens de `tokens.css`; no hardcodees
+  colores ni espaciados. El color de marca llega por `--primary*`. Cada página carga solo las
+  hojas de su superficie:
+  - comunes: `base.css`, `forms.css`, `components.css`, `animations.css`, `responsive.css`;
+  - solo panel: `internal.css`, `mobile-navigation.css`, `internal-shell.css`;
+  - solo web pública: `public.css`, `public-responsive.css`.
+- Una clase que usan las dos superficies va en una hoja común.
 - Respetá los breakpoints del design system (520 / 767 / 1023 / 1279 px), sin scroll horizontal
   de página, y `prefers-reduced-motion`.
 

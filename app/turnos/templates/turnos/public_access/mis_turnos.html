@@ -3,12 +3,11 @@
 {% block title %}Mis turnos | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
 {% block content %}
-    <div class="public-mine animate-fade-up">
+    <div class="public-mine">
         <header class="public-mine-header">
             <div>
-                <p class="public-mine-verified">{% include "includes/icon.html" with name="shield-check" %} Acceso verificado</p>
                 <h1>Mis turnos</h1>
-                <p>Tu acceso es temporal. Cerralo cuando termines.</p>
+                <p class="public-mine-access">{% include "includes/icon.html" with name="shield-check" %} Tu acceso es temporal. Cerralo cuando termines.</p>
             </div>
             <form method="post" action="{% url 'turnos:acceso_publico_cerrar' %}">
                 {% csrf_token %}
@@ -16,80 +15,65 @@
             </form>
         </header>
 
-        {% if items_turnos %}
-            {% if proximo_turno %}
-                {% with item=proximo_turno turno=proximo_turno.turno %}
-                    <section class="public-mine-next" aria-labelledby="next-title">
-                        <div class="public-mine-next-band">
-                            <h2 id="next-title">Tu próximo turno</h2>
-                            {% include "turnos/includes/public_status_chip.html" with estado=turno.estado label=item.estado %}
-                        </div>
-                        <div class="public-mine-next-body">
-                            <div class="public-mine-when">
-                                <span class="public-mine-date is-large" aria-hidden="true">
-                                    <small>{{ turno.fecha|date:"D" }} · {{ turno.fecha|date:"M" }}</small>
-                                    <strong>{{ turno.fecha|date:"j" }}</strong>
-                                </span>
-                                <div>
-                                    <p class="sr-only">{{ turno.fecha|date:"l j \d\e F"|capfirst }}</p>
-                                    <strong class="public-mine-time">{{ item.hora }}</strong>
-                                    {% if item.tipo_turno %}<span>{{ item.tipo_turno }}{% if item.duracion_atencion %} · {{ item.duracion_atencion }} min{% endif %}</span>{% endif %}
-                                    <span>{% include "includes/icon.html" with name="user" %} {{ item.odontologo }}</span>
-                                </div>
+        {% if proximo_turno %}
+            {% with item=proximo_turno turno=proximo_turno.turno %}
+                <section class="public-mine-next" aria-labelledby="next-title">
+                    <div class="public-mine-next-band">
+                        <h2 id="next-title">Tu próximo turno</h2>
+                        {% include "turnos/includes/public_status_chip.html" with estado=turno.estado label=item.estado %}
+                    </div>
+                    <div class="public-mine-next-body">
+                        <div class="public-mine-when">
+                            <span class="public-mine-date is-large" aria-hidden="true">
+                                <small>{{ turno.fecha|date:"D" }} · {{ turno.fecha|date:"M" }}</small>
+                                <strong>{{ turno.fecha|date:"j" }}</strong>
+                            </span>
+                            <div>
+                                <p class="sr-only">{{ turno.fecha|date:"l j \d\e F"|capfirst }}</p>
+                                <strong class="public-mine-time">{{ item.hora }}</strong>
+                                {% if item.tipo_turno %}<span>{{ item.tipo_turno }}{% if item.duracion_atencion %} · {{ item.duracion_atencion }} min{% endif %}</span>{% endif %}
+                                <span>{% include "includes/icon.html" with name="user" %} {{ item.odontologo }}</span>
                             </div>
-                            {% include "turnos/includes/public_turno_actions.html" %}
                         </div>
-                        {% with config=configuracion_consultorio %}
-                            {% if config.direccion_completa and config.mostrar_direccion or config.politica_cancelacion %}
-                                <div class="public-mine-next-foot">
-                                    {% if config.direccion_completa and config.mostrar_direccion %}<span>{% include "includes/icon.html" with name="home" %} {{ config.direccion_completa }}</span>{% endif %}
-                                    {% if config.politica_cancelacion %}<span><strong>Política de cancelación:</strong> {{ config.politica_cancelacion|linebreaksbr }}</span>{% endif %}
-                                </div>
-                            {% endif %}
-                        {% endwith %}
-                    </section>
-                {% endwith %}
-            {% endif %}
+                        {% include "turnos/includes/public_turno_actions.html" %}
+                    </div>
+                    {% with config=configuracion_consultorio %}
+                        {% if config.direccion_completa and config.mostrar_direccion or config.politica_cancelacion %}
+                            <div class="public-mine-next-foot">
+                                {% if config.direccion_completa and config.mostrar_direccion %}<span>{% include "includes/icon.html" with name="home" %} {{ config.direccion_completa }}</span>{% endif %}
+                                {% if config.politica_cancelacion %}<p><strong>Política de cancelación:</strong> {{ config.politica_cancelacion|linebreaksbr }}</p>{% endif %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                </section>
+            {% endwith %}
 
-            {% if otros_turnos %}
+            {% if turnos_siguientes %}
                 <section class="public-mine-others" aria-labelledby="others-title">
-                    <h2 id="others-title">{% if proximo_turno %}Otras solicitudes{% else %}Tus solicitudes{% endif %}</h2>
-                    {% for item in otros_turnos %}
-                        <article class="public-mine-row">
-                            <div class="public-mine-when">
-                                <span class="public-mine-date" aria-hidden="true">
-                                    <small>{{ item.turno.fecha|date:"M" }}</small>
-                                    <strong>{{ item.turno.fecha|date:"j" }}</strong>
-                                </span>
-                                <div>
-                                    <strong>{{ item.turno.fecha|date:"l j \d\e F"|capfirst }} · {{ item.hora }}</strong>
-                                    <span>{% if item.tipo_turno %}{{ item.tipo_turno }} con {% endif %}{{ item.odontologo }}{% if item.duracion_atencion %} · {{ item.duracion_atencion }} min{% endif %}</span>
-                                </div>
-                            </div>
-                            <div class="public-mine-row-side">
-                                {% include "turnos/includes/public_status_chip.html" with estado=item.turno.estado label=item.estado %}
-                                {% if item.reprogramar_accion or item.cancelar_accion %}
-                                    <details class="public-mine-manage">
-                                        <summary>Gestionar<span class="sr-only"> el turno del {{ item.turno.fecha|date:"j \d\e F" }}</span></summary>
-                                        {% include "turnos/includes/public_turno_actions.html" %}
-                                    </details>
-                                {% endif %}
-                            </div>
-                        </article>
-                    {% endfor %}
+                    <h2 id="others-title">Más adelante</h2>
+                    {% for item in turnos_siguientes %}{% include "turnos/includes/public_turno_row.html" %}{% endfor %}
                 </section>
             {% endif %}
         {% else %}
             <div class="public-mine-empty">
                 <span aria-hidden="true">{% include "includes/icon.html" with name="calendar" %}</span>
-                <h2>No hay turnos activos</h2>
-                <p>No encontramos solicitudes pendientes o turnos confirmados para mostrar.</p>
+                <h2>No tenés turnos próximos</h2>
+                <p>Podés pedir uno cuando quieras.</p>
             </div>
+        {% endif %}
+
+        {% if turnos_pasados %}
+            <details class="public-mine-past">
+                <summary>{% include "includes/icon.html" with name="chevron-down" %} Turnos pasados ({{ turnos_pasados|length }})</summary>
+                <div class="public-mine-others">
+                    {% for item in turnos_pasados %}{% include "turnos/includes/public_turno_row.html" %}{% endfor %}
+                </div>
+            </details>
         {% endif %}
 
         <aside class="public-mine-cta" aria-label="Solicitar otro turno">
             <span>¿Necesitás otro turno?</span>
-            <a class="button public-gold-button" href="{% url 'turnos:solicitud_publica' %}">Solicitar nuevo turno</a>
+            <a class="button public-primary-button" href="{% url 'turnos:solicitud_publica' %}">Solicitar nuevo turno</a>
         </aside>
     </div>
 {% endblock %}

@@ -72,7 +72,6 @@
     function updateColor() {
         const value = fields.color && fields.color.value ? fields.color.value.toUpperCase() : "#2563EB";
         if (/^#[0-9A-F]{6}$/.test(value)) {
-            preview.card.style.setProperty("--preview-color", value);
             preview.colorText.textContent = value;
         }
     }

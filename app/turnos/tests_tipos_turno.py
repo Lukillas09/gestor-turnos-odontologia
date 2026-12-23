@@ -778,6 +778,31 @@ class ReservaConMotivoUiPublicaTests(TestCase):
             reserva_publica=True,
         )
 
+    def test_portada_enlaza_el_motivo_con_su_unico_profesional(self):
+        crear_tipo("Interno", "interno-uipublica")
+
+        response = self.client.get(reverse("landing_publica"))
+
+        self.assertContains(
+            response, f"?odontologo={self.odontologo.pk}&amp;tipo_turno={self.tipo.pk}&amp;fecha="
+        )
+        self.assertContains(response, "30 minutos")
+        self.assertNotContains(response, "Interno")
+
+    def test_portada_muestra_rango_y_no_elige_profesional_si_hay_varios(self):
+        _usuario, otro = crear_usuario_odontologo("uipublicaotro")
+        TipoTurnoOdontologo.objects.create(
+            odontologo=otro,
+            tipo_turno=self.tipo,
+            duracion_atencion_minutos=45,
+            reserva_publica=True,
+        )
+
+        response = self.client.get(reverse("landing_publica"))
+
+        self.assertContains(response, "30 a 45 minutos")
+        self.assertNotContains(response, "&amp;tipo_turno=")
+
     def parametros(self, fecha):
         return {
             "odontologo": self.odontologo.pk,
@@ -877,6 +902,59 @@ class ReservaConMotivoUiPublicaTests(TestCase):
         self.assertIn("después de esta fecha", contenido["mensaje"])
         self.assertNotIn("próximos", contenido["mensaje"])
         self.assertContains(self.consultar_html(elegida), "después de esta fecha")
+
+    def test_dias_sin_horarios_cubren_toda_la_ventana_en_html_y_json(self):
+        ConfiguracionConsultorio.objects.update_or_create(
+            pk=1, defaults={"ventana_reserva_publica_dias": 60}
+        )
+        lejano = self.hoy + timedelta(days=40)
+        self.bloquear_dias(lejano, lejano)
+        # Hoy se queda sin horarios al pasar el cierre: se bloquea para no depender de la hora.
+        self.bloquear_dias(self.hoy, self.hoy)
+        esperados = [self.hoy.isoformat(), lejano.isoformat()]
+
+        dias = self.consultar_json(self.fecha)["dias_sin_horarios"]
+
+        self.assertEqual(dias, esperados)
+        self.assertContains(
+            self.consultar_html(self.fecha), f'data-days-without-slots="{" ".join(esperados)}"'
+        )
+
+    def test_aviso_de_cierre_muestra_solo_el_mensaje_publico_del_profesional(self):
+        _usuario, otro = crear_usuario_odontologo("uiotro")
+        base = {
+            "tipo": ExcepcionAgenda.Tipo.AUSENCIA_PERSONAL,
+            "fecha_desde": self.fecha,
+            "fecha_hasta": self.fecha,
+            "motivo": "Motivo interno reservado",
+        }
+        ExcepcionAgenda.objects.create(**base, mensaje_publico="Cerrado <por> feriado")
+        ExcepcionAgenda.objects.create(
+            **base,
+            odontologo=self.odontologo,
+            todo_el_dia=False,
+            hora_inicio=time(9, 0),
+            hora_fin=time(11, 0),
+            mensaje_publico="Atiende más tarde",
+        )
+        ExcepcionAgenda.objects.create(**base, odontologo=self.odontologo)
+        ExcepcionAgenda.objects.create(**base, odontologo=otro, mensaje_publico="Aviso ajeno")
+        ExcepcionAgenda.objects.create(**base, activo=False, mensaje_publico="Aviso viejo")
+
+        contenido = self.consultar_json(self.fecha)
+        html = self.consultar_html(self.fecha).content.decode()
+
+        self.assertEqual(
+            {aviso["mensaje"] for aviso in contenido["avisos_cierre"]},
+            {"Cerrado <por> feriado", "Atiende más tarde"},
+        )
+        self.assertTrue(
+            any("de 09:00 a 11:00" in aviso["periodo"] for aviso in contenido["avisos_cierre"])
+        )
+        self.assertIn("Cerrado &lt;por&gt; feriado", html)
+        for texto in ("Motivo interno", "Ausencia personal", "Aviso ajeno", "Aviso viejo"):
+            self.assertNotIn(texto, html)
+            self.assertNotIn(texto, str(contenido))
 
     def test_un_dia_con_horarios_no_busca_el_proximo_disponible(self):
         with patch("turnos.views.public_booking.buscar_proximo_horario_publico") as buscar:
