@@ -19,11 +19,9 @@ from turnos.excepciones import (
 from turnos.models import bloquear_agendas_de_turnos
 from turnos.notifications import notificar_codigo_acceso_publico_turnos
 from turnos.services import cancelar_turno, reprogramar_turno
-from turnos.smart_scheduling import buscar_candidato, calcular_horarios_inteligentes
 
 from ..models import (
     AccionPublicaTurno,
-    ConfiguracionAgendaInteligente,
     DesafioAccesoPublicoTurnos,
     SolicitudTurnoPublica,
     Turno,
@@ -398,8 +396,13 @@ def _generar_permisos_persistentes(paciente_id, turnos):
     return acciones_por_turno, tokens_session
 
 
+def turno_ya_comenzo(turno):
+    ahora = timezone.localtime()
+    return (turno.fecha, turno.hora_inicio) < (ahora.date(), ahora.time())
+
+
 def _tipos_accion_para_turno(turno):
-    acciones = [AccionPublicaTurno.TipoAccion.CANCELAR]
+    acciones = [] if turno_ya_comenzo(turno) else [AccionPublicaTurno.TipoAccion.CANCELAR]
 
     if turno.estado == Turno.Estado.PENDIENTE:
         acciones.append(AccionPublicaTurno.TipoAccion.REPROGRAMAR)
@@ -460,6 +463,9 @@ def cancelar_turno_publico_seguro(accion_id, token, paciente_id, motivo_cancelac
             if turno.estado not in [Turno.Estado.PENDIENTE, Turno.Estado.CONFIRMADO]:
                 return False
 
+            if turno_ya_comenzo(turno):
+                return False
+
             cancelar_turno(
                 turno,
                 motivo_cancelacion_paciente=motivo_cancelacion,
@@ -486,7 +492,6 @@ def reprogramar_turno_publico_seguro(accion_id, token, paciente_id, datos):
                     (referencia.odontologo_id, datos["fecha"]),
                 ]
             )
-            configuracion_agenda = _bloquear_configuracion_agenda(referencia.odontologo_id)
 
             turno = (
                 Turno.objects.select_for_update()
@@ -512,7 +517,7 @@ def reprogramar_turno_publico_seguro(accion_id, token, paciente_id, datos):
             if turno.estado != Turno.Estado.PENDIENTE:
                 return False, None
 
-            datos = _validar_nuevo_horario_publico(turno, datos, configuracion_agenda)
+            datos = _validar_nuevo_horario_publico(turno, datos)
             turno = reprogramar_turno(turno, datos, agenda_ya_bloqueada=True)
             _consumir_accion(accion)
             revocar_acciones_publicas_de_turno(turno)
@@ -522,19 +527,7 @@ def reprogramar_turno_publico_seguro(accion_id, token, paciente_id, datos):
         raise ProteccionPublicaNoDisponible() from error
 
 
-def _bloquear_configuracion_agenda(odontologo_id):
-    if not settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-        return None
-
-    configuracion_agenda, _ = ConfiguracionAgendaInteligente.objects.get_or_create(
-        odontologo_id=odontologo_id
-    )
-    return ConfiguracionAgendaInteligente.objects.select_for_update().get(
-        pk=configuracion_agenda.pk
-    )
-
-
-def _validar_nuevo_horario_publico(turno, datos, configuracion_agenda):
+def _validar_nuevo_horario_publico(turno, datos):
     """Valida el horario elegido con la agenda ya bloqueada y devuelve los datos a guardar."""
     datos = {**datos, "duracion_minutos": turno.duracion_minutos}
     validar_intervalo_reserva_publica(
@@ -542,34 +535,14 @@ def _validar_nuevo_horario_publico(turno, datos, configuracion_agenda):
         datos["hora_inicio"],
         turno.duracion_minutos,
     )
-    if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED and turno.tipo_turno_id:
-        resultado = calcular_horarios_inteligentes(
-            odontologo=turno.odontologo,
-            fecha=datos["fecha"],
-            duracion_atencion_minutos=(turno.duracion_atencion_minutos or turno.duracion_minutos),
-            margen_posterior_minutos=turno.margen_posterior_minutos_snapshot,
-            turno_excluido=turno,
-            configuracion=configuracion_agenda,
-        )
-        candidato = buscar_candidato(resultado, datos["hora_inicio"])
-        if not candidato:
-            raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
-        datos.update(
-            {
-                "algoritmo_horario_version": resultado.algoritmo_version,
-                "clasificacion_horario": candidato.clasificacion,
-                "puntaje_horario": candidato.puntaje,
-            }
-        )
-    else:
-        horarios = obtener_horarios_publicos_disponibles(
-            odontologo=turno.odontologo,
-            fecha=datos["fecha"],
-            duracion_minutos=turno.duracion_minutos,
-            turno_excluido=turno,
-        )
-        if datos["hora_inicio"] not in horarios:
-            raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
+    horarios = obtener_horarios_publicos_disponibles(
+        odontologo=turno.odontologo,
+        fecha=datos["fecha"],
+        duracion_minutos=turno.duracion_minutos,
+        turno_excluido=turno,
+    )
+    if datos["hora_inicio"] not in horarios:
+        raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
 
     return datos
 

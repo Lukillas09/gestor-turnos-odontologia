@@ -39,16 +39,14 @@ def construir_fotografia_solicitud(datos):
     }
 
 
-def construir_identidad_solicitud_publica(datos, *, incluir_tipo_turno):
+def construir_identidad_solicitud_publica(datos):
     fotografia = construir_fotografia_solicitud(datos)
     odontologo_id = _normalizar_pk(datos.get("odontologo"))
     fecha = _normalizar_fecha(datos.get("fecha"))
     hora_inicio = _normalizar_hora(datos.get("hora_inicio"))
-    tipo_turno_id = _obtener_tipo_turno_id(datos) if incluir_tipo_turno else None
+    tipo_turno_id = _obtener_tipo_turno_id(datos)
 
     if not fotografia["documento_enviado"] or not odontologo_id or not fecha or not hora_inicio:
-        return None
-    if incluir_tipo_turno and not tipo_turno_id:
         return None
 
     return IdentidadSolicitudPublica(
@@ -65,7 +63,7 @@ def construir_identidad_solicitud_publica(datos, *, incluir_tipo_turno):
     )
 
 
-def construir_identidad_desde_solicitud(solicitud, *, incluir_tipo_turno):
+def construir_identidad_desde_solicitud(solicitud):
     turno = solicitud.turno
     return construir_identidad_solicitud_publica(
         {
@@ -79,8 +77,7 @@ def construir_identidad_desde_solicitud(solicitud, *, incluir_tipo_turno):
             "fecha": turno.fecha,
             "hora_inicio": turno.hora_inicio,
             "tipo_turno": solicitud.tipo_turno_id,
-        },
-        incluir_tipo_turno=incluir_tipo_turno,
+        }
     )
 
 

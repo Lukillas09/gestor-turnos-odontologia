@@ -48,11 +48,13 @@
     const actionControl = panel.querySelector("[data-public-slot-continue]");
     const availabilityUrl = panel.dataset.availabilityUrl;
     const typesUrl = panel.dataset.typesUrl;
-    const smartScheduling = panel.dataset.smartScheduling === "true";
     const odontologoControl = form ? form.elements.namedItem("odontologo") : null;
     const tipoControl = form ? form.elements.namedItem("tipo_turno") : null;
     const fechaControl = form ? form.elements.namedItem("fecha") : null;
     const servicePicker = panel.querySelector("[data-public-service-picker]");
+    const serviceStep = panel.querySelector("[data-public-service-step]");
+    const dateStep = panel.querySelector("[data-public-date-step]");
+    const summaryServiceRow = panel.querySelector("[data-summary-service-row]");
     const visualCalendar = panel.querySelector("[data-public-calendar]");
     const calendarDays = panel.querySelector("[data-public-calendar-days]");
     const calendarMonth = panel.querySelector("[data-public-calendar-month]");
@@ -66,10 +68,12 @@
     const summaryDuration = panel.querySelector("[data-summary-duration]");
     const summaryCompact = panel.querySelector("[data-summary-compact]");
     const emptyValue = "Sin elegir";
-    let preselectedType = panel.dataset.preselectedType || "";
     let activeRequest = null;
     let activeTypesRequest = null;
     let debounceTimer = null;
+    let typesFailed = false;
+    // El motivo se pide solo si el profesional publica motivos.
+    let serviceRequired = Boolean(serviceStep && !serviceStep.hidden);
     let calendarVisibleMonth = null;
     const debounceDelay = 350;
 
@@ -168,8 +172,10 @@
                 ? professional.nombre || professional.name || emptyValue
                 : emptyValue;
         }
-        if (professional && !smartScheduling && summaryDuration) {
-            summaryDuration.textContent = "30 minutos";
+        if (!serviceRequired && summaryDuration) {
+            summaryDuration.textContent = professional && professional.duracion
+                ? `${professional.duracion} minutos`
+                : emptyValue;
         }
     }
 
@@ -181,9 +187,7 @@
         }
         if (summaryDuration) {
             const duration = service && (service.duracion_aproximada || service.duration);
-            summaryDuration.textContent = duration
-                ? `${duration} minutos`
-                : smartScheduling ? emptyValue : "30 minutos";
+            summaryDuration.textContent = duration ? `${duration} minutos` : emptyValue;
         }
     }
 
@@ -249,6 +253,7 @@
         } else if (selectedButton) {
             updateProfessionalSummary({
                 name: selectedButton.dataset.professionalName,
+                duracion: selectedButton.dataset.professionalDuration,
                 specialty: selectedButton.dataset.professionalSpecialty,
             });
         } else {
@@ -319,6 +324,10 @@
         `;
     }
 
+    function renderChooseService() {
+        renderEmpty("Elegí el motivo de la visita", "Después podrás consultar los horarios disponibles.");
+    }
+
     function renderTypesLoading() {
         if (!servicePicker) {
             return;
@@ -332,16 +341,25 @@
         `;
     }
 
+    function setServiceRequired(required) {
+        serviceRequired = required;
+        serviceStep.hidden = !required;
+        if (summaryServiceRow) {
+            summaryServiceRow.hidden = !required;
+        }
+        if (dateStep) {
+            dateStep.textContent = required ? "3" : "2";
+        }
+    }
+
     function renderTypes(data, focusFirst) {
         if (!servicePicker || !tipoControl) {
             return;
         }
         servicePicker.setAttribute("aria-busy", "false");
-        if (!data.ok || !data.tipos || data.tipos.length === 0) {
-            servicePicker.innerHTML = `
-                <p class="muted public-service-empty">${escapeHtml(data.mensaje)}</p>
-            `;
-            renderEmpty("Sin motivos disponibles", data.mensaje);
+        setServiceRequired(Boolean(data.tipos && data.tipos.length));
+        if (!serviceRequired) {
+            updateAvailability();
             return;
         }
 
@@ -354,6 +372,7 @@
                     aria-checked="false">
                     <strong>${escapeHtml(tipo.nombre)}</strong>
                     <span>${escapeHtml(tipo.duracion_aproximada)} min</span>
+                    ${tipo.descripcion ? `<small>${escapeHtml(tipo.descripcion)}</small>` : ""}
                 </button>
             `;
         }).join("");
@@ -365,15 +384,7 @@
             .join("");
         syncRovingTabindex(servicePicker);
 
-        const preselected = preselectedType
-            ? servicePicker.querySelector(`[data-public-service="${CSS.escape(preselectedType)}"]`)
-            : null;
-        if (preselected) {
-            preselectedType = "";
-            selectService(preselected.dataset.publicService);
-            updateAvailability();
-            return;
-        }
+        renderChooseService();
         if (focusFirst) {
             const first = servicePicker.querySelector("[data-public-service]");
             if (first) {
@@ -406,10 +417,7 @@
             return "";
         }
         const buttons = slots.map(function (slot) {
-            // `sugerido` solo existe en el flujo inteligente; el servidor decide cuáles son.
-            const hasSuggestion = typeof slot.sugerido === "boolean";
-            const suggested = slot.sugerido === true;
-            return `<a class="public-slot-button${suggested ? " is-suggested" : ""}" role="button" aria-pressed="false" href="${escapeHtml(slot.url)}" data-public-slot="${escapeHtml(slot.label)}"${hasSuggestion ? ` data-slot-suggested="${suggested}"` : ""} aria-label="Seleccionar horario ${escapeHtml(slot.label)}${suggested ? ", sugerido" : ""}">${escapeHtml(slot.label)}</a>`;
+            return `<a class="public-slot-button" role="button" aria-pressed="false" href="${escapeHtml(slot.url)}" data-public-slot="${escapeHtml(slot.label)}" aria-label="Seleccionar horario ${escapeHtml(slot.label)}">${escapeHtml(slot.label)}</a>`;
         }).join("");
         return `
             <section class="public-slot-group" data-public-slot-card data-slot-group="${group}">
@@ -441,13 +449,10 @@
     function renderSlotLists(data) {
         const groups = renderSlotGroup("Mañana", "manana", data.horarios_manana)
             + renderSlotGroup("Tarde", "tarde", data.horarios_tarde);
-        const legend = data.hay_sugeridos
-            ? '<p class="public-slot-legend"><span aria-hidden="true">★</span> Horario sugerido por el consultorio</p>'
-            : "";
         results.innerHTML = `
             ${renderDateStrip(data.dias_cercanos)}
             ${renderSelectedDate(data.fecha)}
-            ${groups ? legend + groups : renderNoSlots(data)}
+            ${groups || renderNoSlots(data)}
         `;
     }
 
@@ -459,7 +464,7 @@
             return;
         }
         selectProfessional(data.odontologo.id, data.odontologo);
-        if (smartScheduling) {
+        if (data.tipo_turno) {
             selectService(data.tipo_turno.id, data.tipo_turno);
         }
         renderSlotLists(data);
@@ -471,8 +476,14 @@
     }
 
     async function updateTypes(focusFirst) {
-        if (!smartScheduling || !typesUrl || !servicePicker || !tipoControl) {
+        if (!typesUrl || !servicePicker || !tipoControl) {
             return;
+        }
+        typesFailed = false;
+        clearTimeout(debounceTimer);
+        if (activeRequest) {
+            activeRequest.abort();
+            activeRequest = null;
         }
         selectService("");
         if (!odontologoControl.value) {
@@ -485,7 +496,11 @@
         const request = new AbortController();
         activeTypesRequest = request;
         renderTypesLoading();
-        renderEmpty("Elegí el motivo de la visita", "Después podrás consultar los horarios disponibles.");
+        if (serviceRequired) {
+            renderChooseService();
+        } else {
+            renderLoading();
+        }
         try {
             const params = new URLSearchParams({odontologo: odontologoControl.value});
             const response = await fetch(`${typesUrl}?${params}`, {
@@ -501,6 +516,8 @@
             if (error.name !== "AbortError") {
                 servicePicker.setAttribute("aria-busy", "false");
                 servicePicker.innerHTML = '<p class="field-error" role="alert">No pudimos cargar los motivos. Intentá nuevamente.</p>';
+                typesFailed = true;
+                renderError();
             }
         } finally {
             if (activeTypesRequest === request) {
@@ -520,7 +537,7 @@
             renderEmpty("Elegí un profesional", "Después podrás consultar sus horarios disponibles.");
             return;
         }
-        if (smartScheduling && !tipoTurnoId) {
+        if (serviceRequired && !tipoTurnoId) {
             renderEmpty("Elegí el motivo de la visita", "La duración se calcula según el profesional.");
             return;
         }
@@ -537,7 +554,7 @@
         renderLoading();
         try {
             const params = new URLSearchParams({odontologo: odontologoId, fecha: fecha});
-            if (smartScheduling) {
+            if (tipoTurnoId) {
                 params.set("tipo_turno", tipoTurnoId);
             }
             const response = await fetch(`${availabilityUrl}?${params}`, {
@@ -711,7 +728,7 @@
         const professional = event.target.closest("[data-public-professional]");
         if (professional) {
             selectProfessional(professional.dataset.publicProfessional);
-            if (smartScheduling) {
+            if (typesUrl) {
                 // Only pointer clicks move focus forward; arrow keys keep it in the radiogroup.
                 updateTypes(event.detail > 0);
             } else {
@@ -721,7 +738,6 @@
         }
         const service = event.target.closest("[data-public-service]");
         if (service) {
-            preselectedType = "";
             selectService(service.dataset.publicService);
             updateAvailability();
         }
@@ -729,7 +745,7 @@
 
     odontologoControl.addEventListener("change", function () {
         selectProfessional(odontologoControl.value);
-        if (smartScheduling) {
+        if (typesUrl) {
             updateTypes(false);
         } else {
             scheduleAvailabilityUpdate();
@@ -757,7 +773,11 @@
     results.addEventListener("click", function (event) {
         const retry = event.target.closest("[data-public-retry]");
         if (retry) {
-            updateAvailability();
+            if (typesFailed) {
+                updateTypes(false);
+            } else {
+                updateAvailability();
+            }
             return;
         }
         const dateLink = event.target.closest("[data-public-date]");

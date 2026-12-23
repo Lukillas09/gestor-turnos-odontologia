@@ -9,7 +9,7 @@
     <header class="public-pick-heading animate-fade-up">
         <h1>Elegí tu turno</h1>
         <p>
-            {% if smart_scheduling_enabled %}
+            {% if motivos_habilitados %}
                 Profesional, motivo, día y horario. Solo ves horarios disponibles.
             {% else %}
                 Profesional, día y horario. Solo ves horarios disponibles.
@@ -21,11 +21,7 @@
         class="public-pick"
         data-public-availability
         data-availability-url="{% url 'turnos:solicitud_publica_horarios' %}"
-        {% if smart_scheduling_enabled %}
-            data-smart-scheduling="true"
-            data-types-url="{% url 'turnos:solicitud_publica_tipos' %}"
-        {% endif %}
-        {% if tipo_turno_preseleccionado %}data-preselected-type="{{ tipo_turno_preseleccionado.pk }}"{% endif %}
+        {% if motivos_habilitados %}data-types-url="{% url 'turnos:solicitud_publica_tipos' %}"{% endif %}
     >
         <form class="public-pick-main" method="get" novalidate data-public-search-form>
             <section class="public-pick-card" aria-labelledby="professional-title">
@@ -40,6 +36,7 @@
                             role="radio"
                             data-public-professional="{{ profesional.pk }}"
                             data-professional-name="{{ profesional.nombre_completo }}"
+                            data-professional-duration="{{ profesional.duracion_turno_minutos }}"
                             data-professional-specialty="{{ profesional.especialidad|default:'Odontología general' }}"
                             aria-checked="{% if odontologo and odontologo.pk == profesional.pk %}true{% else %}false{% endif %}"
                         >
@@ -68,8 +65,8 @@
                 </div>
             </section>
 
-            {% if smart_scheduling_enabled %}
-                <section class="public-pick-card" aria-labelledby="service-title">
+            {% if motivos_habilitados %}
+                <section class="public-pick-card" aria-labelledby="service-title" data-public-service-step{% if not mostrar_motivos %} hidden{% endif %}>
                     <h2 class="public-pick-card-title" id="service-title"><span aria-hidden="true">2</span> Motivo</h2>
                     <p class="public-pick-card-help">La duración la define cada profesional.</p>
 
@@ -92,15 +89,8 @@
                             >
                                 <strong>{{ configuracion.tipo_turno.nombre }}</strong>
                                 <span>{{ configuracion.duracion_atencion_minutos }} min</span>
+                                {% if configuracion.tipo_turno.descripcion_publica %}<small>{{ configuracion.tipo_turno.descripcion_publica }}</small>{% endif %}
                             </button>
-                        {% empty %}
-                            {% if odontologo %}
-                                <p class="public-pick-empty-text public-service-empty">Este profesional no tiene turnos disponibles para reserva online en este momento.</p>
-                            {% elif tipo_turno_preseleccionado %}
-                                <p class="public-pick-empty-text public-service-empty">Elegí un profesional para reservar {{ tipo_turno_preseleccionado.nombre|lower }}.</p>
-                            {% else %}
-                                <p class="public-pick-empty-text public-service-empty">Primero elegí un profesional.</p>
-                            {% endif %}
                         {% endfor %}
                     </div>
 
@@ -113,7 +103,7 @@
             {% endif %}
 
             <section class="public-pick-card" aria-labelledby="date-title">
-                <h2 class="public-pick-card-title" id="date-title"><span aria-hidden="true">{% if smart_scheduling_enabled %}3{% else %}2{% endif %}</span> Día y horario</h2>
+                <h2 class="public-pick-card-title" id="date-title"><span aria-hidden="true" data-public-date-step>{% if mostrar_motivos %}3{% else %}2{% endif %}</span> Día y horario</h2>
 
                 <div class="public-pick-schedule">
                     <div class="public-pick-date">
@@ -153,9 +143,6 @@
                             <p class="public-selected-date-label">{{ fecha|date:"l j \d\e F"|capfirst }}</p>
 
                             {% if horarios_manana or horarios_tarde %}
-                                {% if hay_sugeridos %}
-                                    <p class="public-slot-legend"><span aria-hidden="true">&#9733;</span> Horario sugerido por el consultorio</p>
-                                {% endif %}
                                 {% include "turnos/includes/public_slot_card.html" with titulo="Mañana" grupo="manana" horarios=horarios_manana %}
                                 {% include "turnos/includes/public_slot_card.html" with titulo="Tarde" grupo="tarde" horarios=horarios_tarde %}
                             {% else %}
@@ -167,12 +154,17 @@
                                     {% endif %}
                                 </div>
                             {% endif %}
+                        {% elif odontologo and busqueda_form.tipo_turno.errors %}
+                            <div class="empty-state public-booking-empty">
+                                <h3>Elegí el motivo de la visita</h3>
+                                <p>Después podrás consultar los horarios disponibles.</p>
+                            </div>
                         {% elif not busqueda_form.errors %}
                             <div class="empty-state public-booking-empty">
                                 <h3>{% if hay_odontologos %}Elegí un profesional{% else %}No hay profesionales disponibles{% endif %}</h3>
                                 <p>
                                     {% if hay_odontologos %}
-                                        {% if smart_scheduling_enabled %}Elegí un profesional y un motivo para ver los horarios disponibles.{% else %}Elegí un odontólogo para ver los horarios disponibles.{% endif %}
+                                        Elegí un odontólogo para ver los horarios disponibles.
                                     {% else %}
                                         El consultorio todavía no habilitó odontólogos para turnos online.
                                     {% endif %}

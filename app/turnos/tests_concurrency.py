@@ -21,6 +21,8 @@ from turnos.models import (
     IdempotenciaSolicitudPublica,
     Odontologo,
     SolicitudTurnoPublica,
+    TipoTurno,
+    TipoTurnoOdontologo,
     Turno,
     bloquear_agendas_de_turnos,
 )
@@ -40,7 +42,6 @@ from turnos.tests import crear_idempotency_token_para_cliente
     "La concurrencia de agenda requiere PostgreSQL real; SQLite no implementa row locks.",
 )
 @override_settings(
-    TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=False,
     TURNOS_PUBLIC_BOOKING_MAX_PENDING_PER_DNI=10,
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
@@ -81,6 +82,43 @@ class AgendaConcurrentePostgreSQLTests(TransactionTestCase):
         self.assertEqual(self._turnos_en(self.odontologo_a, time(10, 0)).count(), 1)
         self.assertEqual(SolicitudTurnoPublica.objects.count(), 1)
         notificar.assert_called_once()
+        self._assert_sin_solapamientos(self.odontologo_a)
+
+    def test_motivos_que_comparten_un_modulo_tienen_un_solo_ganador(self):
+        horas = {}
+        for nombre, minutos, hora in (("Limpieza", 60, time(10, 0)), ("Control", 30, time(10, 30))):
+            tipo = TipoTurno.objects.create(
+                nombre=nombre, slug=nombre.lower(), visible_publicamente=True
+            )
+            TipoTurnoOdontologo.objects.create(
+                odontologo=self.odontologo_a,
+                tipo_turno=tipo,
+                duracion_atencion_minutos=minutos,
+                reserva_publica=True,
+            )
+            horas[tipo.pk] = hora
+        barrera = Barrier(2)
+
+        def reservar(tipo_id):
+            datos = self._datos_publicos(
+                tipo_id, Odontologo.objects.get(pk=self.odontologo_a.pk), horas[tipo_id]
+            )
+            barrera.wait(timeout=10)
+            try:
+                crear_solicitud_publica_de_turno({**datos, "tipo_turno": tipo_id})
+                return "creada"
+            except ValidationError:
+                return "conflicto"
+
+        with (
+            patch("turnos.solicitudes_publicas.services._notificar_solicitud"),
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            resultados = list(
+                executor.map(lambda tipo_id: self._en_worker(reservar, tipo_id), horas)
+            )
+
+        self.assertCountEqual(resultados, ["creada", "conflicto"])
         self._assert_sin_solapamientos(self.odontologo_a)
 
     def test_paciente_y_recepcion_mismo_horario_tienen_un_solo_ganador(self):

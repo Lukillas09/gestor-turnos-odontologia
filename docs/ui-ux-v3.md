@@ -43,17 +43,16 @@ rate limiting ni modelos, y no hay migraciones.
 
 ## Pantallas
 
-- **Landing**: hero, beneficios, motivos de consulta (solo con agenda inteligente; enlazan a la
-  selección con `?tipo_turno=`), cómo funciona, equipo, gestión de solicitudes, información del
+- **Landing**: hero, beneficios, cómo funciona, equipo, gestión de solicitudes, información del
   consultorio abierta (cada dato respeta su `mostrar_*`, "Cómo llegar" a Google Maps sin iframe),
   CTA final y CTA fija en móvil.
 - **Elegí tu turno**: tarjetas numeradas y resumen sticky; en móvil, barra fija con resumen
   compacto. Profesionales y motivos como `radiogroup`. Calendario sobre el `input[type=date]`
   canónico; en móvil la tira de días es la vista principal y el calendario queda detrás de
   "Ver calendario" para no perder fechas fuera de los 14 días de la tira. Horarios en "Mañana" y
-  "Tarde", en orden cronológico, con los sugeridos marcados con estrella y leyenda; un día sin
-  horarios ofrece "Próximo disponible" con link directo. `?tipo_turno=` sin
-  profesional preselecciona el motivo cuando el profesional elegido lo ofrece.
+  "Tarde", en orden cronológico; un día sin
+  horarios ofrece "Próximo disponible" con link directo. Un enlace
+  viejo con solo `?tipo_turno=` abre la selección sin errores.
 - **Tus datos**: campos desde el form Django, errores con borde, fondo, ícono y `role="alert"`,
   resumen "Tu turno" con "Cambiar".
 - **Solicitud enviada**: el envío sigue redirigiendo a la landing con un banner neutral. El mismo

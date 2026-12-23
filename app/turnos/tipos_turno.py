@@ -1,5 +1,8 @@
+from django.core.exceptions import ValidationError
+
 from .models import TipoTurno, TipoTurnoOdontologo, Turno
-from .smart_scheduling import ALGORITMO_HORARIO_VERSION
+
+MENSAJE_MOTIVO_NO_DISPONIBLE = "El motivo elegido ya no está disponible para este profesional."
 
 
 def _configuraciones_tipos_reservables_publicamente():
@@ -36,20 +39,38 @@ def obtener_configuracion_tipo_publica(odontologo, tipo_turno, *, bloquear=False
     tipo_turno_id = getattr(tipo_turno, "pk", tipo_turno)
     if not tipo_turno_id:
         return None
-    return queryset.filter(tipo_turno_id=tipo_turno_id).first()
+    try:
+        return queryset.filter(tipo_turno_id=tipo_turno_id).first()
+    except (TypeError, ValueError):
+        return None
 
 
-def aplicar_snapshot_publico(turno, configuracion_tipo, candidato):
-    turno.tipo_turno = configuracion_tipo.tipo_turno
-    turno.tipo_turno_nombre_snapshot = configuracion_tipo.tipo_turno.nombre
-    turno.duracion_atencion_minutos = configuracion_tipo.duracion_atencion_minutos
-    turno.margen_posterior_minutos_snapshot = configuracion_tipo.margen_posterior_minutos
-    turno.duracion_minutos = configuracion_tipo.duracion_bloqueada_minutos
-    turno.algoritmo_horario_version = ALGORITMO_HORARIO_VERSION
-    turno.clasificacion_horario = candidato.clasificacion
-    turno.puntaje_horario = candidato.puntaje
-    turno.motivo = configuracion_tipo.tipo_turno.nombre
-    return turno
+def resolver_tipo_turno_publico(odontologo, tipo_turno, *, bloquear=False):
+    """Configuración del motivo elegido; None si el profesional no ofrece motivos.
+
+    El motivo es obligatorio solo para quien tiene motivos publicados.
+    """
+    configuracion = obtener_configuracion_tipo_publica(odontologo, tipo_turno, bloquear=bloquear)
+    if configuracion:
+        return configuracion
+    if tipo_turno:
+        raise ValidationError(MENSAJE_MOTIVO_NO_DISPONIBLE, code="tipo_turno_invalido")
+    if configuraciones_tipos_publicos(odontologo).exists():
+        raise ValidationError(
+            "Elegí el motivo de la visita para ver horarios.",
+            code="sin_tipo_turno",
+        )
+    return None
+
+
+def duraciones_por_modulos(odontologo, configuracion_tipo=None):
+    """(atención visible, tiempo bloqueado) de un turno público en la agenda por módulos."""
+    if configuracion_tipo is None:
+        return odontologo.duracion_turno_minutos, odontologo.duracion_turno_minutos
+    return (
+        configuracion_tipo.duracion_atencion_minutos,
+        configuracion_tipo.cantidad_modulos * configuracion_tipo.odontologo.duracion_turno_minutos,
+    )
 
 
 def aplicar_snapshot_interno(turno, configuracion_tipo=None):

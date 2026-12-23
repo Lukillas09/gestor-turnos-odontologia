@@ -1,32 +1,28 @@
 {% comment %}
 Respuesta neutral tras enviar una solicitud: el mismo texto para todos los resultados.
-Solo la vista OK agrega el detalle del turno cuando existe en la sesión.
+`pedido` repite lo que la persona envió; no confirma que se haya creado un turno.
 {% endcomment %}
 <div class="public-received">
     <section class="public-received-status" role="status" aria-live="polite" aria-labelledby="received-title">
         <span class="public-received-icon" aria-hidden="true">{% include "includes/icon.html" with name="check" %}</span>
-        {% if as_page %}<h1 id="received-title">¡Recibimos tu solicitud!</h1>{% else %}<h2 id="received-title">¡Recibimos tu solicitud!</h2>{% endif %}
+        <h1 id="received-title">¡Recibimos tu solicitud!</h1>
         <p>Todavía no es un turno confirmado. El consultorio la revisa y se comunica por un medio de contacto válido.</p>
     </section>
 
     <article class="public-received-card" aria-label="Detalle de la solicitud">
-        {% if turno %}
+        {% if pedido %}
             <div class="public-received-turno">
                 <div class="public-received-when">
                     <span class="public-received-date" aria-hidden="true">
-                        <small>{{ turno.fecha|date:"M" }}</small>
-                        <strong>{{ turno.fecha|date:"j" }}</strong>
+                        <small>{{ pedido.fecha|date:"M" }}</small>
+                        <strong>{{ pedido.fecha|date:"j" }}</strong>
                     </span>
                     <span>
-                        <strong>{{ turno.fecha|date:"l j \d\e F"|capfirst }}</strong>
-                        <span>{{ turno.hora_inicio|time:"H:i" }} a {{ turno.hora_fin_atencion|time:"H:i" }}{% if turno.tipo_turno_nombre_snapshot %} · {{ turno.tipo_turno_nombre_snapshot }}{% endif %} · {{ turno.odontologo }}</span>
+                        <strong>{{ pedido.fecha|date:"l j \d\e F"|capfirst }}</strong>
+                        <span>{{ pedido.hora_inicio }} a {{ pedido.hora_fin }}{% if pedido.tipo_turno %} · {{ pedido.tipo_turno }}{% endif %} · {{ pedido.odontologo }}</span>
                     </span>
                 </div>
-                {% if turno.estado == "pendiente" %}
-                    {% include "turnos/includes/public_status_chip.html" with estado=turno.estado label="Pendiente de confirmación" %}
-                {% else %}
-                    {% include "turnos/includes/public_status_chip.html" with estado=turno.estado label=turno.get_estado_display %}
-                {% endif %}
+                {% include "turnos/includes/public_status_chip.html" with estado="pendiente" label="Pendiente de confirmación" %}
             </div>
         {% endif %}
         <ol class="public-received-steps" aria-label="Qué sigue">

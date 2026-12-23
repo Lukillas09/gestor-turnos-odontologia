@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, time, timedelta
+from math import ceil
 from pathlib import Path
 from uuid import uuid4
 
@@ -224,6 +225,11 @@ class TipoTurnoOdontologo(models.Model):
     def duracion_bloqueada_minutos(self):
         return self.duracion_atencion_minutos + self.margen_posterior_minutos
 
+    @property
+    def cantidad_modulos(self):
+        """Módulos enteros del odontólogo que ocupa en la agenda clásica (redondea hacia arriba)."""
+        return ceil(self.duracion_bloqueada_minutos / self.odontologo.duracion_turno_minutos)
+
     def clean(self):
         errors = {}
         self._validar_duracion_y_margen(errors)
@@ -271,6 +277,7 @@ class TipoTurnoOdontologo(models.Model):
 
 
 class ConfiguracionAgendaInteligente(models.Model):
+    # Sin uso: conserva la configuración del motor retirado hasta que se elimine la tabla.
     class ModoCompactacion(models.TextChoices):
         EQUILIBRADO = "equilibrado", "Equilibrado"
         INICIO = "inicio", "Priorizar comienzo de bloque"
@@ -281,18 +288,13 @@ class ConfiguracionAgendaInteligente(models.Model):
         on_delete=models.CASCADE,
         related_name="configuracion_agenda_inteligente",
     )
-    # Interruptor maestro (solo administración): apagado, no se ofrece ningún horario inteligente.
     activa = models.BooleanField(default=True)
-    # Interruptor del odontólogo: apagado ofrece la grilla pura, sin antifragmentación,
-    # anclas ni horarios sugeridos. Encendido (por defecto) es el comportamiento de smart-v2.
     # `db_default` mantiene el valor por defecto en la base: sin él, revertir el código dejaría
     # una columna NOT NULL sin default y el código anterior no podría crear configuraciones.
     evitar_huecos = models.BooleanField(default=True, db_default=True)
     intervalo_inicio_minutos = models.PositiveSmallIntegerField(default=15)
     hueco_minimo_util_minutos = models.PositiveSmallIntegerField(default=30)
     cantidad_horarios_recomendados = models.PositiveSmallIntegerField(default=4)
-    # Obsoleto desde smart-v2: ya no limita los alternativos. Se conserva la columna (sin
-    # migración destructiva) y la validación para no alterar datos ni migraciones existentes.
     cantidad_horarios_alternativos = models.PositiveSmallIntegerField(default=8)
     preservar_bloques_largos = models.BooleanField(default=True)
     bloque_largo_minutos = models.PositiveSmallIntegerField(default=90)
@@ -746,6 +748,25 @@ class Turno(models.Model):
         if self.duracion_atencion_minutos is not None:
             return self.duracion_atencion_minutos
         return self.duracion_minutos
+
+    def margen_para_duracion(self, duracion_minutos):
+        """Margen que se conserva cuando el consultorio cambia la duración del turno."""
+        margen = self.margen_posterior_minutos_snapshot
+        # En la reserva por módulos el margen es lo que sobraba del bloque: no pasa a otra duración.
+        if (
+            self.clasificacion_horario == self.ClasificacionHorario.LEGACY
+            or margen >= duracion_minutos
+        ):
+            return 0
+        return margen
+
+    def ajustar_atencion(self, duracion_minutos):
+        """Deja atención y margen coherentes con una duración nueva, sin cambiar la duración."""
+        if self.duracion_atencion_minutos is None or duracion_minutos == self.duracion_minutos:
+            return
+        margen = self.margen_para_duracion(duracion_minutos)
+        self.duracion_atencion_minutos = duracion_minutos - margen
+        self.margen_posterior_minutos_snapshot = margen
 
     @property
     def fecha_hora_fin_atencion(self):

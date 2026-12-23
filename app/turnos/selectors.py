@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime, timedelta
 
 from django.db.models import Q
@@ -304,46 +305,93 @@ def obtener_horarios_disponibles(
     intervalo_minutos=None,
     turno_excluido=None,
 ):
-    if not odontologo.activo:
-        return []
+    return obtener_horarios_disponibles_por_dia(
+        odontologo=odontologo,
+        fechas=[fecha],
+        duracion_minutos=duracion_minutos,
+        intervalo_minutos=intervalo_minutos,
+        turno_excluido=turno_excluido,
+    )[fecha]
 
+
+def obtener_horarios_disponibles_por_dia(
+    odontologo,
+    fechas,
+    duracion_minutos=None,
+    intervalo_minutos=None,
+    turno_excluido=None,
+):
+    """Horarios libres de cada fecha, con una cantidad fija de consultas.
+
+    Los inicios siguen la grilla del módulo del odontólogo aunque el turno dure más o menos.
+    Al reprogramar también se ofrece la hora actual del turno, aunque haya quedado fuera de ella.
+    """
+    horarios_por_dia = {fecha: [] for fecha in fechas}
     duracion = duracion_minutos or odontologo.duracion_turno_minutos
-    intervalo = intervalo_minutos or duracion
+    intervalo = intervalo_minutos or odontologo.duracion_turno_minutos
 
-    if duracion <= 0 or intervalo <= 0:
-        return []
+    if not horarios_por_dia or not odontologo.activo or duracion <= 0 or intervalo <= 0:
+        return horarios_por_dia
 
-    disponibilidades = DisponibilidadOdontologo.objects.filter(
+    disponibilidades = defaultdict(list)
+    for disponibilidad in DisponibilidadOdontologo.objects.filter(
         odontologo=odontologo,
-        dia_semana=fecha.weekday(),
+        dia_semana__in={fecha.weekday() for fecha in horarios_por_dia},
         activo=True,
-    ).order_by("hora_inicio")
-    turnos_ocupados = Turno.objects.filter(
+    ).order_by("hora_inicio"):
+        disponibilidades[disponibilidad.dia_semana].append(disponibilidad)
+
+    turnos = Turno.objects.filter(
         odontologo=odontologo,
-        fecha=fecha,
+        fecha__in=list(horarios_por_dia),
         estado__in=[Turno.Estado.PENDIENTE, Turno.Estado.CONFIRMADO],
     )
-    excepciones = list(obtener_excepciones_activas(odontologo, fecha, fecha))
-
     if turno_excluido and turno_excluido.pk:
-        turnos_ocupados = turnos_ocupados.exclude(pk=turno_excluido.pk)
+        turnos = turnos.exclude(pk=turno_excluido.pk)
 
-    horarios = []
+    turnos_ocupados = defaultdict(list)
+    for turno in turnos:
+        turnos_ocupados[turno.fecha].append(turno)
 
-    for disponibilidad in disponibilidades:
-        horarios.extend(
-            _obtener_horarios_del_bloque(
-                fecha=fecha,
-                hora_inicio=disponibilidad.hora_inicio,
-                hora_fin=disponibilidad.hora_fin,
-                duracion_minutos=duracion,
-                intervalo_minutos=intervalo,
-                turnos_ocupados=turnos_ocupados,
-                excepciones=excepciones,
+    excepciones = list(
+        obtener_excepciones_activas(odontologo, min(horarios_por_dia), max(horarios_por_dia))
+    )
+
+    for fecha, horarios in horarios_por_dia.items():
+        for disponibilidad in disponibilidades[fecha.weekday()]:
+            horarios.extend(
+                _obtener_horarios_del_bloque(
+                    fecha=fecha,
+                    hora_inicio=disponibilidad.hora_inicio,
+                    hora_fin=disponibilidad.hora_fin,
+                    duracion_minutos=duracion,
+                    intervalo_minutos=intervalo,
+                    turnos_ocupados=turnos_ocupados[fecha],
+                    excepciones=excepciones,
+                )
             )
-        )
 
-    return horarios
+            if (
+                turno_excluido
+                and turno_excluido.odontologo_id == odontologo.pk
+                and turno_excluido.fecha == fecha
+                and disponibilidad.hora_inicio <= turno_excluido.hora_inicio
+                and turno_excluido.hora_inicio not in horarios
+            ):
+                horarios.extend(
+                    _obtener_horarios_del_bloque(
+                        fecha=fecha,
+                        hora_inicio=turno_excluido.hora_inicio,
+                        hora_fin=disponibilidad.hora_fin,
+                        duracion_minutos=duracion,
+                        intervalo_minutos=24 * 60,
+                        turnos_ocupados=turnos_ocupados[fecha],
+                        excepciones=excepciones,
+                    )
+                )
+                horarios.sort()
+
+    return horarios_por_dia
 
 
 def _obtener_horarios_del_bloque(

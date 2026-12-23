@@ -25,7 +25,6 @@ from turnos.integrations.post_commit import (
     programar_integraciones_turno,
 )
 from turnos.models import (
-    ConfiguracionAgendaInteligente,
     SolicitudTurnoPublica,
     Turno,
     bloquear_agendas_de_turnos,
@@ -34,12 +33,7 @@ from turnos.notifications import (
     notificar_solicitud_turno_contacto_existente,
     notificar_solicitud_turno_recibida,
 )
-from turnos.smart_scheduling import (
-    ALGORITMO_HORARIO_VERSION,
-    buscar_candidato,
-    calcular_horarios_inteligentes,
-)
-from turnos.tipos_turno import aplicar_snapshot_publico, obtener_configuracion_tipo_publica
+from turnos.tipos_turno import duraciones_por_modulos, resolver_tipo_turno_publico
 
 from .comparaciones import (
     construir_fotografia_solicitud,
@@ -84,7 +78,7 @@ def crear_solicitud_publica_de_turno(datos):
             "documento": documento,
             "email": (datos.get("email") or "").strip(),
         }
-        configuracion_tipo, configuracion_agenda = _preparar_reserva_publica_bloqueada(datos)
+        configuracion_tipo = _preparar_reserva_publica_bloqueada(datos)
         datos["configuracion_tipo_turno"] = configuracion_tipo
 
         paciente, paciente_creado = _obtener_o_crear_paciente_publico(datos)
@@ -92,12 +86,7 @@ def crear_solicitud_publica_de_turno(datos):
         solicitud_duplicada = obtener_solicitud_duplicada_exacta(datos, paciente=paciente)
 
         if not solicitud_duplicada:
-            candidato = _validar_disponibilidad_reserva_publica_bloqueada(
-                datos,
-                configuracion_tipo,
-                configuracion_agenda,
-            )
-            datos["candidato_horario"] = candidato
+            _validar_disponibilidad_reserva_publica_bloqueada(datos, configuracion_tipo)
 
         if solicitud_duplicada:
             turno = solicitud_duplicada.turno
@@ -126,6 +115,7 @@ def crear_solicitud_publica_de_turno(datos):
         else:
             odontologo = datos["odontologo"]
             _validar_maximo_pendientes_publicos(paciente)
+            atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
             campos_turno = {
                 "paciente": paciente,
                 "odontologo": odontologo,
@@ -133,38 +123,18 @@ def crear_solicitud_publica_de_turno(datos):
                 "hora_inicio": datos["hora_inicio"],
                 "motivo": datos.get("motivo", ""),
                 "estado": Turno.Estado.PENDIENTE,
+                "duracion_minutos": bloqueada,
+                "duracion_atencion_minutos": atencion,
+                "margen_posterior_minutos_snapshot": bloqueada - atencion,
+                "clasificacion_horario": Turno.ClasificacionHorario.LEGACY,
             }
-            if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-                turno_snapshot = aplicar_snapshot_publico(
-                    Turno(**campos_turno),
-                    configuracion_tipo,
-                    candidato,
-                )
+            if configuracion_tipo:
+                nombre_tipo = configuracion_tipo.tipo_turno.nombre
                 campos_turno.update(
                     {
-                        "tipo_turno": turno_snapshot.tipo_turno,
-                        "tipo_turno_nombre_snapshot": (turno_snapshot.tipo_turno_nombre_snapshot),
-                        "duracion_minutos": turno_snapshot.duracion_minutos,
-                        "duracion_atencion_minutos": (turno_snapshot.duracion_atencion_minutos),
-                        "margen_posterior_minutos_snapshot": (
-                            turno_snapshot.margen_posterior_minutos_snapshot
-                        ),
-                        "algoritmo_horario_version": (turno_snapshot.algoritmo_horario_version),
-                        "clasificacion_horario": turno_snapshot.clasificacion_horario,
-                        "puntaje_horario": turno_snapshot.puntaje_horario,
-                        "motivo": _construir_motivo_turno(
-                            configuracion_tipo.tipo_turno.nombre,
-                            datos.get("motivo"),
-                        ),
-                    }
-                )
-            else:
-                campos_turno.update(
-                    {
-                        "duracion_minutos": 30,
-                        "duracion_atencion_minutos": 30,
-                        "margen_posterior_minutos_snapshot": 0,
-                        "clasificacion_horario": Turno.ClasificacionHorario.LEGACY,
+                        "tipo_turno": configuracion_tipo.tipo_turno,
+                        "tipo_turno_nombre_snapshot": nombre_tipo,
+                        "motivo": _construir_motivo_turno(nombre_tipo, datos.get("motivo")),
                     }
                 )
             turno = Turno.objects.create(**campos_turno)
@@ -201,64 +171,30 @@ def _preparar_reserva_publica_bloqueada(datos):
 
     bloquear_agendas_de_turnos([(odontologo.id, fecha)])
 
-    if not settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-        validar_intervalo_reserva_publica(fecha, hora_inicio, 30)
-        return None, None
-
-    configuracion_tipo = obtener_configuracion_tipo_publica(
-        odontologo,
-        datos.get("tipo_turno"),
-        bloquear=True,
-    )
-    if not configuracion_tipo:
-        raise ValidationError(
-            {"tipo_turno": "El motivo elegido ya no está disponible para este profesional."}
+    try:
+        configuracion_tipo = resolver_tipo_turno_publico(
+            odontologo,
+            datos.get("tipo_turno"),
+            bloquear=True,
         )
+    except ValidationError as error:
+        raise ValidationError({"tipo_turno": error}) from error
 
-    configuracion_agenda, _ = ConfiguracionAgendaInteligente.objects.get_or_create(
-        odontologo=odontologo
-    )
-    configuracion_agenda = ConfiguracionAgendaInteligente.objects.select_for_update().get(
-        pk=configuracion_agenda.pk
-    )
-    validar_intervalo_reserva_publica(
-        fecha,
-        hora_inicio,
-        configuracion_tipo.duracion_bloqueada_minutos,
-    )
-    return configuracion_tipo, configuracion_agenda
+    _atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
+    validar_intervalo_reserva_publica(fecha, hora_inicio, bloqueada)
+    return configuracion_tipo
 
 
-def _validar_disponibilidad_reserva_publica_bloqueada(
-    datos,
-    configuracion_tipo,
-    configuracion_agenda,
-):
+def _validar_disponibilidad_reserva_publica_bloqueada(datos, configuracion_tipo):
     odontologo = datos["odontologo"]
-    fecha = datos["fecha"]
-    hora_inicio = datos["hora_inicio"]
-
-    if not settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-        horarios = obtener_horarios_publicos_disponibles(
-            odontologo=odontologo,
-            fecha=fecha,
-            duracion_minutos=30,
-        )
-        if hora_inicio not in horarios:
-            raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
-        return None
-
-    resultado = calcular_horarios_inteligentes(
+    _atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
+    horarios = obtener_horarios_publicos_disponibles(
         odontologo=odontologo,
-        fecha=fecha,
-        duracion_atencion_minutos=configuracion_tipo.duracion_atencion_minutos,
-        margen_posterior_minutos=configuracion_tipo.margen_posterior_minutos,
-        configuracion=configuracion_agenda,
+        fecha=datos["fecha"],
+        duracion_minutos=bloqueada,
     )
-    candidato = buscar_candidato(resultado, hora_inicio)
-    if not candidato:
+    if datos["hora_inicio"] not in horarios:
         raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
-    return candidato
 
 
 def _construir_motivo_turno(tipo_nombre, comentario):
@@ -317,11 +253,7 @@ def _validar_email_publico_para_paciente(email, paciente):
 
 
 def obtener_solicitud_duplicada_exacta(datos, *, paciente=None):
-    incluir_tipo_turno = settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED
-    identidad = construir_identidad_solicitud_publica(
-        datos,
-        incluir_tipo_turno=incluir_tipo_turno,
-    )
+    identidad = construir_identidad_solicitud_publica(datos)
     if not identidad:
         return None
 
@@ -331,6 +263,7 @@ def obtener_solicitud_duplicada_exacta(datos, *, paciente=None):
             turno__odontologo_id=identidad.odontologo_id,
             turno__fecha=identidad.fecha,
             turno__hora_inicio=identidad.hora_inicio,
+            turno__tipo_turno_id=identidad.tipo_turno_id,
             turno__estado__in=[Turno.Estado.PENDIENTE, Turno.Estado.CONFIRMADO],
         )
         .exclude(estado_revision=SolicitudTurnoPublica.EstadoRevision.RECHAZADA)
@@ -339,15 +272,9 @@ def obtener_solicitud_duplicada_exacta(datos, *, paciente=None):
         queryset = queryset.filter(paciente=paciente)
     else:
         queryset = queryset.filter(paciente__documento=identidad.documento_enviado)
-    if incluir_tipo_turno:
-        queryset = queryset.filter(turno__tipo_turno_id=identidad.tipo_turno_id)
 
     for solicitud in queryset.order_by("-creado_en"):
-        identidad_guardada = construir_identidad_desde_solicitud(
-            solicitud,
-            incluir_tipo_turno=incluir_tipo_turno,
-        )
-        if identidad_guardada == identidad:
+        if construir_identidad_desde_solicitud(solicitud) == identidad:
             return solicitud
     return None
 
@@ -448,22 +375,15 @@ def _crear_fotografia_solicitud(
 
 def _construir_snapshot_solicitud(datos):
     configuracion_tipo = datos.get("configuracion_tipo_turno")
-    candidato = datos.get("candidato_horario")
-    if configuracion_tipo and candidato:
-        return {
-            "tipo_turno": configuracion_tipo.tipo_turno,
-            "tipo_turno_nombre_snapshot": configuracion_tipo.tipo_turno.nombre,
-            "duracion_atencion_snapshot": configuracion_tipo.duracion_atencion_minutos,
-            "duracion_bloqueada_snapshot": configuracion_tipo.duracion_bloqueada_minutos,
-            "margen_posterior_snapshot": configuracion_tipo.margen_posterior_minutos,
-            "algoritmo_version": ALGORITMO_HORARIO_VERSION,
-            "horario_clasificacion": candidato.clasificacion,
-            "horario_puntaje": candidato.puntaje,
-        }
+    atencion, bloqueada = duraciones_por_modulos(datos["odontologo"], configuracion_tipo)
     return {
-        "duracion_atencion_snapshot": 30,
-        "duracion_bloqueada_snapshot": 30,
-        "margen_posterior_snapshot": 0,
+        "tipo_turno": configuracion_tipo.tipo_turno if configuracion_tipo else None,
+        "tipo_turno_nombre_snapshot": (
+            configuracion_tipo.tipo_turno.nombre if configuracion_tipo else ""
+        ),
+        "duracion_atencion_snapshot": atencion,
+        "duracion_bloqueada_snapshot": bloqueada,
+        "margen_posterior_snapshot": bloqueada - atencion,
         "horario_clasificacion": Turno.ClasificacionHorario.LEGACY,
     }
 
@@ -542,7 +462,8 @@ def revisar_y_confirmar_solicitud_publica(
     accion,
     campos_a_actualizar=None,
     observaciones="",
-    duracion_minutos=30,
+    *,
+    duracion_minutos,
 ):
     campos_a_actualizar = set(campos_a_actualizar or [])
 
@@ -598,9 +519,7 @@ def revisar_y_confirmar_solicitud_publica(
         if turno.duracion_minutos != duracion and (
             turno.tipo_turno_id or turno.duracion_atencion_minutos is not None
         ):
-            margen = turno.margen_posterior_minutos_snapshot
-            if margen >= duracion:
-                margen = 0
+            margen = turno.margen_para_duracion(duracion)
             turno.duracion_atencion_minutos = duracion - margen
             turno.margen_posterior_minutos_snapshot = margen
             turno.algoritmo_horario_version = ""

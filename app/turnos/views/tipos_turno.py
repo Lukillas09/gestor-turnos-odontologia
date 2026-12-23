@@ -13,14 +13,11 @@ from usuarios.roles import (
 )
 
 from ..forms import (
-    ConfiguracionAgendaInteligenteForm,
-    ConfiguracionAgendaOdontologoForm,
     TipoTurnoForm,
     TipoTurnoOdontologoForm,
     TipoTurnoOdontologoSimplificadoForm,
 )
 from ..models import (
-    ConfiguracionAgendaInteligente,
     Odontologo,
     TipoTurno,
     TipoTurnoOdontologo,
@@ -48,15 +45,10 @@ class ConfiguracionServiciosView(RolRequeridoMixin, TemplateView):
         )
         context["configuraciones"] = (
             TipoTurnoOdontologo.objects.filter(odontologo=odontologo)
-            .select_related("tipo_turno")
+            .select_related("tipo_turno", "odontologo")
             .order_by("tipo_turno__orden_publico", "tipo_turno__nombre")
             if odontologo
             else TipoTurnoOdontologo.objects.none()
-        )
-        context["configuracion_agenda"] = (
-            ConfiguracionAgendaInteligente.objects.filter(odontologo=odontologo).first()
-            if odontologo
-            else None
         )
         context["tipos_globales"] = (
             TipoTurno.objects.all()
@@ -168,44 +160,6 @@ class TipoTurnoOdontologoUpdateView(ServicioOdontologoPermisoMixin, UpdateView):
                 "titulo": "Editar servicio",
                 "subtitulo": self.object.tipo_turno.nombre,
                 "texto_boton": "Guardar cambios",
-                "url_cancelar": self.get_success_url(),
-            }
-        )
-        return context
-
-
-class ConfiguracionAgendaUpdateView(ServicioOdontologoPermisoMixin, UpdateView):
-    model = ConfiguracionAgendaInteligente
-    form_class_administracion = ConfiguracionAgendaInteligenteForm
-    form_class_odontologo = ConfiguracionAgendaOdontologoForm
-    template_name = "turnos/tipos_turno/form.html"
-
-    def obtener_odontologo(self):
-        return get_object_or_404(Odontologo.objects.select_related("usuario"), pk=self.kwargs["pk"])
-
-    def get_object(self, queryset=None):
-        return ConfiguracionAgendaInteligente.objects.get_or_create(odontologo=self.odontologo)[0]
-
-    def get_form_kwargs(self):
-        kwargs = super().get_form_kwargs()
-        kwargs.pop("odontologo", None)
-        return kwargs
-
-    def form_valid(self, form):
-        self.object = form.save()
-        messages.success(self.request, "Configuración de agenda actualizada.")
-        return redirect(self.get_success_url())
-
-    def get_success_url(self):
-        return f"{reverse('turnos:configuracion_servicios')}?odontologo={self.odontologo.pk}"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context.update(
-            {
-                "titulo": "Configurar agenda inteligente",
-                "subtitulo": self.odontologo.nombre_completo,
-                "texto_boton": "Guardar configuración",
                 "url_cancelar": self.get_success_url(),
             }
         )

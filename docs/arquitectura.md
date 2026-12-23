@@ -105,7 +105,7 @@ Modelos:
 - `GoogleCalendarConexion`
 - `TipoTurno`
 - `TipoTurnoOdontologo`
-- `ConfiguracionAgendaInteligente`
+- `ConfiguracionAgendaInteligente` (sin uso: conserva la configuración del motor retirado)
 
 `SolicitudTurnoPublica` separa lo enviado desde la web pública del registro principal del paciente. Guarda documento, nombre, apellido, teléfono, email y motivo enviados como fotografía de auditoría, junto con diferencias detectadas, estado de revisión, usuario revisor y campos aceptados/descartados. Esa fotografía no debe usarse como fuente confiable para datos clínicos ni reemplaza automáticamente a `Paciente`.
 
@@ -117,7 +117,7 @@ Capas internas:
   - `turnos.py`: formularios internos de turno, confirmación, filtros y búsqueda de horarios.
   - `solicitudes_publicas.py`: solicitud pública inicial y revisión interna de datos enviados.
   - `public_access.py`: formularios OTP, cancelación y reprogramación pública segura.
-  - `tipos_turno.py`: catálogo, configuración por odontólogo y parámetros del algoritmo.
+  - `tipos_turno.py`: catálogo de motivos y configuración por odontólogo.
   - `agenda.py`: filtros de agenda.
   - `excepciones.py`: formulario de bloqueos/excepciones de agenda.
 - `views/`: paquete de vistas por dominio. `__init__.py` reexporta las clases usadas por URLs y tests para mantener compatibilidad.
@@ -127,14 +127,12 @@ Capas internas:
   - `agenda.py`: agenda diaria y semanal.
   - `excepciones.py`: ABM operativo de excepciones.
   - `google_calendar.py`: OAuth y conexión de Google Calendar.
-  - `tipos_turno.py`: gestión interna de servicios y agenda inteligente según rol.
+  - `tipos_turno.py`: gestión interna de servicios según rol.
   - `helpers.py`: helpers de presentación compartidos.
 - `services.py`: casos de uso que modifican datos.
 - `selectors.py`: consultas reutilizables y cálculo de disponibilidad.
 - `excepciones.py`: ventana pública de reserva, bloqueos operativos, detección de turnos afectados y locks técnicos por agenda.
-- `smart_scheduling.py`: motor puro y adaptador de disponibilidad para reglas determinísticas.
-- `smart_scheduling_cache.py`: caché corta versionada, nunca usada como validación definitiva.
-- `tipos_turno.py`: consultas y aplicación centralizada de snapshots públicos/internos.
+- `tipos_turno.py`: consultas de motivos, duración por módulos y snapshots de turnos internos.
 - `excepcion_permissions.py`: permisos de excepciones por rol y por odontólogo.
 - `notifications.py`: notificaciones de email.
 - `integrations/google_calendar.py`: cliente HTTP de Google Calendar.
@@ -298,7 +296,7 @@ Estados válidos:
 Reglas:
 
 - Turnos internos: se crean como `confirmado`.
-- Turnos públicos: se crean como `pendiente`; usan 30 minutos con el flag legacy o el bloque atención+margen derivado y revalidado con la agenda inteligente.
+- Turnos públicos: se crean como `pendiente`; usan el módulo del odontólogo (`duracion_turno_minutos`) o los módulos enteros del motivo elegido, derivados y revalidados en el servidor.
 - Solicitudes públicas normales: crean un `Turno` y una `SolicitudTurnoPublica`; el turno aparece directamente en Turnos y Agenda.
 - `SolicitudTurnoPublica` se conserva como auditoría de los datos enviados, diferencias, revisor, fecha de revisión y campos aceptados/descartados.
 - Si el DNI ya existe, los datos enviados no modifican automáticamente el `Paciente`; sólo se aplican campos seleccionados desde la revisión interna.
@@ -324,10 +322,10 @@ Las referencias leídas antes de la transacción se revalidan después de adquir
 PostgreSQL es la referencia para estas garantías; SQLite permite pruebas funcionales, pero no
 equivale a `select_for_update()`.
 
-La agenda inteligente está aislada por feature flag. Sus snapshots hacen que editar o
-desactivar un tipo no cambie turnos existentes. El POST final bloquea la agenda y recalcula sin
-caché; la reprogramación usa la duración histórica del turno. La especificación está en
-[`agenda_inteligente.md`](agenda_inteligente.md).
+Los turnos guardan una copia del motivo y su duración, por lo que editar o desactivar un tipo no
+cambia turnos existentes. El POST final bloquea la agenda y recalcula sin caché; la
+reprogramación usa la duración histórica del turno. El detalle está en
+[`flujo-turnos.md`](flujo-turnos.md).
 
 ## Permisos y Alcance de Datos
 

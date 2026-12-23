@@ -3,7 +3,6 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
-from django.utils import timezone
 from django.utils.formats import date_format
 from django.views import View
 from django.views.generic import FormView, TemplateView
@@ -27,7 +26,6 @@ from turnos.public_access.exceptions import (
     RETRY_AFTER_PROTECCION_PUBLICA_SECONDS,
     ProteccionPublicaNoDisponible,
 )
-from turnos.smart_scheduling import calcular_horarios_inteligentes
 
 from .permissions import AccesoPublicoTurnosRequeridoMixin
 from .rate_limit import incrementar_limite, leer_contador
@@ -47,6 +45,7 @@ from .services import (
     registrar_intento_solicitud_acceso,
     reprogramar_turno_publico_seguro,
     solicitar_acceso_publico_turnos,
+    turno_ya_comenzo,
     validar_accion_publica_sin_consumir,
     validar_codigo_acceso_publico,
 )
@@ -244,13 +243,8 @@ class MisTurnosPublicoView(
         context["items_turnos"] = [
             self._construir_item_turno(turno, acciones.get(turno.pk, {})) for turno in turnos
         ]
-        ahora = timezone.localtime()
         context["proximo_turno"] = next(
-            (
-                item
-                for item in context["items_turnos"]
-                if (item["turno"].fecha, item["turno"].hora_inicio) >= (ahora.date(), ahora.time())
-            ),
+            (item for item in context["items_turnos"] if not turno_ya_comenzo(item["turno"])),
             None,
         )
         context["otros_turnos"] = [
@@ -351,31 +345,15 @@ class HorariosReprogramacionPublicaJsonView(
         except ValidationError as error:
             return JsonResponse({"horarios": [], "mensaje": error.messages[0]})
 
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED and accion.turno.tipo_turno_id:
-            resultado = calcular_horarios_inteligentes(
-                odontologo=accion.turno.odontologo,
-                fecha=fecha,
-                duracion_atencion_minutos=(
-                    accion.turno.duracion_atencion_minutos or accion.turno.duracion_minutos
-                ),
-                margen_posterior_minutos=(accion.turno.margen_posterior_minutos_snapshot),
-                turno_excluido=accion.turno,
-            )
-            # Una sola lista cronológica: en la reprogramación no se destacan horarios.
-            horarios = [
-                self._serializar_candidato(candidato) for candidato in resultado.cronologicos
-            ]
-        else:
-            horarios_legacy = obtener_horarios_publicos_disponibles(
+        horarios = [
+            {"value": horario.strftime("%H:%M"), "label": horario.strftime("%H:%M")}
+            for horario in obtener_horarios_publicos_disponibles(
                 odontologo=accion.turno.odontologo,
                 fecha=fecha,
                 duracion_minutos=accion.turno.duracion_minutos,
                 turno_excluido=accion.turno,
             )
-            horarios = [
-                {"value": horario.strftime("%H:%M"), "label": horario.strftime("%H:%M")}
-                for horario in horarios_legacy
-            ]
+        ]
 
         if not horarios:
             return JsonResponse(
@@ -391,11 +369,6 @@ class HorariosReprogramacionPublicaJsonView(
                 "mensaje": "Solo se muestran horarios libres.",
             }
         )
-
-    @staticmethod
-    def _serializar_candidato(candidato):
-        valor = candidato.hora_inicio.strftime("%H:%M")
-        return {"value": valor, "label": valor}
 
 
 class ReprogramarTurnoPublicoSeguroView(

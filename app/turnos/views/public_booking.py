@@ -20,27 +20,18 @@ from django.views.generic import FormView, TemplateView
 from config.db_errors import es_espera_de_base_agotada, sqlstate_de
 
 from ..excepciones import (
-    obtener_excepciones_activas,
+    buscar_proximo_horario_publico,
     obtener_horarios_publicos_disponibles,
+    obtener_horarios_publicos_por_dia,
     obtener_rango_reserva_publica,
     validar_fecha_reserva_publica,
 )
-from ..forms import (
-    DURACION_SOLICITUD_PUBLICA_MINUTOS,
-    SolicitudTurnoBusquedaPublicaForm,
-    SolicitudTurnoPublicaForm,
-)
+from ..forms import SolicitudTurnoBusquedaPublicaForm, SolicitudTurnoPublicaForm
 from ..mixins import PublicShellMixin
-from ..models import DisponibilidadOdontologo, Odontologo, SolicitudTurnoPublica, Turno
+from ..models import Odontologo
 from ..parseo import parsear_fecha, parsear_hora
 from ..public_access.exceptions import RETRY_AFTER_PROTECCION_PUBLICA_SECONDS
 from ..services import crear_solicitud_turno_publica_resultado
-from ..smart_scheduling import (
-    buscar_candidato,
-    buscar_proximo_horario_disponible,
-    calcular_horarios_inteligentes,
-)
-from ..smart_scheduling_cache import obtener_horarios_inteligentes_cacheados
 from ..solicitudes_publicas.proteccion import (
     MENSAJE_PROTECCION_NO_DISPONIBLE,
     ProteccionSolicitudPublicaError,
@@ -58,11 +49,13 @@ from ..solicitudes_publicas.services import (
 )
 from ..tipos_turno import (
     configuraciones_tipos_publicos,
+    duraciones_por_modulos,
     obtener_configuracion_tipo_publica,
+    resolver_tipo_turno_publico,
     tipos_turno_publicos,
 )
 
-SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY = "solicitud_turno_publica_confirmada"
+SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY = "solicitud_turno_publica_enviada"
 PUBLIC_BOOKING_NEARBY_DAYS_LIMIT_DEFAULT = 14
 PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS_DEFAULT = 0
 
@@ -160,148 +153,76 @@ class LandingPublicaPacientesView(PublicShellMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        confirmacion = self.request.session.pop(
-            SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY,
-            None,
-        )
-        context["solicitud_turno_confirmada"] = bool(confirmacion)
-        context["solicitud_turno_confirmada_con_email"] = False
         context["odontologos_publicos"] = Odontologo.objects.filter(activo=True).select_related(
             "usuario"
         )
         context["fecha_minima_reserva_publica"] = obtener_rango_reserva_publica().fecha_minima
-        context["tipos_turno_publicos"] = (
-            list(tipos_turno_publicos()) if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED else []
-        )
         return context
 
 
 class SolicitudTurnoPublicaDisponibilidadMixin:
     def _crear_disponibilidad_publica(self, odontologo, fecha, configuracion_tipo=None):
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            return self._crear_disponibilidad_inteligente(
+        atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
+        horarios, cache_hit = obtener_horarios_publicos_disponibles_cacheados(
+            odontologo=odontologo,
+            fecha=fecha,
+            duracion_minutos=bloqueada,
+        )
+        proximo_disponible = None
+        mensaje_sin_horarios = ""
+        if not horarios:
+            proximo_disponible = self._buscar_proximo_modulo_disponible(
                 odontologo,
                 fecha,
                 configuracion_tipo,
             )
-
-        horarios, cache_hit = obtener_horarios_publicos_disponibles_cacheados(
-            odontologo=odontologo,
-            fecha=fecha,
-            duracion_minutos=DURACION_SOLICITUD_PUBLICA_MINUTOS,
-        )
+            mensaje_sin_horarios = (
+                "No hay horarios disponibles para esa fecha."
+                if proximo_disponible
+                else (
+                    "No encontramos horarios disponibles después de esta fecha dentro de la "
+                    "ventana de reserva. Probá con otra fecha u otro profesional."
+                )
+            )
 
         return {
             "odontologo": odontologo,
             "fecha": fecha,
+            "configuracion_tipo": configuracion_tipo,
+            "tipo_turno": configuracion_tipo.tipo_turno if configuracion_tipo else None,
+            "duracion_atencion_minutos": atencion,
+            "proximo_disponible": proximo_disponible,
+            "mensaje_sin_horarios": mensaje_sin_horarios,
             "horarios_manana": self._crear_opciones_horarias(
                 odontologo,
                 fecha,
                 [horario for horario in horarios if horario.hour < 13],
+                configuracion_tipo,
             ),
             "horarios_tarde": self._crear_opciones_horarias(
                 odontologo,
                 fecha,
                 [horario for horario in horarios if horario.hour >= 13],
-            ),
-            "dias_cercanos": self._obtener_dias_cercanos(odontologo, fecha),
-            "cache_hit": cache_hit,
-        }
-
-    def _crear_disponibilidad_inteligente(self, odontologo, fecha, configuracion_tipo):
-        if not configuracion_tipo:
-            return {
-                "odontologo": odontologo,
-                "fecha": fecha,
-                "configuracion_tipo": None,
-                "horarios_manana": [],
-                "horarios_tarde": [],
-                "hay_sugeridos": False,
-                "proximo_disponible": None,
-                "mensaje_sin_horarios": "",
-                "dias_cercanos": [],
-                "cache_hit": False,
-                "resultado_inteligente": None,
-            }
-
-        resultado, cache_hit = obtener_horarios_inteligentes_cacheados(
-            configuracion_tipo=configuracion_tipo,
-            fecha=fecha,
-        )
-        # Una sola lista cronológica por franja; el servidor marca cuáles son sugeridos.
-        cronologicos = resultado.cronologicos
-        horarios_manana = self._crear_opciones_candidatos(
-            configuracion_tipo,
-            fecha,
-            [candidato for candidato in cronologicos if candidato.hora_inicio.hour < 13],
-        )
-        horarios_tarde = self._crear_opciones_candidatos(
-            configuracion_tipo,
-            fecha,
-            [candidato for candidato in cronologicos if candidato.hora_inicio.hour >= 13],
-        )
-        proximo_disponible = None
-        mensaje_sin_horarios = ""
-        if not cronologicos:
-            proximo_disponible = self._buscar_proximo_disponible(configuracion_tipo, fecha)
-            mensaje_sin_horarios = self._crear_mensaje_sin_horarios(proximo_disponible)
-        return {
-            "odontologo": odontologo,
-            "fecha": fecha,
-            "configuracion_tipo": configuracion_tipo,
-            "tipo_turno": configuracion_tipo.tipo_turno,
-            "duracion_atencion_minutos": configuracion_tipo.duracion_atencion_minutos,
-            "horarios_manana": horarios_manana,
-            "horarios_tarde": horarios_tarde,
-            "hay_sugeridos": any(
-                opcion["sugerido"] for opcion in [*horarios_manana, *horarios_tarde]
-            ),
-            "proximo_disponible": proximo_disponible,
-            "mensaje_sin_horarios": mensaje_sin_horarios,
-            "dias_cercanos": self._obtener_dias_cercanos(
-                odontologo,
-                fecha,
                 configuracion_tipo,
             ),
+            "dias_cercanos": self._obtener_dias_cercanos(odontologo, fecha, configuracion_tipo),
             "cache_hit": cache_hit,
-            "resultado_inteligente": resultado,
         }
 
-    def _buscar_proximo_disponible(self, configuracion_tipo, fecha):
-        """Próximo horario libre dentro de la ventana pública; solo informativo."""
-        encontrado = buscar_proximo_horario_disponible(
-            odontologo=configuracion_tipo.odontologo,
-            desde=fecha,
-            duracion_atencion_minutos=configuracion_tipo.duracion_atencion_minutos,
-            margen_posterior_minutos=configuracion_tipo.margen_posterior_minutos,
-        )
+    def _buscar_proximo_modulo_disponible(self, odontologo, fecha, configuracion_tipo):
+        _atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
+        encontrado = buscar_proximo_horario_publico(odontologo, fecha, bloqueada)
         if not encontrado:
             return None
-        dia, candidato = encontrado
+        dia, hora = encontrado
         return {
             "fecha": dia,
-            "hora": candidato.hora_inicio,
-            "label": candidato.hora_inicio.strftime("%H:%M"),
-            "url": self._crear_url_reserva(
-                configuracion_tipo.odontologo,
-                dia,
-                candidato.hora_inicio,
-                configuracion_tipo=configuracion_tipo,
-                clasificacion=candidato.clasificacion,
-            ),
+            "hora": hora,
+            "label": hora.strftime("%H:%M"),
+            "url": self._crear_url_reserva(odontologo, dia, hora, configuracion_tipo),
         }
 
-    @staticmethod
-    def _crear_mensaje_sin_horarios(proximo_disponible):
-        if proximo_disponible:
-            return "No hay horarios disponibles para esa fecha."
-        # Solo se busca hacia adelante: el mensaje no afirma nada sobre días anteriores.
-        return (
-            "No encontramos horarios disponibles después de esta fecha dentro de la ventana "
-            "de reserva. Probá con otra fecha, otro profesional u otro motivo."
-        )
-
-    def _crear_opciones_horarias(self, odontologo, fecha, horarios):
+    def _crear_opciones_horarias(self, odontologo, fecha, horarios, configuracion_tipo=None):
         if not odontologo or not fecha:
             return []
 
@@ -309,27 +230,9 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
             {
                 "hora": horario,
                 "label": horario.strftime("%H:%M"),
-                "url": self._crear_url_reserva(odontologo, fecha, horario),
+                "url": self._crear_url_reserva(odontologo, fecha, horario, configuracion_tipo),
             }
             for horario in horarios
-        ]
-
-    def _crear_opciones_candidatos(self, configuracion_tipo, fecha, candidatos):
-        return [
-            {
-                "hora": candidato.hora_inicio,
-                "label": candidato.hora_inicio.strftime("%H:%M"),
-                "url": self._crear_url_reserva(
-                    configuracion_tipo.odontologo,
-                    fecha,
-                    candidato.hora_inicio,
-                    configuracion_tipo=configuracion_tipo,
-                    clasificacion=candidato.clasificacion,
-                ),
-                "clasificacion": candidato.clasificacion,
-                "sugerido": candidato.clasificacion == Turno.ClasificacionHorario.RECOMENDADO,
-            }
-            for candidato in candidatos
         ]
 
     def _obtener_dias_cercanos(self, odontologo, fecha, configuracion_tipo=None):
@@ -347,39 +250,26 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
         if not candidatos:
             return []
 
-        dias_semana_con_disponibilidad = set(
-            DisponibilidadOdontologo.objects.filter(
-                odontologo=odontologo,
-                activo=True,
-                dia_semana__in={dia.weekday() for dia in candidatos},
-            ).values_list("dia_semana", flat=True)
+        _atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
+        horarios_por_dia = obtener_horarios_publicos_por_dia(
+            odontologo=odontologo,
+            fechas=candidatos,
+            duracion_minutos=bloqueada,
         )
-        excepciones_todo_el_dia = list(
-            obtener_excepciones_activas(
-                odontologo,
-                min(candidatos),
-                max(candidatos),
-            ).filter(todo_el_dia=True)
-        )
-        dias = []
+        return [
+            self._crear_dia_cercano(odontologo, dia, fecha, configuracion_tipo)
+            for dia, horarios in horarios_por_dia.items()
+            if horarios
+        ]
 
-        for dia in candidatos:
-            if dia.weekday() not in dias_semana_con_disponibilidad:
-                continue
-
-            if self._dia_bloqueado_por_excepcion_todo_el_dia(dia, excepciones_todo_el_dia):
-                continue
-
-            dias.append(
-                {
-                    "fecha": dia,
-                    "cantidad": None,
-                    "seleccionado": dia == fecha,
-                    "url": _crear_url_seleccion(odontologo, dia, configuracion_tipo),
-                }
-            )
-
-        return dias
+    @staticmethod
+    def _crear_dia_cercano(odontologo, dia, fecha_seleccionada, configuracion_tipo=None):
+        return {
+            "fecha": dia,
+            "cantidad": None,
+            "seleccionado": dia == fecha_seleccionada,
+            "url": _crear_url_seleccion(odontologo, dia, configuracion_tipo),
+        }
 
     @staticmethod
     def _obtener_fechas_candidatas_dias_cercanos(rango, fecha_seleccionada, limite):
@@ -397,19 +287,7 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
         return sorted(candidatos)
 
     @staticmethod
-    def _dia_bloqueado_por_excepcion_todo_el_dia(dia, excepciones):
-        return any(
-            excepcion.fecha_desde <= dia <= excepcion.fecha_hasta for excepcion in excepciones
-        )
-
-    @staticmethod
-    def _crear_url_reserva(
-        odontologo,
-        fecha,
-        hora,
-        configuracion_tipo=None,
-        clasificacion="",
-    ):
+    def _crear_url_reserva(odontologo, fecha, hora, configuracion_tipo=None):
         parametros = {
             "odontologo": odontologo.pk,
             "fecha": fecha.isoformat(),
@@ -417,7 +295,6 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
         }
         if configuracion_tipo:
             parametros["tipo_turno"] = configuracion_tipo.tipo_turno_id
-            parametros["clasificacion"] = clasificacion
         querystring = urlencode(parametros)
         return f"{reverse('turnos:solicitud_publica_datos')}?{querystring}"
 
@@ -435,38 +312,33 @@ class SolicitudTurnoPublicaView(
         disponibilidad = {}
 
         if busqueda_form.is_valid():
-            configuracion_tipo = None
-            if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-                configuracion_tipo = obtener_configuracion_tipo_publica(
-                    busqueda_form.cleaned_data["odontologo"],
-                    busqueda_form.cleaned_data["tipo_turno"],
-                )
             disponibilidad = self._crear_disponibilidad_publica(
                 busqueda_form.cleaned_data["odontologo"],
                 busqueda_form.cleaned_data["fecha"],
-                configuracion_tipo,
+                obtener_configuracion_tipo_publica(
+                    busqueda_form.cleaned_data["odontologo"],
+                    busqueda_form.cleaned_data["tipo_turno"],
+                ),
             )
 
+        # El profesional se conserva aunque todavía falte elegir el motivo o la fecha.
+        odontologo = getattr(busqueda_form, "cleaned_data", {}).get("odontologo")
+        configuraciones_tipos = (
+            list(configuraciones_tipos_publicos(odontologo)) if odontologo else []
+        )
         context["busqueda_form"] = busqueda_form
-        context["tipo_turno_preseleccionado"] = self._obtener_tipo_turno_preseleccionado(
-            busqueda_form
-        )
         context["hay_odontologos"] = Odontologo.objects.filter(activo=True).exists()
-        context["smart_scheduling_enabled"] = settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED
-        context["configuraciones_tipos_iniciales"] = (
-            list(configuraciones_tipos_publicos(disponibilidad.get("odontologo")))
-            if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED and disponibilidad.get("odontologo")
-            else []
-        )
+        context["configuraciones_tipos_iniciales"] = configuraciones_tipos
+        context["motivos_habilitados"] = tipos_turno_publicos().exists()
+        context["mostrar_motivos"] = bool(configuraciones_tipos)
         context.update(
             {
-                "odontologo": None,
+                "odontologo": odontologo,
                 "tipo_turno": None,
                 "configuracion_tipo": None,
                 "fecha": None,
                 "horarios_manana": [],
                 "horarios_tarde": [],
-                "hay_sugeridos": False,
                 "proximo_disponible": None,
                 "mensaje_sin_horarios": "",
                 "dias_cercanos": [],
@@ -478,35 +350,34 @@ class SolicitudTurnoPublicaView(
     def _obtener_busqueda_form(self):
         data = self.request.GET if self.request.GET else None
         if data is not None and set(data) <= {"tipo_turno"}:
-            # Un motivo sin profesional solo preselecciona; no es una búsqueda.
+            # Un motivo sin profesional no es una búsqueda: abre la selección sin errores.
             data = None
         return SolicitudTurnoBusquedaPublicaForm(
-            data,
+            data or self._obtener_busqueda_con_profesional_unico(),
             initial={"fecha": obtener_rango_reserva_publica().fecha_minima},
             auto_id="id_busqueda_%s",
         )
 
-    def _obtener_tipo_turno_preseleccionado(self, busqueda_form):
-        tipo_turno_id = self.request.GET.get("tipo_turno", "")
-        if (
-            not settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED
-            or busqueda_form.is_bound
-            or not tipo_turno_id.isdigit()
-        ):
+    @staticmethod
+    def _obtener_busqueda_con_profesional_unico():
+        """Con un solo profesional no hay nada que elegir: abre su primer día con lugar."""
+        odontologos = list(Odontologo.objects.filter(activo=True)[:2])
+        if len(odontologos) != 1:
             return None
-        return tipos_turno_publicos().filter(pk=tipo_turno_id).first()
+        proximo = buscar_proximo_horario_publico(
+            odontologos[0],
+            obtener_rango_reserva_publica().fecha_minima,
+            odontologos[0].duracion_turno_minutos,
+        )
+        if not proximo:
+            return None
+        return {"odontologo": odontologos[0].pk, "fecha": proximo[0].isoformat()}
 
 
 class SolicitudTurnoPublicaTiposView(View):
     http_method_names = ["get"]
 
     def get(self, request):
-        if not settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            return JsonResponse(
-                {"ok": False, "tipos": [], "codigo": "feature_disabled"},
-                status=404,
-            )
-
         odontologo = SolicitudTurnoPublicaHorariosView._obtener_odontologo(
             request.GET.get("odontologo")
         )
@@ -539,14 +410,7 @@ class SolicitudTurnoPublicaTiposView(View):
                     }
                     for configuracion in configuraciones
                 ],
-                "mensaje": (
-                    "Elegí el motivo de la visita."
-                    if configuraciones
-                    else (
-                        "Este profesional no tiene turnos disponibles para reserva online "
-                        "en este momento."
-                    )
-                ),
+                "mensaje": "Elegí el motivo de la visita." if configuraciones else "",
             }
         )
 
@@ -569,25 +433,13 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
                 "No se encontró el odontólogo seleccionado.",
             )
 
-        configuracion_tipo = None
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            tipo_turno_id = request.GET.get("tipo_turno")
-            if not tipo_turno_id:
-                return self._respuesta_error(
-                    "sin_tipo_turno",
-                    "Elegí el motivo de la visita para ver horarios.",
-                    odontologo=odontologo,
-                )
-            configuracion_tipo = obtener_configuracion_tipo_publica(
+        try:
+            configuracion_tipo = resolver_tipo_turno_publico(
                 odontologo,
-                tipo_turno_id,
+                request.GET.get("tipo_turno"),
             )
-            if not configuracion_tipo:
-                return self._respuesta_error(
-                    "tipo_turno_invalido",
-                    "El motivo elegido ya no está disponible para este profesional.",
-                    odontologo=odontologo,
-                )
+        except ValidationError as error:
+            return self._respuesta_error(error.code, error.message, odontologo=odontologo)
 
         if not request.GET.get("fecha"):
             return self._respuesta_error(
@@ -632,13 +484,7 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
                 status=500,
             )
 
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            return self._respuesta_horarios_inteligentes(
-                disponibilidad,
-                inicio,
-            )
-
-        return self._respuesta_horarios_clasicos(odontologo, fecha, disponibilidad, inicio)
+        return self._respuesta_horarios(odontologo, fecha, disponibilidad, inicio)
 
     def _respuesta_error(self, codigo, mensaje, *, odontologo=None, status=200):
         payload = {"ok": False, "codigo": codigo, "mensaje": mensaje}
@@ -648,7 +494,7 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
 
         return JsonResponse(payload, status=status)
 
-    def _respuesta_horarios_clasicos(self, odontologo, fecha, disponibilidad, inicio):
+    def _respuesta_horarios(self, odontologo, fecha, disponibilidad, inicio):
         horarios_manana = disponibilidad["horarios_manana"]
         horarios_tarde = disponibilidad["horarios_tarde"]
         duracion_ms = round((perf_counter() - inicio) * 1000)
@@ -673,68 +519,19 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
                 "mensaje": (
                     "Horarios disponibles actualizados."
                     if horarios_manana or horarios_tarde
-                    else "No hay horarios disponibles para esa fecha. Probá con otro día."
+                    else disponibilidad["mensaje_sin_horarios"]
                 ),
                 "odontologo": self._serializar_odontologo(odontologo),
+                "tipo_turno": self._serializar_tipo_turno(disponibilidad["configuracion_tipo"]),
                 "fecha": self._serializar_fecha(fecha),
                 "dias_cercanos": [
                     self._serializar_dia_cercano(dia) for dia in disponibilidad["dias_cercanos"]
                 ],
                 "horarios_manana": self._serializar_horarios(horarios_manana),
                 "horarios_tarde": self._serializar_horarios(horarios_tarde),
-            }
-        )
-
-    def _respuesta_horarios_inteligentes(self, disponibilidad, inicio):
-        resultado = disponibilidad["resultado_inteligente"]
-        configuracion_tipo = disponibilidad["configuracion_tipo"]
-        horarios_manana = disponibilidad["horarios_manana"]
-        horarios_tarde = disponibilidad["horarios_tarde"]
-        total = len(horarios_manana) + len(horarios_tarde)
-        duracion_ms = round((perf_counter() - inicio) * 1000)
-        logger.info(
-            (
-                "Horarios inteligentes servidos. odontologo_id=%s tipo_turno_id=%s fecha=%s "
-                "cantidad_candidatos=%s cantidad_recomendados=%s cantidad_alternativos=%s "
-                "cantidad_descartados_fragmentacion=%s cache_hit=%s duracion_ms=%s "
-                "algoritmo_version=%s"
-            ),
-            disponibilidad["odontologo"].pk,
-            configuracion_tipo.tipo_turno_id,
-            disponibilidad["fecha"].isoformat(),
-            resultado.total_candidatos_validos,
-            len(resultado.recomendados),
-            len(resultado.alternativos),
-            resultado.descartados_por_fragmentacion,
-            disponibilidad.get("cache_hit", False),
-            duracion_ms,
-            resultado.algoritmo_version,
-        )
-        return JsonResponse(
-            {
-                "ok": True,
-                "mensaje": (
-                    "Elegí el horario que prefieras."
-                    if total
-                    else disponibilidad["mensaje_sin_horarios"]
-                ),
-                "odontologo": self._serializar_odontologo(disponibilidad["odontologo"]),
-                "tipo_turno": {
-                    "id": configuracion_tipo.tipo_turno_id,
-                    "nombre": configuracion_tipo.tipo_turno.nombre,
-                    "duracion_aproximada": configuracion_tipo.duracion_atencion_minutos,
-                },
-                "fecha": self._serializar_fecha(disponibilidad["fecha"]),
-                "dias_cercanos": [
-                    self._serializar_dia_cercano(dia) for dia in disponibilidad["dias_cercanos"]
-                ],
-                "horarios_manana": self._serializar_horarios(horarios_manana),
-                "horarios_tarde": self._serializar_horarios(horarios_tarde),
-                "hay_sugeridos": disponibilidad["hay_sugeridos"],
                 "proximo_disponible": self._serializar_proximo_disponible(
                     disponibilidad["proximo_disponible"]
                 ),
-                "algoritmo_version": resultado.algoritmo_version,
             }
         )
 
@@ -768,16 +565,22 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
             "id": odontologo.pk,
             "nombre": odontologo.nombre_completo,
             "especialidad": odontologo.especialidad or "Odontología general",
-            "duracion": (
-                None
-                if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED
-                else DURACION_SOLICITUD_PUBLICA_MINUTOS
-            ),
+            "duracion": odontologo.duracion_turno_minutos,
             "matricula": odontologo.matricula,
             "celular": odontologo.celular,
             "foto_url": odontologo.foto_perfil_url,
             "foto_object_position": odontologo.foto_object_position,
             "inicial": odontologo.nombre_completo[:1],
+        }
+
+    @staticmethod
+    def _serializar_tipo_turno(configuracion_tipo):
+        if not configuracion_tipo:
+            return None
+        return {
+            "id": configuracion_tipo.tipo_turno_id,
+            "nombre": configuracion_tipo.tipo_turno.nombre,
+            "duracion_aproximada": configuracion_tipo.duracion_atencion_minutos,
         }
 
     @staticmethod
@@ -799,15 +602,7 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
 
     @staticmethod
     def _serializar_horarios(horarios):
-        # `sugerido` solo existe en el flujo inteligente; nunca se expone puntaje ni razones.
-        return [
-            {
-                "label": opcion["label"],
-                "url": opcion["url"],
-                **({"sugerido": opcion["sugerido"]} if "sugerido" in opcion else {}),
-            }
-            for opcion in horarios
-        ]
+        return [{"label": opcion["label"], "url": opcion["url"]} for opcion in horarios]
 
     @classmethod
     def _serializar_proximo_disponible(cls, proximo_disponible):
@@ -823,7 +618,7 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
 class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
     form_class = SolicitudTurnoPublicaForm
     template_name = "turnos/solicitud_publica_form.html"
-    success_url = reverse_lazy("landing_publica")
+    success_url = reverse_lazy("turnos:solicitud_publica_ok")
     turnstile_requerido = False
     proteccion_no_disponible = False
 
@@ -869,7 +664,6 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
                 else turnstile_requerido_para_request(self.request, documento)
             )
         context["turnstile_site_key"] = settings.TURNSTILE_SITE_KEY
-        context["smart_scheduling_enabled"] = settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED
 
         if reserva:
             context["url_seleccion"] = _crear_url_seleccion(
@@ -877,14 +671,12 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
                 reserva["fecha"],
                 reserva.get("configuracion_tipo"),
             )
-            duracion_visible = reserva.get(
-                "duracion_atencion_minutos",
-                DURACION_SOLICITUD_PUBLICA_MINUTOS,
-            )
-            context["hora_fin"] = (
-                datetime.combine(reserva["fecha"], reserva["hora_inicio"])
-                + timedelta(minutes=duracion_visible)
-            ).time()
+            context["hora_fin"] = self._calcular_hora_fin(reserva)
+        else:
+            # El motivo pudo retirarse mientras completaba sus datos: que pueda volver a elegir.
+            datos = getattr(context["form"], "cleaned_data", {})
+            if datos.get("odontologo") and datos.get("fecha"):
+                context["url_seleccion"] = _crear_url_seleccion(datos["odontologo"], datos["fecha"])
 
         return context
 
@@ -908,7 +700,7 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
             except ProteccionSolicitudPublicaError as error:
                 return self._form_invalid_por_proteccion(self.get_form(), error)
 
-            return self._redirigir_confirmacion_generica()
+            return self._redirigir_confirmacion()
 
         return super().post(request, *args, **kwargs)
 
@@ -922,10 +714,11 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
             )
 
             if resultado_idempotencia.es_repetido:
-                return self._redirigir_confirmacion_generica()
+                # El reenvío puede traer otros datos: se conserva lo que ya se registró.
+                return redirect(self.get_success_url())
 
             with transaction.atomic():
-                resultado = crear_solicitud_turno_publica_resultado(form.cleaned_data)
+                crear_solicitud_turno_publica_resultado(form.cleaned_data)
                 completar_idempotencia(resultado_idempotencia.token_hash)
         except ValidationError as error:
             respuesta_liberacion = self._liberar_idempotencia_adquirida(
@@ -981,19 +774,28 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
                 RETRY_AFTER_PROTECCION_PUBLICA_SECONDS,
             )
 
-        return self._redirigir_confirmacion_generica(resultado)
+        return self._redirigir_confirmacion()
 
-    def _redirigir_confirmacion_generica(self, resultado=None):
-        self.request.session["solicitud_turno_publica_id"] = (
-            resultado.turno.pk if resultado and resultado.turno else None
+    def _redirigir_confirmacion(self):
+        # Neutral: es un eco de lo enviado, igual para turnos nuevos, duplicados y archivados.
+        reserva = self._obtener_reserva_desde_post()
+        self.request.session[SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY] = (
+            {
+                "odontologo": reserva["odontologo"].nombre_completo,
+                "tipo_turno": reserva["tipo_turno"].nombre if reserva.get("tipo_turno") else "",
+                "fecha": reserva["fecha"].isoformat(),
+                "hora_inicio": reserva["hora_inicio"].strftime("%H:%M"),
+                "hora_fin": self._calcular_hora_fin(reserva).strftime("%H:%M"),
+            }
+            if reserva
+            else None
         )
-        self.request.session["solicitud_publica_revision_id"] = (
-            str(resultado.solicitud.pk) if resultado else None
-        )
-        self.request.session[SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY] = {
-            "registrada": True,
-        }
         return redirect(self.get_success_url())
+
+    @staticmethod
+    def _calcular_hora_fin(reserva):
+        inicio = datetime.combine(reserva["fecha"], reserva["hora_inicio"])
+        return (inicio + timedelta(minutes=reserva["duracion_atencion_minutos"])).time()
 
     def _form_invalid_por_proteccion(self, form, error):
         form.add_error(None, error.mensaje)
@@ -1058,20 +860,17 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
         if not odontologo:
             return None
 
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            return SolicitudTurnoPublicaDatosView._obtener_reserva_inteligente(
-                odontologo,
-                data.get("tipo_turno"),
-                fecha,
-                hora_inicio,
-                validar_disponibilidad,
-            )
+        try:
+            configuracion_tipo = resolver_tipo_turno_publico(odontologo, data.get("tipo_turno"))
+        except ValidationError:
+            return None
 
+        atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
         if validar_disponibilidad:
             horarios = obtener_horarios_publicos_disponibles(
                 odontologo=odontologo,
                 fecha=fecha,
-                duracion_minutos=DURACION_SOLICITUD_PUBLICA_MINUTOS,
+                duracion_minutos=bloqueada,
             )
 
             if hora_inicio not in horarios:
@@ -1079,40 +878,9 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
 
         return {
             "odontologo": odontologo,
-            "fecha": fecha,
-            "hora_inicio": hora_inicio,
-        }
-
-    @staticmethod
-    def _obtener_reserva_inteligente(
-        odontologo,
-        tipo_turno_id,
-        fecha,
-        hora_inicio,
-        validar_disponibilidad,
-    ):
-        configuracion_tipo = obtener_configuracion_tipo_publica(
-            odontologo,
-            tipo_turno_id,
-        )
-        if not configuracion_tipo:
-            return None
-        resultado = calcular_horarios_inteligentes(
-            odontologo=odontologo,
-            fecha=fecha,
-            duracion_atencion_minutos=configuracion_tipo.duracion_atencion_minutos,
-            margen_posterior_minutos=configuracion_tipo.margen_posterior_minutos,
-        )
-        candidato = buscar_candidato(resultado, hora_inicio)
-        if validar_disponibilidad and not candidato:
-            return None
-        return {
-            "odontologo": odontologo,
-            "tipo_turno": configuracion_tipo.tipo_turno,
+            "tipo_turno": configuracion_tipo.tipo_turno if configuracion_tipo else None,
             "configuracion_tipo": configuracion_tipo,
-            "duracion_atencion_minutos": configuracion_tipo.duracion_atencion_minutos,
-            "duracion_bloqueada_minutos": configuracion_tipo.duracion_bloqueada_minutos,
-            "clasificacion": candidato.clasificacion if candidato else "",
+            "duracion_atencion_minutos": atencion,
             "fecha": fecha,
             "hora_inicio": hora_inicio,
         }
@@ -1123,18 +891,6 @@ class SolicitudTurnoPublicaOkView(PublicShellMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        turno_id = self.request.session.get("solicitud_turno_publica_id")
-        solicitud_id = self.request.session.get("solicitud_publica_revision_id")
-        context["turno"] = (
-            Turno.objects.select_related(
-                "odontologo",
-                "odontologo__usuario",
-                "tipo_turno",
-            )
-            .filter(pk=turno_id)
-            .first()
-        )
-        context["solicitud"] = (
-            SolicitudTurnoPublica.objects.filter(pk=solicitud_id).first() if solicitud_id else None
-        )
+        pedido = self.request.session.get(SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY)
+        context["pedido"] = {**pedido, "fecha": parsear_fecha(pedido["fecha"])} if pedido else None
         return context

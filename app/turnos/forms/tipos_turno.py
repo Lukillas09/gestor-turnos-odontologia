@@ -1,7 +1,7 @@
 from django import forms
 from django.db.models import Q
 
-from ..models import ConfiguracionAgendaInteligente, TipoTurno, TipoTurnoOdontologo
+from ..models import TipoTurno, TipoTurnoOdontologo
 
 
 class TipoTurnoForm(forms.ModelForm):
@@ -60,6 +60,10 @@ class TipoTurnoOdontologoForm(forms.ModelForm):
             configurados = configurados.exclude(pk=self.instance.pk)
             self.fields["tipo_turno"].disabled = True
         self.fields["tipo_turno"].queryset = tipos.exclude(pk__in=configurados).distinct()
+        self.fields["duracion_atencion_minutos"].help_text = (
+            "En la reserva online ocupa módulos enteros de "
+            f"{odontologo.duracion_turno_minutos} minutos: lo que sobra redondea hacia arriba."
+        )
 
     def save(self, commit=True):
         self.instance.odontologo = self.odontologo
@@ -79,46 +83,3 @@ class TipoTurnoOdontologoSimplificadoForm(TipoTurnoOdontologoForm):
             "duracion_atencion_minutos",
             "reserva_publica",
         )
-
-
-class ConfiguracionAgendaInteligenteForm(forms.ModelForm):
-    """Configuración completa de la agenda inteligente (solo administración)."""
-
-    class Meta:
-        model = ConfiguracionAgendaInteligente
-        fields: tuple[str, ...] = (
-            "activa",
-            "evitar_huecos",
-            "intervalo_inicio_minutos",
-            "hueco_minimo_util_minutos",
-            "cantidad_horarios_recomendados",
-            "preservar_bloques_largos",
-            "bloque_largo_minutos",
-            "modo_compactacion",
-        )
-        labels = {
-            "activa": "Agenda inteligente habilitada",
-            "evitar_huecos": "Organizar turnos para evitar huecos",
-            "intervalo_inicio_minutos": "Intervalo de la grilla",
-            "hueco_minimo_util_minutos": "Hueco mínimo utilizable",
-            "cantidad_horarios_recomendados": "Horarios recomendados",
-            "preservar_bloques_largos": "Preservar bloques largos",
-            "bloque_largo_minutos": "Duración de un bloque largo",
-            "modo_compactacion": "Modo de compactación",
-        }
-        help_texts = {
-            "activa": (
-                "Si se desactiva, este profesional no ofrece ningún horario en la reserva online."
-            ),
-            "evitar_huecos": (
-                "Ordena los horarios para que queden menos huecos inutilizables entre turnos. "
-                "Si se apaga, se ofrecen todos los horarios de la grilla."
-            ),
-        }
-
-
-class ConfiguracionAgendaOdontologoForm(ConfiguracionAgendaInteligenteForm):
-    """Lo que ve el odontólogo: solo el interruptor. Los campos técnicos son de administración."""
-
-    class Meta(ConfiguracionAgendaInteligenteForm.Meta):
-        fields = ("evitar_huecos",)

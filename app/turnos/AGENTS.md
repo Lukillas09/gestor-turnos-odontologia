@@ -5,14 +5,13 @@ These instructions extend the repository root `AGENTS.md` for all work under `ap
 # Read first
 
 - `../../docs/flujo-turnos.md`
-- `../../docs/agenda_inteligente.md`
 - `../../docs/arquitectura.md`
 - `../../docs/seguridad_produccion.md`
 
 # Core invariants
 
-The browser is not authoritative for availability, duration, operational margin, appointment
-type, or smart-scheduling candidate. Derive these values on the server and revalidate them at
+The browser is not authoritative for availability, duration, operational margin, or
+appointment type. Derive these values on the server and revalidate them at
 the final mutation boundary.
 
 Pending and confirmed appointments block availability; cancelled appointments do not. Preserve
@@ -44,7 +43,7 @@ Preserve these guarantees:
 - Public responses remain neutral and non-enumerable.
 - Sensitive mutations require the established session/token/POST/CSRF protections.
 
-Do not expose occupied intervals, patient data, algorithm scores, or technical scoring reasons.
+Do not expose occupied intervals or patient data.
 
 # Public protections
 
@@ -55,15 +54,13 @@ cannot guarantee protection.
 
 Read `public_access/` and `solicitudes_publicas/` before changing any public flow.
 
-# Smart scheduling
+# Module scheduling
 
-Keep scheduling deterministic and server-authoritative. Never trust duration, margin, score, or
-candidate validity sent by the client. Recalculate the final candidate without cache under the
-existing transactional protection.
-
-When `TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED` is off, preserve legacy behavior unless the user
-explicitly requests a change. Preserve appointment snapshots so later configuration changes do
-not rewrite historical bookings.
+`Odontologo.duracion_turno_minutos` is the agenda module. Public appointments use one module, or
+the whole modules needed by the chosen reason (`duraciones_por_modulos`). Never trust duration or
+margin sent by the client, and recalculate availability without cache under the existing
+transactional protection. Preserve appointment snapshots so later configuration changes do not
+rewrite historical bookings, including those created by the retired smart-scheduling engine.
 
 # Integrations
 
@@ -85,11 +82,11 @@ Map changes to the existing suites:
 - General turn and agenda behavior: `tests.py`.
 - Public protection and OTP behavior: `tests_public_protection.py`.
 - Internal object scope: `tests_internal_availability_permissions.py`.
-- Smart scheduling: `tests_smart_scheduling.py`.
+- Appointment types and public booking by reason: `tests_tipos_turno.py`.
 - Post-commit behavior: `tests_post_commit_integrations.py`.
 - Google Calendar and email: `tests_google_calendar.py` and `tests_email_api.py`.
 - Concurrency: `tests_concurrency.py`.
 - Browser workflows: `tests_e2e/`.
 
-Run focused tests first. SQLite tests do not validate PostgreSQL concurrency, public-protection,
-or smart-scheduling guarantees.
+Run focused tests first. SQLite tests do not validate PostgreSQL concurrency or public-protection
+guarantees.

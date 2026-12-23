@@ -1512,10 +1512,6 @@
         font-size: 1.75rem;
     }
 
-    .public-home-service-card {
-        padding: 20px;
-    }
-
     .public-home-steps {
         gap: var(--space-4);
     }
@@ -1785,11 +1781,6 @@
 
 /* Rediseño público V3: solicitud enviada */
 @media (max-width: 767px) {
-    .public-received-banner {
-        border-radius: 20px;
-        padding: var(--space-5) var(--space-4);
-    }
-
     .public-received-status h1,
     .public-received-status h2 {
         font-size: 2rem;

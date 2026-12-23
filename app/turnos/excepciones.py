@@ -79,16 +79,19 @@ def validar_fecha_reserva_publica(fecha, ahora=None):
 
 def validar_intervalo_reserva_publica(fecha, hora_inicio, duracion_minutos, ahora=None):
     validar_fecha_reserva_publica(fecha, ahora)
-    rango = obtener_rango_reserva_publica(ahora)
+
+    if not _respeta_anticipacion_minima(fecha, hora_inicio, obtener_rango_reserva_publica(ahora)):
+        raise ValidationError(
+            "El horario elegido requiere más anticipación. Elegí otro horario disponible."
+        )
+
+
+def _respeta_anticipacion_minima(fecha, hora_inicio, rango):
     inicio = timezone.make_aware(
         datetime.combine(fecha, hora_inicio),
         timezone.get_current_timezone(),
     )
-
-    if inicio < rango.fecha_hora_minima:
-        raise ValidationError(
-            "El horario elegido requiere más anticipación. Elegí otro horario disponible."
-        )
+    return inicio >= rango.fecha_hora_minima
 
 
 def obtener_horarios_publicos_disponibles(
@@ -99,33 +102,57 @@ def obtener_horarios_publicos_disponibles(
     turno_excluido=None,
     ahora=None,
 ):
-    if not fecha_en_rango_reserva_publica(fecha, ahora):
-        return []
-
-    from .selectors import obtener_horarios_disponibles
-
-    horarios = obtener_horarios_disponibles(
+    return obtener_horarios_publicos_por_dia(
         odontologo=odontologo,
-        fecha=fecha,
+        fechas=[fecha],
+        duracion_minutos=duracion_minutos,
+        intervalo_minutos=intervalo_minutos,
+        turno_excluido=turno_excluido,
+        ahora=ahora,
+    )[fecha]
+
+
+def obtener_horarios_publicos_por_dia(
+    odontologo,
+    fechas,
+    duracion_minutos,
+    intervalo_minutos=None,
+    turno_excluido=None,
+    ahora=None,
+):
+    from .selectors import obtener_horarios_disponibles_por_dia
+
+    rango = obtener_rango_reserva_publica(ahora)
+    horarios_por_dia = obtener_horarios_disponibles_por_dia(
+        odontologo=odontologo,
+        fechas=[fecha for fecha in fechas if rango.fecha_minima <= fecha <= rango.fecha_maxima],
         duracion_minutos=duracion_minutos,
         intervalo_minutos=intervalo_minutos,
         turno_excluido=turno_excluido,
     )
-    horarios_validos = []
+    return {
+        fecha: [
+            horario
+            for horario in horarios_por_dia.get(fecha, [])
+            if _respeta_anticipacion_minima(fecha, horario, rango)
+        ]
+        for fecha in fechas
+    }
 
-    for horario in horarios:
-        try:
-            validar_intervalo_reserva_publica(
-                fecha,
-                horario,
-                duracion_minutos,
-                ahora=ahora,
-            )
-        except ValidationError:
-            continue
-        horarios_validos.append(horario)
 
-    return horarios_validos
+def buscar_proximo_horario_publico(odontologo, desde, duracion_minutos):
+    """Primer (fecha, hora) libre desde una fecha hasta el final de la ventana pública."""
+    rango = obtener_rango_reserva_publica()
+    dias = (rango.fecha_maxima - desde).days + 1
+    horarios_por_dia = obtener_horarios_publicos_por_dia(
+        odontologo=odontologo,
+        fechas=[desde + timedelta(days=offset) for offset in range(dias)],
+        duracion_minutos=duracion_minutos,
+    )
+    return next(
+        ((fecha, horarios[0]) for fecha, horarios in horarios_por_dia.items() if horarios),
+        None,
+    )
 
 
 def obtener_excepciones_activas(odontologo, fecha_desde, fecha_hasta):
@@ -152,7 +179,9 @@ def obtener_excepcion_que_bloquea_intervalo(
     hora_fin,
     excepciones=None,
 ):
-    excepciones = excepciones or obtener_excepciones_para_fecha(fecha, odontologo)
+    # Una lista vacía significa «sin excepciones»: no hay que volver a consultarlas.
+    if excepciones is None:
+        excepciones = obtener_excepciones_para_fecha(fecha, odontologo)
 
     for excepcion in excepciones:
         if excepcion.bloquea_intervalo(fecha, hora_inicio, hora_fin):

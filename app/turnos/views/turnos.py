@@ -486,7 +486,8 @@ class TurnoReprogramView(VerTurnosRequeridoMixin, UpdateView):
 
     def form_valid(self, form):
         try:
-            self.object = reprogramar_turno(self.object, form.cleaned_data)
+            # El formulario ya modificó su instancia: el servicio compara contra lo guardado.
+            self.object = reprogramar_turno(self.get_object(), form.cleaned_data)
         except ValidationError as error:
             form.add_error(None, error)
             return self.form_invalid(form)
@@ -583,6 +584,7 @@ class TurnoConfirmView(VerTurnosRequeridoMixin, FormView):
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
+        kwargs["modulo_minutos"] = self.turno.odontologo.duracion_turno_minutos
         kwargs["duracion_original"] = self.turno.duracion_minutos
         kwargs["requiere_confirmacion_cambio"] = bool(self.turno.tipo_turno_id)
 
@@ -591,16 +593,6 @@ class TurnoConfirmView(VerTurnosRequeridoMixin, FormView):
             kwargs["usuario"] = self.request.user
 
         return kwargs
-
-    def get_initial(self):
-        initial = super().get_initial()
-        duraciones_rapidas = {30, 45, 60, 90, 120}
-        if self.turno.duracion_minutos in duraciones_rapidas:
-            initial["duracion_rapida"] = self.turno.duracion_minutos
-        else:
-            initial["duracion_rapida"] = ""
-            initial["duracion_personalizada"] = self.turno.duracion_minutos
-        return initial
 
     def get_success_url(self):
         return reverse("turnos:detalle", kwargs={"pk": self.turno.pk})

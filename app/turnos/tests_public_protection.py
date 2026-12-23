@@ -434,7 +434,6 @@ class IdempotenciaSolicitudPublicaTests(TestCase):
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     DEFAULT_FROM_EMAIL="turnos@example.test",
     TURNSTILE_ENABLED=False,
-    TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=False,
     TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT=10,
     TURNOS_PUBLIC_ACTION_LIMIT=10,
     TURNOS_PUBLIC_RESEND_LIMIT=10,

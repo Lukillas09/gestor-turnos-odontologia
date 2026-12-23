@@ -15,7 +15,6 @@ from playwright.sync_api import sync_playwright
 from consultorio.services import obtener_o_crear_configuracion_consultorio
 from pacientes.models import Paciente
 from turnos.models import (
-    ConfiguracionAgendaInteligente,
     DisponibilidadOdontologo,
     ExcepcionAgenda,
     Odontologo,
@@ -270,7 +269,7 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         self.assertTrue(guard_state["secondPrevented"])
         self.page.get_by_role("button", name="Enviar solicitud").click()
 
-        self.page.wait_for_url(f"**{reverse('landing_publica')}")
+        self.page.wait_for_url(f"**{reverse('turnos:solicitud_publica_ok')}")
         self.page.get_by_text("¡Recibimos tu solicitud!").wait_for()
 
         self.assertEqual(Turno.objects.filter(motivo="Control E2E").count(), 1)
@@ -278,8 +277,7 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         self.assertEqual(turno.estado, Turno.Estado.PENDIENTE)
         self.assertEqual(SolicitudTurnoPublica.objects.filter(turno=turno).count(), 1)
 
-    @override_settings(TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=True)
-    def test_flujo_publico_por_motivo_muestra_recomendados_y_alternativas(self):
+    def test_flujo_publico_por_motivo_con_teclado_en_mobile_y_desktop(self):
         control = TipoTurno.objects.create(
             nombre="Control",
             slug="control-e2e",
@@ -309,7 +307,6 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
             margen_posterior_minutos=15,
             reserva_publica=True,
         )
-        ConfiguracionAgendaInteligente.objects.create(odontologo=self.odontologo)
 
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.goto(f"{self.live_server_url}{reverse('landing_publica')}")
@@ -348,25 +345,19 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         horarios_limpieza = self.page.locator("[data-public-slot]").all_inner_texts()
         self.assertGreaterEqual(len(horarios_limpieza), 3)
         self.assertEqual(horarios_limpieza, sorted(horarios_limpieza))
-        # Los sugeridos se destacan por horario, con leyenda y nombre accesible (no solo color).
-        self.assertEqual(self.page.locator("[data-slot-group='recomendados']").count(), 0)
-        self.page.locator(".public-slot-legend").wait_for()
-        sugerido = self.page.locator("[data-public-slot][data-slot-suggested='true']").first
-        self.assertTrue(sugerido.get_attribute("aria-label").endswith(", sugerido"))
-        self._capture("public-booking-smart-mobile.png")
-        # La grilla con estrellas y la leyenda no deben desbordar en el ancho mínimo (320 px).
+        self._capture("public-booking-reason-mobile.png")
+        # La grilla no debe desbordar en el ancho mínimo (320 px).
         self.page.set_viewport_size({"width": 320, "height": 568})
         self.page.wait_for_timeout(150)
         self._assert_no_horizontal_overflow()
         self.page.set_viewport_size({"width": 390, "height": 844})
 
-        alternativa = self.page.locator("[data-public-slot][data-slot-suggested='false']").first
-        alternativa.wait_for()
-        alternativa.focus()
+        horario = self.page.locator("[data-public-slot]").first
+        horario.focus()
         self.page.keyboard.press("Space")
-        self.assertEqual(alternativa.get_attribute("aria-pressed"), "true")
+        self.assertEqual(horario.get_attribute("aria-pressed"), "true")
         self.assertIn(
-            alternativa.inner_text().strip(),
+            horario.inner_text().strip(),
             self.page.locator("[data-summary-compact]").inner_text(),
         )
         self.page.locator("[data-public-slot-continue]").click()
@@ -384,14 +375,14 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         self._capture("public-data-mobile.png")
         self.page.get_by_role("button", name="Enviar solicitud").click()
 
-        self.page.wait_for_url(f"**{reverse('landing_publica')}")
+        self.page.wait_for_url(f"**{reverse('turnos:solicitud_publica_ok')}")
         self.page.get_by_text("¡Recibimos tu solicitud!").wait_for()
         turno = Turno.objects.get(paciente__documento="45111222")
         self.assertEqual(turno.tipo_turno, limpieza)
         self.assertEqual(turno.tipo_turno_nombre_snapshot, "Limpieza")
         self.assertEqual(turno.duracion_atencion_minutos, 45)
         self.assertEqual(turno.duracion_minutos, 60)
-        self.assertEqual(turno.clasificacion_horario, Turno.ClasificacionHorario.ALTERNATIVO)
+        self.assertEqual(turno.clasificacion_horario, Turno.ClasificacionHorario.LEGACY)
 
         self.page.set_viewport_size({"width": 1440, "height": 900})
         self.page.goto(f"{self.live_server_url}{reverse('turnos:solicitud_publica')}")
@@ -410,9 +401,84 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         horarios_control = self.page.locator("[data-public-slot]").all_inner_texts()
         self.assertNotEqual(horarios_control, horarios_limpieza)
         self._assert_no_horizontal_overflow()
-        self._capture("public-booking-smart-desktop.png")
+        self._capture("public-booking-reason-desktop.png")
 
-    @override_settings(TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=True)
+    def test_motivo_por_modulos_se_pide_solo_a_quien_lo_publica(self):
+        beto = Odontologo.objects.create(
+            usuario=get_user_model().objects.create_user("beto.e2e", first_name="Beto"),
+            matricula="E2E-MOD",
+        )
+        _crear_disponibilidad(beto)
+        for orden, (nombre, minutos) in enumerate((("Control", 30), ("Limpieza", 60))):
+            tipo = TipoTurno.objects.create(
+                nombre=nombre,
+                slug=nombre.lower(),
+                visible_publicamente=True,
+                orden_publico=orden,
+                descripcion_publica=f"Sobre {nombre}.",
+            )
+            TipoTurnoOdontologo.objects.create(
+                odontologo=self.odontologo,
+                tipo_turno=tipo,
+                duracion_atencion_minutos=minutos,
+                reserva_publica=True,
+            )
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        errores = []
+        page.on("pageerror", lambda error: errores.append(str(error)))
+        page.goto(
+            f"{self.live_server_url}{reverse('turnos:solicitud_publica')}"
+            f"?odontologo={beto.pk}&fecha={self.fecha.isoformat()}"
+        )
+        motivos = page.locator("[data-public-service-step]")
+        duracion = page.locator("[data-summary-duration]")
+        page.locator("[data-public-slot]").first.wait_for()
+        self.assertFalse(motivos.is_visible())
+        self.assertEqual(duracion.text_content(), "30 minutos")
+
+        page.locator(f'[data-public-professional="{self.odontologo.pk}"]').click()
+        page.get_by_role("radio", name="Limpieza").wait_for()
+        self.assertEqual(page.locator("[data-public-slot]").count(), 0)
+        self.assertEqual(duracion.text_content(), "Sin elegir")
+        self.assertEqual(page.locator("[data-public-date-step]").text_content(), "3")
+
+        page.get_by_role("radio", name="Limpieza").click()
+        page.locator('[data-public-slot="17:00"]').wait_for()
+        self.assertEqual(page.locator('[data-public-slot="17:30"]').count(), 0)
+        self.assertEqual(duracion.text_content(), "60 minutos")
+        self.assertFalse(
+            page.evaluate(
+                "document.documentElement.scrollWidth > document.documentElement.clientWidth"
+            )
+        )
+
+        # Volver a quien no publica motivos retira el paso y no arrastra el motivo elegido.
+        page.locator(f'[data-public-professional="{beto.pk}"]').click()
+        page.locator('[data-public-slot="17:30"]').wait_for()
+        self.assertFalse(motivos.is_visible())
+        self.assertEqual(duracion.text_content(), "30 minutos")
+
+        page.locator(f'[data-public-professional="{self.odontologo.pk}"]').click()
+        page.get_by_role("radio", name="Limpieza").click()
+        page.locator('[data-public-slot="10:00"]').click()
+        page.locator("[data-public-slot-continue]").click()
+        for campo, valor in {
+            "nombre": "Paciente",
+            "apellido": "Motivo",
+            "telefono": "1122334455",
+            "documento": "44555666",
+            "email": "motivo.e2e@example.test",
+        }.items():
+            page.fill(f"input[name={campo}]", valor)
+        page.get_by_role("button", name="Enviar solicitud").click()
+        page.wait_for_url(f"**{reverse('turnos:solicitud_publica_ok')}")
+        page.get_by_text("10:00 a 11:00 · Limpieza").wait_for()
+
+        turno = Turno.objects.get()
+        self.assertEqual((turno.duracion_minutos, turno.tipo_turno.nombre), (60, "Limpieza"))
+        self.assertEqual(errores, [])
+
     def test_dia_sin_horarios_ofrece_el_proximo_disponible(self):
         control = TipoTurno.objects.create(
             nombre="Control",
@@ -428,7 +494,6 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
             duracion_atencion_minutos=30,
             reserva_publica=True,
         )
-        ConfiguracionAgendaInteligente.objects.create(odontologo=self.odontologo)
         ExcepcionAgenda.objects.create(
             tipo=ExcepcionAgenda.Tipo.FERIADO,
             odontologo=self.odontologo,

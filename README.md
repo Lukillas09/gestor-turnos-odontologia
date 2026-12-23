@@ -41,7 +41,7 @@ El sistema ya cuenta con una base funcional para uso controlado en staging:
   desactivado por defecto hasta completar la validación del entorno.
 - Turnos con estados `Pendiente`, `Confirmado` y `Cancelado`.
 - Turnos internos confirmados automáticamente.
-- Solicitudes públicas que crean turnos `Pendiente` y quedan visibles directamente en Turnos y Agenda. El flujo legacy usa 30 minutos; la agenda inteligente opcional deriva el servicio y la duración configurada por odontólogo.
+- Solicitudes públicas que crean turnos `Pendiente` y quedan visibles directamente en Turnos y Agenda. Cada turno ocupa un módulo del odontólogo (la duración de turno de su perfil) o los que necesite el motivo elegido, si el profesional publica motivos.
 - Las solicitudes públicas conservan una fotografía independiente de los datos enviados como auditoría y no actualizan automáticamente pacientes existentes.
 - Revisión integrada en el detalle/confirmación del turno para conservar datos, aplicar campos seleccionados, validar pacientes nuevos o rechazar la solicitud.
 - Alertas administrativas separadas para solicitudes públicas excepcionales que no generan turno, por ejemplo pacientes archivados.
@@ -96,7 +96,6 @@ Documentación técnica principal:
 - [Historia clínica versionada e inmutable](docs/historia_clinica_inmutable.md)
 - [Indicaciones postoperatorias](docs/indicaciones_postoperatorias.md)
 - [Flujo de turnos](docs/flujo-turnos.md)
-- [Agenda inteligente determinística](docs/agenda_inteligente.md)
 - [Deploy en Railway usando Supabase](docs/deploy.md)
 - [Recordatorios automáticos](docs/recordatorios.md)
 - [Supabase Storage](docs/supabase_storage.md)
@@ -185,7 +184,7 @@ Variables principales:
 | Grupo | Variables |
 | --- | --- |
 | Django | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_LOG_LEVEL` |
-| Feature flags | `ODONTOGRAMA_FEATURE_ENABLED`, `INDICACIONES_POSTOPERATORIAS_ENABLED`, `TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED`, `DATOS_CLINICOS_COMPARTIDOS_ENTRE_ODONTOLOGOS`, `ACCESO_CLINICO_EMERGENCIA_SECONDS` |
+| Feature flags | `ODONTOGRAMA_FEATURE_ENABLED`, `INDICACIONES_POSTOPERATORIAS_ENABLED`, `DATOS_CLINICOS_COMPARTIDOS_ENTRE_ODONTOLOGOS`, `ACCESO_CLINICO_EMERGENCIA_SECONDS` |
 | Integridad clínica | `CLINICAL_INTEGRITY_ENABLED`, `CLINICAL_INTEGRITY_HMAC_KEY` |
 | Seguridad pública de turnos | `REDIS_URL`, `TURNOS_PUBLIC_REDIS_REQUIRED`, `TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT`, `TURNOS_PUBLIC_ACCESS_REQUEST_WINDOW_SECONDS`, `TURNOS_PUBLIC_OTP_ATTEMPTS`, `TURNOS_PUBLIC_OTP_SECONDS`, `TURNOS_PUBLIC_SESSION_SECONDS`, `TURNOS_PUBLIC_RESEND_SECONDS`, `TURNOS_PUBLIC_RESEND_LIMIT`, `TURNOS_PUBLIC_RESEND_WINDOW_SECONDS`, `TURNOS_PUBLIC_ACTION_TOKEN_SECONDS`, `TURNOS_PUBLIC_ACTION_LIMIT`, `TURNOS_PUBLIC_ACTION_WINDOW_SECONDS`, `TURNOS_PUBLIC_BOOKING_IP_LIMIT`, `TURNOS_PUBLIC_BOOKING_IP_WINDOW_SECONDS`, `TURNOS_PUBLIC_BOOKING_DNI_LIMIT`, `TURNOS_PUBLIC_BOOKING_DNI_WINDOW_SECONDS`, `TURNOS_PUBLIC_BOOKING_TURNSTILE_AFTER_ATTEMPTS`, `TURNOS_PUBLIC_BOOKING_MAX_PENDING_PER_DNI`, `TURNOS_PUBLIC_BOOKING_IDEMPOTENCY_SECONDS`, `TURNOS_PUBLIC_BOOKING_PROCESSING_SECONDS`, `TURNOS_PUBLIC_BOOKING_DUPLICATE_WINDOW_SECONDS`, `TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT`, `TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS`, `TURNSTILE_ENABLED`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` |
 | Cifrado OAuth | `OAUTH_TOKEN_ENCRYPTION_KEY` |
@@ -209,14 +208,14 @@ expirados se ejecuta con `python manage.py limpiar_protecciones_publicas`.
 
 1. Ingresa a `/`.
 2. Solicita turno desde `/turnos/solicitar/`.
-3. Elige odontólogo, fecha y horario disponible. Con la agenda inteligente activa, primero elige un motivo configurado y ve todos los horarios compatibles con su duración en orden cronológico, con los sugeridos destacados (y el próximo disponible si el día está vacío).
+3. Elige odontólogo, fecha y horario disponible. Si el profesional publica motivos, primero elige uno y ve solo los horarios donde entra completo. Si el día no tiene lugar, ve el próximo horario disponible.
 4. Completa nombre, apellido, DNI obligatorio, teléfono, email y comentario opcional. El email es obligatorio para pacientes nuevos y para pacientes existentes que todavía no tienen email registrado.
 5. El sistema aplica protecciones de creación: rate limit por IP y DNI hasheados, token de idempotencia, deduplicación exacta, máximo de pendientes por DNI y Turnstile progresivo si está habilitado.
 6. El sistema valida ventana pública, anticipación mínima, disponibilidad, excepciones de agenda y superposición.
-7. El sistema normaliza el DNI, crea un turno `Pendiente` y guarda una `SolicitudTurnoPublica` con la fotografía de lo enviado. El modo legacy bloquea 30 minutos; el modo inteligente vuelve a derivar y bloquear la duración configurada dentro de la transacción.
+7. El sistema normaliza el DNI, crea un turno `Pendiente` y guarda una `SolicitudTurnoPublica` con la fotografía de lo enviado. El turno bloquea un módulo del odontólogo o los que ocupe el motivo, derivados en el servidor dentro de la transacción.
 8. Si el DNI ya pertenecía a un paciente, los datos principales no se modifican desde la web; el email propuesto queda en la solicitud pública y las diferencias se revisan al abrir/confirmar el turno pendiente.
 9. Solicita acceso temporal desde `/turnos/mis-turnos/solicitar-acceso/`; si el DNI coincide con un paciente activo con email persistido, recibe un código OTP en ese contacto. Los emails propuestos desde la web no se usan para OTP hasta que un usuario interno los aplique explícitamente.
-10. Puede cancelar turnos pendientes/confirmados.
+10. Puede cancelar turnos pendientes/confirmados que todavía no empezaron.
 11. Puede reprogramar solo turnos pendientes dentro de la ventana pública vigente.
 
 ### Equipo Interno
@@ -242,7 +241,7 @@ Más detalle: [docs/flujo-turnos.md](docs/flujo-turnos.md).
 - Los turnos cancelados no bloquean disponibilidad.
 - Los turnos pendientes y confirmados sí bloquean disponibilidad.
 - Los turnos internos se crean confirmados automáticamente.
-- Las solicitudes públicas se crean pendientes y duran 30 minutos inicialmente.
+- Las solicitudes públicas se crean pendientes y duran inicialmente un módulo del odontólogo, o los que ocupe el motivo elegido.
 - Las reservas públicas visibles y reservables se limitan por configuración del consultorio: ventana en días, reserva el mismo día y anticipación mínima.
 - Una solicitud pública nunca reemplaza por sí sola nombre, apellido, teléfono o email de un paciente existente.
 - El POST final de solicitud pública usa PostgreSQL para idempotencia, límite por IP y límite por DNI; sleeping, reinicios y múltiples workers conservan el mismo estado.

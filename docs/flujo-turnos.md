@@ -34,9 +34,44 @@ La disponibilidad se calcula con:
 
 Funciones relevantes:
 
-- `turnos.selectors.obtener_horarios_disponibles`
+- `turnos.selectors.obtener_horarios_disponibles` y `obtener_horarios_disponibles_por_dia` (varias fechas con una cantidad fija de consultas)
+- `turnos.excepciones.obtener_horarios_publicos_por_dia` y `buscar_proximo_horario_publico`
 - `turnos.selectors.obtener_turno_superpuesto`
 - `turnos.excepciones.obtener_excepcion_que_bloquea_intervalo`
+
+### Módulo del odontólogo
+
+`Odontologo.duracion_turno_minutos` (perfil del odontólogo) es el módulo de su agenda. Los
+horarios empiezan cada un módulo desde el inicio de cada bloque de atención, en la web, en el
+panel y al reprogramar. Un turno puede durar más o menos que el módulo, pero no cambia la grilla.
+Cambiar el módulo no modifica los turnos ya creados; al reprogramarlos se sigue ofreciendo su hora
+actual si está libre.
+
+### Motivos por módulos
+
+Un odontólogo puede publicar motivos en `/turnos/configuracion/servicios/`. La
+reserva online pide el motivo solo si ese profesional publica alguno; si no, ofrece turnos de un
+módulo. Cada motivo ocupa módulos enteros: atención más margen se redondean hacia arriba
+(`TipoTurnoOdontologo.cantidad_modulos`) y solo se ofrecen horarios donde entra completo. El turno
+guarda la atención que ve el paciente en `duracion_atencion_minutos` y el resto del bloque en
+`margen_posterior_minutos_snapshot`. El servidor resuelve el motivo y la duración, y los vuelve a
+validar con la agenda bloqueada.
+
+`crear_tipos_turno_iniciales` carga cinco motivos: Control, Consulta y Dolor o molestia (1 módulo),
+Limpieza y Tratamiento ya indicado (2 módulos). Con `--publicar` los ofrece para cada odontólogo
+activo según su módulo, sin cambiar lo ya configurado; `--dry-run` muestra el resultado sin guardar.
+
+`hora_inicio` es la hora de llegada. `Turno.hora_fin_atencion` es el fin que ve el paciente en la web
+y los emails; `Turno.hora_fin_bloqueada` suma el margen y es el que usan la agenda interna y Google
+Calendar.
+
+### Turnos de la agenda inteligente anterior
+
+El motor de horarios sugeridos se retiró. Los turnos que creó conservan su duración, su margen y las
+columnas `algoritmo_horario_version`, `clasificacion_horario` y `puntaje_horario`, que quedan como
+registro y no influyen en la disponibilidad. Pueden empezar fuera de la grilla: bloquean todos los
+módulos que tocan y se reprograman como cualquier otro. La tabla `ConfiguracionAgendaInteligente`
+tampoco tiene efecto; se ve en el admin en modo consulta hasta que se elimine.
 
 ## Solicitud Pública
 
@@ -48,8 +83,9 @@ Ruta:
 
 Flujo:
 
-1. El paciente elige odontólogo. Con la agenda inteligente activa también elige un motivo configurado antes de la fecha.
-2. La pantalla consulta horarios disponibles; el modo inteligente los lista en orden cronológico y marca los sugeridos.
+1. El paciente elige odontólogo. Si ese profesional publica motivos, elige uno antes de la fecha.
+   Con un único odontólogo activo, la pantalla abre en su primer día con lugar o pide el motivo.
+2. La pantalla consulta horarios disponibles. Los días cercanos son solo los que tienen lugar y un día completo muestra el próximo horario disponible.
 3. El paciente elige cualquier horario válido.
 4. Completa datos mínimos:
    - nombre;
@@ -57,7 +93,7 @@ Flujo:
    - teléfono;
    - DNI obligatorio;
    - email condicional: obligatorio para pacientes nuevos y para pacientes existentes activos sin email registrado;
-   - motivo breve opcional en legacy o comentario adicional opcional en el modo inteligente.
+   - comentario adicional opcional.
 5. Cada POST final incrementa primero ventanas fijas de rate limit por IP y DNI hasheados en PostgreSQL, incluso si una validación posterior falla.
 6. Si corresponde por umbral, se exige Turnstile antes de procesar la solicitud.
 7. Se adquiere en PostgreSQL el hash del token de idempotencia. Un lease permite recuperar el procesamiento si el worker se interrumpe.
@@ -66,10 +102,10 @@ Flujo:
 10. Si el DNI ya existe, el paciente se reutiliza sin modificar nombre, apellido, teléfono ni email. Si el paciente activo no tiene email registrado, debe enviar uno como propuesta para revisión.
 11. Se valida ventana pública de reserva, anticipación mínima, disponibilidad, excepciones y superposición.
 12. Dentro de la transacción se detectan duplicados exactos y se aplica el máximo de pendientes por DNI.
-13. Se crea un turno pendiente. El modo legacy usa 30 minutos; el modo inteligente deriva atención+margen, recalcula bajo bloqueo y guarda snapshots.
+13. Se crea un turno pendiente. Ocupa un módulo del odontólogo o los que necesite el motivo elegido; el servidor deriva la duración, la recalcula bajo bloqueo y guarda la copia en el turno.
 14. Se crea una `SolicitudTurnoPublica` con la fotografía inmutable de los datos enviados y se marca la idempotencia como completada dentro del mismo commit.
 15. Si hay diferencias contra el paciente existente, la solicitud queda pendiente de revisión para recepción.
-16. La respuesta pública es neutral y no revela si el paciente existía, si se creó, si hubo diferencias ni si se reutilizó una solicitud previa.
+16. La respuesta pública es neutral y no revela si el paciente existía, si se creó, si hubo diferencias ni si se reutilizó una solicitud previa. `/turnos/solicitar/gracias/` repite el profesional, el día y el horario enviados, siempre como «Pendiente de confirmación», y es igual en todos esos casos.
 
 Servicio principal:
 
@@ -97,22 +133,6 @@ Reglas:
 - Para pacientes nuevos, se puede enviar confirmación al email enviado, pero ese contacto no queda verificado automáticamente.
 - El primer OTP validado correctamente marca `Paciente.email_verificado_en`; crear la solicitud, enviar emails o confirmar el turno no verifican el correo.
 - Las diferencias se guardan en `diferencias_detectadas` y solo se muestran a usuarios internos autorizados.
-
-### Agenda inteligente por motivo
-
-Con `TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=True`, el navegador recibe solo servicios públicos
-habilitados para el odontólogo. La duración, margen, puntaje y snapshot nunca se aceptan desde
-el cliente. El servidor genera candidatos por grilla y anclados a los bordes de cada intervalo
-libre, prefiere los que no dejan fragmentos inferiores al mínimo útil (con un fallback por
-intervalo para no dejar tiempo inutilizable), los ordena con un orden de preferencia
-explícito (`smart-v2`) y muestra todos los horarios en orden cronológico por franja, con los
-sugeridos destacados. Si el día no tiene horarios, ofrece el próximo disponible dentro de la
-ventana pública.
-
-Al confirmar, `crear_solicitud_publica_de_turno()` bloquea odontólogo/fecha, bloquea la
-configuración, recalcula sin caché y verifica que el candidato siga vigente. La reprogramación
-aplica el mismo proceso usando los snapshots del turno original. Cancelar vuelve a liberar el
-intervalo. Ver [`agenda_inteligente.md`](agenda_inteligente.md).
 
 ## Revisión Integrada de Solicitudes Públicas
 
@@ -197,7 +217,7 @@ No se muestran turnos cancelados, datos clinicos, notas internas ni motivo del t
 
 Acciones:
 
-- Cancelar turno pendiente o confirmado.
+- Cancelar turno pendiente o confirmado que todavía no empezó.
 - Reprogramar solo turno pendiente.
 
 Cada accion se protege con un registro persistente `AccionPublicaTurno` y un token de un solo uso guardado hasheado en base de datos. El permiso queda atado al paciente, turno, tipo de accion, version publica del turno y vencimiento. Si el turno cambia, se cancela o se reprograma, la version publica rota y los permisos anteriores dejan de ser validos.
@@ -206,6 +226,7 @@ La cancelacion publica:
 
 - requiere sesion OTP verificada;
 - requiere permiso de cancelacion activo y token correcto;
+- se rechaza si el turno ya empezo, aunque el permiso siga vigente;
 - permite motivo opcional;
 - cambia estado a `cancelado`;
 - no borra el turno;
@@ -252,11 +273,8 @@ Ruta:
 
 El odontólogo elige duración real:
 
-- 30 minutos;
-- 45 minutos;
-- 60 minutos;
-- 90 minutos;
-- 120 minutos;
+- 1 a 4 módulos del odontólogo (hasta 360 minutos);
+- la duración actual del turno, aunque no sea múltiplo del módulo;
 - duración personalizada válida.
 
 Servicio:

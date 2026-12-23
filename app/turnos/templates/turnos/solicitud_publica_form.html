@@ -16,7 +16,7 @@
             {% csrf_token %}
 
             {{ form.odontologo.as_hidden }}
-            {% if smart_scheduling_enabled %}{{ form.tipo_turno.as_hidden }}{% endif %}
+            {{ form.tipo_turno.as_hidden }}
             {{ form.fecha.as_hidden }}
             {{ form.hora_inicio.as_hidden }}
             {{ form.idempotency_token }}
@@ -89,7 +89,7 @@
                     {% if tipo_turno %}<div><dt>Motivo</dt><dd>{{ tipo_turno.nombre }}</dd></div>{% endif %}
                     <div><dt>Fecha</dt><dd>{{ fecha|date:"l j \d\e F"|capfirst }}</dd></div>
                     <div><dt>Horario</dt><dd>{{ hora_inicio|time:"H:i" }} a {{ hora_fin|time:"H:i" }}</dd></div>
-                    <div><dt>Duración</dt><dd>{{ duracion_atencion_minutos|default:30 }} minutos</dd></div>
+                    <div><dt>Duración</dt><dd>{{ duracion_atencion_minutos }} minutos</dd></div>
                 </dl>
                 <p class="public-patient-summary-note">Al enviar verificamos que el horario siga libre. Si ya no está disponible, te avisamos para que elijas otro.</p>
             </aside>
