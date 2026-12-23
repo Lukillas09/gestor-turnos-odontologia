@@ -3,12 +3,8 @@
 ## Alcance
 
 El rediseño V3 cubre solo la experiencia pública del paciente: landing, elegí tu turno, tus datos,
-solicitud enviada, acceso con código, mis turnos y reprogramar. Continúa el plan de
-[`redesign_publico_pacientes_plan.md`](redesign_publico_pacientes_plan.md) y reemplaza la parte
-pública de [`ui-ux-v2.md`](ui-ux-v2.md). El panel interno no cambia.
-
-La especificación y las maquetas de referencia están en
-[`rediseno-publico-v3/`](rediseno-publico-v3/SPEC.md).
+solicitud enviada, acceso con código, mis turnos y reprogramar. Reemplaza la parte pública de
+[`ui-ux-v2.md`](ui-ux-v2.md). El panel interno no cambia.
 
 Es una capa de presentación. El servidor sigue decidiendo disponibilidad, duración, elegibilidad,
 márgenes, idempotencia, CSRF, Turnstile y OTP. No cambian reglas de turnos, servicios, permisos,

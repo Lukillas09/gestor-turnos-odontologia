@@ -106,6 +106,8 @@ Documentación técnica principal:
 - [Rendimiento y fluidez](docs/rendimiento_y_fluidez.md)
 - [Sistema de diseño](docs/design-system.md)
 - [Interfaz UI/UX V2](docs/ui-ux-v2.md)
+- [Decisión de hosting](docs/proveedor_deploy.md)
+- [Archivos estáticos](docs/staticfiles.md)
 
 ## Estructura Del Repositorio
 
