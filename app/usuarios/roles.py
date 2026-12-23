@@ -97,11 +97,6 @@ def puede_gestionar_historias_clinicas(usuario):
     )
 
 
-def puede_editar_historia_clinica(usuario, historia):
-    odontologo = obtener_odontologo_del_usuario(usuario)
-    return odontologo is not None and historia.odontologo_id == odontologo.pk
-
-
 def puede_reintentar_sincronizacion_google_calendar(usuario, turno):
     if not usuario.is_authenticated:
         return False

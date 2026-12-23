@@ -22,7 +22,6 @@ from .roles import (
     puede_configurar_disponibilidad,
     puede_gestionar_consultorio,
     puede_revisar_solicitudes_publicas,
-    puede_ver_turnos,
 )
 
 
@@ -199,16 +198,3 @@ class InicioView(TemplateView):
     @staticmethod
     def _crear_url_con_query(url, filtros):
         return f"{url}?{urlencode(filtros)}"
-
-
-def obtener_url_inicio_para_usuario(usuario):
-    if puede_gestionar_consultorio(usuario):
-        return reverse("pacientes:lista")
-
-    if puede_ver_turnos(usuario):
-        return reverse("turnos:lista")
-
-    if usuario.is_staff and puede_configurar_disponibilidad(usuario):
-        return reverse("admin:index")
-
-    return reverse("turnos:lista")

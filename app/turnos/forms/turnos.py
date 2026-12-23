@@ -1,12 +1,12 @@
 from django import forms
 from django.db.models import Q
-from django.utils.dateparse import parse_date
 
 from config.form_widgets import HtmlDateInput
 from pacientes.models import Paciente
 from usuarios.roles import obtener_odontologo_del_usuario, puede_gestionar_consultorio
 
 from ..models import Odontologo, TipoTurno, TipoTurnoOdontologo, Turno
+from ..parseo import parsear_fecha
 from ..selectors import obtener_horarios_disponibles
 from ..tipos_turno import aplicar_snapshot_interno
 from .fields import HorarioDisponibleChoiceField, convertir_a_hora
@@ -218,7 +218,7 @@ class HorariosDisponiblesFormMixin:
         if not valor:
             return None
 
-        return parse_date(str(valor))
+        return parsear_fecha(str(valor))
 
     def _obtener_duracion_minutos(self, odontologo):
         valor = self._obtener_valor("duracion_minutos")

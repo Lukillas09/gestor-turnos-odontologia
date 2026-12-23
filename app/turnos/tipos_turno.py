@@ -1,4 +1,4 @@
-from .models import ConfiguracionAgendaInteligente, TipoTurno, TipoTurnoOdontologo, Turno
+from .models import TipoTurno, TipoTurnoOdontologo, Turno
 from .smart_scheduling import ALGORITMO_HORARIO_VERSION
 
 
@@ -37,10 +37,6 @@ def obtener_configuracion_tipo_publica(odontologo, tipo_turno, *, bloquear=False
     if not tipo_turno_id:
         return None
     return queryset.filter(tipo_turno_id=tipo_turno_id).first()
-
-
-def obtener_o_crear_configuracion_agenda(odontologo):
-    return ConfiguracionAgendaInteligente.objects.get_or_create(odontologo=odontologo)[0]
 
 
 def aplicar_snapshot_publico(turno, configuracion_tipo, candidato):

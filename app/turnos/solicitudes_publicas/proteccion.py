@@ -14,7 +14,11 @@ from turnos.public_access.exceptions import (
     RETRY_AFTER_PROTECCION_PUBLICA_SECONDS,
     ProteccionPublicaNoDisponible,
 )
-from turnos.public_access.rate_limit import incrementar_limite, leer_contador
+from turnos.public_access.rate_limit import (
+    incrementar_limite,
+    leer_contador,
+    normalizar_ahora,
+)
 from turnos.public_access.tokens import hash_valor_publico, obtener_ip_cliente
 
 logger = logging.getLogger(__name__)
@@ -203,7 +207,7 @@ def adquirir_idempotencia(request, token, ahora=None):
         logger.warning("Token de idempotencia inválido. reason=idempotency_invalid_timestamp")
         raise IdempotenciaSolicitudPublicaInvalida() from None
 
-    momento = _normalizar_ahora(ahora)
+    momento = normalizar_ahora(ahora)
     token_expira_en = datetime.fromtimestamp(creado_en_epoch, tz=UTC) + timedelta(
         seconds=settings.TURNOS_PUBLIC_BOOKING_IDEMPOTENCY_SECONDS
     )
@@ -433,15 +437,6 @@ def _obtener_clave_token_session(tokens, token, token_hash):
         return token
 
     return ""
-
-
-def _normalizar_ahora(ahora):
-    momento = ahora or timezone.now()
-
-    if timezone.is_naive(momento):
-        raise ValueError("El instante debe incluir zona horaria.")
-
-    return momento.astimezone(UTC)
 
 
 def _hash_ip(request):

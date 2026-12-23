@@ -181,23 +181,6 @@ def actualizar_historia_borrador(
 
 
 @transaction.atomic
-def crear_version_historia(*, historia, usuario, motivo, request=None):
-    historia = (
-        HistoriaClinica.objects.select_for_update(of=("self",))
-        .select_related("paciente", "odontologo", "odontologo__usuario")
-        .get(pk=historia.pk)
-    )
-    if not puede_editar_historia_clinica(usuario, historia):
-        raise PermissionDenied("No tenés permiso para versionar esta entrada clínica.")
-    return _crear_version_bloqueada(
-        historia,
-        usuario=usuario,
-        motivo=motivo,
-        request=request,
-    )
-
-
-@transaction.atomic
 def finalizar_historia_clinica(*, historia, usuario, request=None):
     referencia = HistoriaClinica.objects.only("paciente_id").get(pk=historia.pk)
     Paciente.objects.select_for_update().get(pk=referencia.paciente_id)
@@ -409,15 +392,11 @@ def construir_snapshot_historia(historia):
 
 
 def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
-    historia = (
-        HistoriaClinica.objects.select_related(
-            "paciente",
-            "odontologo",
-            "odontologo__usuario",
-        )
-        .prefetch_related("adjuntos", "estados_dentales", "versiones", "enmiendas")
-        .get(pk=historia.pk)
-    )
+    historia = HistoriaClinica.objects.select_related(
+        "paciente",
+        "odontologo",
+        "odontologo__usuario",
+    ).get(pk=historia.pk)
     errores = []
     tipos_error = []
 
@@ -425,6 +404,31 @@ def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
         errores.append(mensaje)
         tipos_error.append(tipo)
 
+    _verificar_estado_asiento(historia, agregar_error)
+    _verificar_folios_del_paciente(historia, agregar_error)
+
+    versiones = list(historia.versiones.order_by("numero_version", "creado_en"))
+    hash_anterior = _verificar_cadena_versiones(versiones, agregar_error)
+
+    enmiendas = list(historia.enmiendas.order_by("numero_enmienda", "creado_en"))
+    _verificar_cadena_enmiendas(historia, enmiendas, hash_anterior, agregar_error)
+
+    _verificar_snapshot_actual(historia, versiones, agregar_error)
+
+    adjuntos = list(historia.adjuntos.order_by("pk"))
+    _verificar_adjuntos(adjuntos, verificar_adjuntos, agregar_error)
+
+    return {
+        "valida": not errores,
+        "errores": errores,
+        "tipos_error": sorted(set(tipos_error)),
+        "versiones_verificadas": len(versiones),
+        "enmiendas_verificadas": len(enmiendas),
+        "adjuntos_verificados": len(adjuntos) if verificar_adjuntos else 0,
+    }
+
+
+def _verificar_estado_asiento(historia, agregar_error):
     estado_borrador_incoherente = historia.borrador and (
         historia.bloqueada_para_edicion
         or historia.finalizada_en is not None
@@ -441,6 +445,8 @@ def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
     if estado_borrador_incoherente or estado_final_incoherente:
         agregar_error("ESTADO_INCOHERENTE", "El estado del asiento clínico es incoherente.")
 
+
+def _verificar_folios_del_paciente(historia, agregar_error):
     folios = list(
         HistoriaClinica._base_manager.filter(
             paciente_id=historia.paciente_id,
@@ -456,7 +462,9 @@ def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
             "La secuencia de folios del paciente no es continua.",
         )
 
-    versiones = list(historia.versiones.order_by("numero_version", "creado_en"))
+
+def _verificar_cadena_versiones(versiones, agregar_error):
+    """Verifica la cadena de versiones y devuelve el último hash para encadenar enmiendas."""
     hash_anterior = ""
 
     if not versiones:
@@ -492,7 +500,10 @@ def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
             )
         hash_anterior = version.hash_integridad
 
-    enmiendas = list(historia.enmiendas.order_by("numero_enmienda", "creado_en"))
+    return hash_anterior
+
+
+def _verificar_cadena_enmiendas(historia, enmiendas, hash_anterior, agregar_error):
     if enmiendas and historia.borrador:
         agregar_error(
             "ENMIENDA_EN_BORRADOR",
@@ -526,20 +537,25 @@ def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
             )
         hash_anterior = enmienda.hash_integridad
 
-    if versiones:
-        snapshot_actual = _construir_snapshot_actual_para_verificacion(
-            historia,
-            snapshot_sellado=versiones[-1].snapshot,
-        )
-        if serializar_json_canonico(snapshot_actual) != serializar_json_canonico(
-            versiones[-1].snapshot
-        ):
-            agregar_error(
-                "SNAPSHOT_ACTUAL_NO_COINCIDE",
-                "El asiento actual no coincide con su última versión.",
-            )
 
-    adjuntos = list(historia.adjuntos.order_by("pk"))
+def _verificar_snapshot_actual(historia, versiones, agregar_error):
+    if not versiones:
+        return
+
+    snapshot_actual = _construir_snapshot_actual_para_verificacion(
+        historia,
+        snapshot_sellado=versiones[-1].snapshot,
+    )
+    if serializar_json_canonico(snapshot_actual) != serializar_json_canonico(
+        versiones[-1].snapshot
+    ):
+        agregar_error(
+            "SNAPSHOT_ACTUAL_NO_COINCIDE",
+            "El asiento actual no coincide con su última versión.",
+        )
+
+
+def _verificar_adjuntos(adjuntos, verificar_contenido, agregar_error):
     for adjunto in adjuntos:
         if not adjunto.sha256:
             agregar_error(
@@ -547,7 +563,7 @@ def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
                 f"El adjunto {adjunto.pk} no tiene SHA-256 registrado.",
             )
             continue
-        if not verificar_adjuntos:
+        if not verificar_contenido:
             continue
         try:
             observado = _sha256_adjunto(adjunto)
@@ -562,15 +578,6 @@ def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
                 "ADJUNTO_SHA256_INVALIDO",
                 f"El SHA-256 del adjunto {adjunto.pk} no coincide.",
             )
-
-    return {
-        "valida": not errores,
-        "errores": errores,
-        "tipos_error": sorted(set(tipos_error)),
-        "versiones_verificadas": len(versiones),
-        "enmiendas_verificadas": len(enmiendas),
-        "adjuntos_verificados": len(adjuntos) if verificar_adjuntos else 0,
-    }
 
 
 def verificar_integridad_historia_auditada(

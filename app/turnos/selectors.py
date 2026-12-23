@@ -12,9 +12,7 @@ def obtener_turnos_del_dia(fecha, odontologo=None, busqueda=""):
     if odontologo:
         turnos = turnos.filter(odontologo=odontologo)
 
-    turnos = _filtrar_turnos_por_busqueda(turnos, busqueda)
-
-    return turnos
+    return _filtrar_turnos_por_busqueda(turnos, busqueda)
 
 
 def obtener_bloques_agenda_del_dia(
@@ -164,9 +162,7 @@ def obtener_turnos_de_la_semana_como_queryset(
     if odontologo:
         turnos = turnos.filter(odontologo=odontologo)
 
-    turnos = _filtrar_turnos_por_busqueda(turnos, busqueda)
-
-    return turnos
+    return _filtrar_turnos_por_busqueda(turnos, busqueda)
 
 
 def obtener_resumen_estados(turnos):
@@ -383,11 +379,7 @@ def _obtener_horarios_del_bloque(
 
 
 def _se_solapa_con_turnos(inicio, fin, turnos):
-    for turno in turnos:
-        if inicio < turno.fecha_hora_fin and fin > turno.fecha_hora_inicio:
-            return True
-
-    return False
+    return any(inicio < turno.fecha_hora_fin and fin > turno.fecha_hora_inicio for turno in turnos)
 
 
 def _se_solapa_con_excepciones(fecha, hora_inicio, hora_fin, excepciones):

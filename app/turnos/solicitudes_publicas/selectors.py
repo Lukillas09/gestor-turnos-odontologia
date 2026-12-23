@@ -1,12 +1,6 @@
 from turnos.models import SolicitudTurnoPublica
 
 
-def obtener_solicitudes_publicas_pendientes():
-    return SolicitudTurnoPublica.objects.filter(
-        estado_revision=SolicitudTurnoPublica.EstadoRevision.PENDIENTE,
-    )
-
-
 def obtener_alertas_administrativas_publicas():
     return obtener_solicitudes_publicas_para_bandeja().filter(
         estado_revision=SolicitudTurnoPublica.EstadoRevision.PENDIENTE,

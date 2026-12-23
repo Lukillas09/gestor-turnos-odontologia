@@ -8,7 +8,6 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
@@ -41,6 +40,7 @@ from ..models import (
     Turno,
     normalizar_error_google_calendar_para_usuario,
 )
+from ..parseo import parsear_fecha
 from ..selectors import obtener_horarios_disponibles
 from ..services import (
     actualizar_turno_desde_formulario,
@@ -169,7 +169,7 @@ class HorariosDisponiblesJsonView(VerTurnosRequeridoMixin, View):
         if not valor:
             return None
 
-        return parse_date(valor)
+        return parsear_fecha(valor)
 
     @staticmethod
     def _obtener_duracion_minutos(valor, odontologo):

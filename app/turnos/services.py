@@ -125,10 +125,6 @@ def reprogramar_turno(turno, datos, *, agenda_ya_bloqueada=False):
     return turno
 
 
-def confirmar_turno(turno):
-    return confirmar_turno_con_duracion(turno, turno.duracion_minutos)
-
-
 def confirmar_turno_con_duracion(turno, duracion_minutos):
     try:
         duracion = int(duracion_minutos)
@@ -341,10 +337,6 @@ def _normalizar_momento(momento):
         return timezone.make_aware(momento, zona_horaria)
 
     return timezone.localtime(momento, zona_horaria)
-
-
-def crear_solicitud_turno_publica(datos):
-    return crear_solicitud_publica_de_turno(datos).turno
 
 
 def crear_solicitud_turno_publica_resultado(datos):

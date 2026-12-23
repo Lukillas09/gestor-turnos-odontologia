@@ -4,6 +4,7 @@ from secrets import token_urlsafe
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password
 from django.contrib.auth.models import Group
@@ -28,6 +29,7 @@ from turnos.excepciones import (
     validar_intervalo_reserva_publica,
 )
 from turnos.forms import RevisionYConfirmacionTurnoPublicoForm, SolicitudTurnoPublicaForm
+from turnos.forms.fields import HorarioDisponibleChoiceField, convertir_a_hora
 from turnos.google_calendar_sync import ResultadoSincronizacionGoogleCalendar
 from turnos.models import (
     AccionPublicaTurno,
@@ -417,6 +419,15 @@ class TurnoViewsTests(TestCase):
             response.json()["mensaje"],
             "Elegí odontólogo y fecha para ver horarios disponibles.",
         )
+
+    def test_horarios_disponibles_json_trata_fecha_inexistente_como_faltante(self):
+        response = self.client.get(
+            reverse("turnos:horarios_disponibles"),
+            {"odontologo": self.odontologo.pk, "fecha": "2026-02-30"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["horarios"], [])
 
     def test_creacion_de_turno_valido(self):
         response = self.client.post(
@@ -2153,6 +2164,45 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertFalse(data["ok"])
         self.assertEqual(data["codigo"], "fecha_invalida")
         self.assertEqual(data["mensaje"], "Ingresá una fecha válida.")
+
+    def test_endpoint_publico_horarios_maneja_fecha_inexistente(self):
+        response = self.client.get(
+            reverse("turnos:solicitud_publica_horarios"),
+            {"odontologo": self.odontologo.pk, "fecha": "2026-02-30"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["codigo"], "fecha_invalida")
+
+    def test_datos_publicos_redirigen_si_fecha_u_hora_no_existen(self):
+        casos = (
+            ("2026-02-30", "10:00"),
+            (self.fecha_turno.isoformat(), "25:00"),
+        )
+
+        for fecha, hora in casos:
+            with self.subTest(fecha=fecha, hora=hora):
+                response = self.client.get(
+                    reverse("turnos:solicitud_publica_datos"),
+                    {"odontologo": self.odontologo.pk, "fecha": fecha, "hora_inicio": hora},
+                )
+
+                self.assertRedirects(
+                    response,
+                    reverse("turnos:solicitud_publica"),
+                    fetch_redirect_response=False,
+                )
+
+    def test_campo_de_horario_rechaza_hora_inexistente_sin_error_interno(self):
+        campo = HorarioDisponibleChoiceField(
+            choices=[("10:00", "10:00")],
+            coerce=convertir_a_hora,
+        )
+
+        self.assertEqual(campo.clean("10:00"), time(10, 0))
+
+        with self.assertRaises(forms.ValidationError):
+            campo.clean("25:00")
 
     def test_reservar_horario_abre_formulario_de_datos(self):
         self._configurar_contacto_publico()

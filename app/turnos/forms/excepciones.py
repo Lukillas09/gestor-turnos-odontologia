@@ -57,9 +57,7 @@ class ExcepcionAgendaForm(forms.ModelForm):
             self.fields["odontologo"].disabled = True
 
         for campo in self.fields.values():
-            if isinstance(campo.widget, forms.CheckboxInput) or isinstance(
-                campo.widget, forms.HiddenInput
-            ):
+            if isinstance(campo.widget, (forms.CheckboxInput, forms.HiddenInput)):
                 continue
             campo.widget.attrs.setdefault("class", "form-control")
 

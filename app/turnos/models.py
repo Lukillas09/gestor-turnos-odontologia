@@ -226,6 +226,13 @@ class TipoTurnoOdontologo(models.Model):
 
     def clean(self):
         errors = {}
+        self._validar_duracion_y_margen(errors)
+        self._validar_publicacion(errors)
+
+        if errors:
+            raise ValidationError(errors)
+
+    def _validar_duracion_y_margen(self, errors):
         duracion = self.duracion_atencion_minutos
         margen = self.margen_posterior_minutos
 
@@ -244,6 +251,7 @@ class TipoTurnoOdontologo(models.Model):
                 "La duración total bloqueada no puede superar los 240 minutos."
             )
 
+    def _validar_publicacion(self, errors):
         if self.reserva_publica:
             if not self.activo:
                 errors["reserva_publica"] = "La configuración debe estar activa para publicarse."
@@ -253,9 +261,6 @@ class TipoTurnoOdontologo(models.Model):
                 not self.tipo_turno.activo or not self.tipo_turno.visible_publicamente
             ):
                 errors["tipo_turno"] = "El tipo debe estar activo y visible públicamente."
-
-        if errors:
-            raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -577,7 +582,19 @@ class ExcepcionAgenda(models.Model):
 
     def clean(self):
         errors = {}
+        self._validar_rango_de_fechas(errors)
+        self._validar_horario(errors)
 
+        if self.odontologo_id and self.odontologo and not self.odontologo.activo:
+            errors["odontologo"] = "No se pueden cargar excepciones para odontólogos inactivos."
+
+        if not errors and self.activo:
+            self._validar_duplicado_activo(errors)
+
+        if errors:
+            raise ValidationError(errors)
+
+    def _validar_rango_de_fechas(self, errors):
         if self.fecha_desde and self.fecha_hasta:
             if self.fecha_hasta < self.fecha_desde:
                 errors["fecha_hasta"] = (
@@ -592,6 +609,7 @@ class ExcepcionAgenda(models.Model):
                     "No se pueden crear excepciones activas totalmente vencidas."
                 )
 
+    def _validar_horario(self, errors):
         if self.todo_el_dia:
             self.hora_inicio = None
             self.hora_fin = None
@@ -599,15 +617,6 @@ class ExcepcionAgenda(models.Model):
             errors["hora_inicio"] = "Indicá hora de inicio y fin para un bloqueo parcial."
         elif self.hora_inicio >= self.hora_fin:
             errors["hora_fin"] = "La hora de fin debe ser posterior al inicio."
-
-        if self.odontologo_id and self.odontologo and not self.odontologo.activo:
-            errors["odontologo"] = "No se pueden cargar excepciones para odontólogos inactivos."
-
-        if not errors and self.activo:
-            self._validar_duplicado_activo(errors)
-
-        if errors:
-            raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -765,23 +774,8 @@ class Turno(models.Model):
         return self.hora_fin_bloqueada
 
     @property
-    def sincronizado_con_google_calendar(self):
-        return bool(self.google_calendar_event_id)
-
-    @property
-    def recordatorio_email_enviado(self):
-        return self.recordatorio_email_enviado_en is not None
-
-    @property
     def tiene_solicitud_publica(self):
         return hasattr(self, "solicitud_publica")
-
-    @property
-    def solicitud_publica_revisada(self):
-        if not self.tiene_solicitud_publica:
-            return False
-
-        return not self.solicitud_publica.esta_pendiente_revision
 
     @property
     def tiene_datos_publicos_pendientes_revision(self):
@@ -805,13 +799,18 @@ class Turno(models.Model):
                     "La duración de atención más el margen debe coincidir con el tiempo bloqueado."
                 )
 
-        if not errors and self.fecha and self.hora_inicio and self.odontologo_id:
-            if self.estado != self.Estado.CANCELADO:
-                self._validar_paciente_activo(errors)
-                self._validar_odontologo_activo(errors)
-                self._validar_disponibilidad(errors)
-                self._validar_excepciones_agenda(errors)
-                self._validar_solapamiento(errors)
+        if (
+            not errors
+            and self.fecha
+            and self.hora_inicio
+            and self.odontologo_id
+            and self.estado != self.Estado.CANCELADO
+        ):
+            self._validar_paciente_activo(errors)
+            self._validar_odontologo_activo(errors)
+            self._validar_disponibilidad(errors)
+            self._validar_excepciones_agenda(errors)
+            self._validar_solapamiento(errors)
 
         if errors:
             raise ValidationError(errors)
@@ -1219,14 +1218,6 @@ class SolicitudTurnoPublica(models.Model):
     @property
     def esta_pendiente_revision(self):
         return self.estado_revision == self.EstadoRevision.PENDIENTE
-
-    @property
-    def tiene_turno(self):
-        return self.turno_id is not None
-
-    @property
-    def es_alerta_administrativa(self):
-        return self.esta_pendiente_revision and self.turno_id is None
 
     def __str__(self):
         return f"Solicitud publica {self.creado_en:%Y-%m-%d} - {self.paciente}"

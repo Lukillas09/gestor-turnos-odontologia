@@ -125,7 +125,7 @@ def crear_solicitud_publica_de_turno(datos):
                 )
         else:
             odontologo = datos["odontologo"]
-            _validar_maximo_pendientes_publicos(paciente, datos)
+            _validar_maximo_pendientes_publicos(paciente)
             campos_turno = {
                 "paciente": paciente,
                 "odontologo": odontologo,
@@ -372,7 +372,7 @@ def _obtener_alerta_administrativa_duplicada(paciente):
     )
 
 
-def _validar_maximo_pendientes_publicos(paciente, datos):
+def _validar_maximo_pendientes_publicos(paciente):
     limite = settings.TURNOS_PUBLIC_BOOKING_MAX_PENDING_PER_DNI
 
     if limite <= 0:
@@ -773,18 +773,7 @@ def _aplicar_revision_solicitud_bloqueada(
     campos_a_actualizar = set(campos_a_actualizar or [])
 
     if accion == "mantener_pendiente":
-        solicitud.estado_revision = SolicitudTurnoPublica.EstadoRevision.PENDIENTE
-        solicitud.requiere_revision = True
-        solicitud.observaciones_revision = observaciones.strip()
-        solicitud.save(
-            update_fields=[
-                "estado_revision",
-                "requiere_revision",
-                "observaciones_revision",
-                "actualizado_en",
-            ]
-        )
-        return solicitud
+        return _mantener_solicitud_pendiente(solicitud, observaciones)
 
     campos_no_permitidos = campos_a_actualizar - campos_validos
     if campos_no_permitidos:
@@ -796,47 +785,15 @@ def _aplicar_revision_solicitud_bloqueada(
             raise ValidationError("Solo se pueden aplicar campos con diferencias detectadas.")
 
     campos_actualizados = []
-    campos_guardado_paciente = set()
 
     if accion == "aplicar_campos":
-        for campo in campos_validos & campos_a_actualizar:
-            valor_enviado = getattr(solicitud, f"{campo}_enviado")
-
-            if campo == "email":
-                email_enviado = (valor_enviado or "").strip()
-                email_actual_normalizado = normalizar_email_para_comparacion(paciente.email)
-                email_enviado_normalizado = normalizar_email_para_comparacion(email_enviado)
-
-                if email_actual_normalizado == email_enviado_normalizado:
-                    continue
-
-                paciente.email = email_enviado
-                paciente.email_verificado_en = None
-                campos_guardado_paciente.update({"email", "email_verificado_en"})
-                campos_actualizados.append(campo)
-                continue
-
-            setattr(paciente, campo, valor_enviado)
-            campos_guardado_paciente.add(campo)
-            campos_actualizados.append(campo)
-
-        if campos_guardado_paciente:
-            paciente.save(update_fields=[*sorted(campos_guardado_paciente), "actualizado_en"])
-            solicitud.estado_revision = SolicitudTurnoPublica.EstadoRevision.CAMBIOS_APLICADOS
-        else:
-            solicitud.estado_revision = SolicitudTurnoPublica.EstadoRevision.REVISADA_SIN_CAMBIOS
-    elif accion == "validar_paciente":
-        paciente.estado_validacion_datos = Paciente.EstadoValidacionDatos.VALIDADO
-        paciente.validado_por = usuario
-        paciente.validado_en = timezone.now()
-        paciente.save(
-            update_fields=[
-                "estado_validacion_datos",
-                "validado_por",
-                "validado_en",
-                "actualizado_en",
-            ]
+        campos_actualizados = _aplicar_campos_enviados_al_paciente(
+            solicitud,
+            paciente,
+            campos_validos & campos_a_actualizar,
         )
+    elif accion == "validar_paciente":
+        _marcar_paciente_validado(paciente, usuario)
         solicitud.estado_revision = SolicitudTurnoPublica.EstadoRevision.REVISADA_SIN_CAMBIOS
     elif accion == "rechazar":
         solicitud.estado_revision = SolicitudTurnoPublica.EstadoRevision.RECHAZADA
@@ -862,6 +819,70 @@ def _aplicar_revision_solicitud_bloqueada(
         ]
     )
     return solicitud
+
+
+def _mantener_solicitud_pendiente(solicitud, observaciones):
+    solicitud.estado_revision = SolicitudTurnoPublica.EstadoRevision.PENDIENTE
+    solicitud.requiere_revision = True
+    solicitud.observaciones_revision = observaciones.strip()
+    solicitud.save(
+        update_fields=[
+            "estado_revision",
+            "requiere_revision",
+            "observaciones_revision",
+            "actualizado_en",
+        ]
+    )
+    return solicitud
+
+
+def _aplicar_campos_enviados_al_paciente(solicitud, paciente, campos):
+    """Copia al paciente los campos elegidos y devuelve cuáles se modificaron."""
+    campos_actualizados = []
+    campos_guardado_paciente = set()
+
+    for campo in campos:
+        valor_enviado = getattr(solicitud, f"{campo}_enviado")
+
+        if campo == "email":
+            email_enviado = (valor_enviado or "").strip()
+            email_actual_normalizado = normalizar_email_para_comparacion(paciente.email)
+            email_enviado_normalizado = normalizar_email_para_comparacion(email_enviado)
+
+            if email_actual_normalizado == email_enviado_normalizado:
+                continue
+
+            paciente.email = email_enviado
+            paciente.email_verificado_en = None
+            campos_guardado_paciente.update({"email", "email_verificado_en"})
+            campos_actualizados.append(campo)
+            continue
+
+        setattr(paciente, campo, valor_enviado)
+        campos_guardado_paciente.add(campo)
+        campos_actualizados.append(campo)
+
+    if campos_guardado_paciente:
+        paciente.save(update_fields=[*sorted(campos_guardado_paciente), "actualizado_en"])
+        solicitud.estado_revision = SolicitudTurnoPublica.EstadoRevision.CAMBIOS_APLICADOS
+    else:
+        solicitud.estado_revision = SolicitudTurnoPublica.EstadoRevision.REVISADA_SIN_CAMBIOS
+
+    return campos_actualizados
+
+
+def _marcar_paciente_validado(paciente, usuario):
+    paciente.estado_validacion_datos = Paciente.EstadoValidacionDatos.VALIDADO
+    paciente.validado_por = usuario
+    paciente.validado_en = timezone.now()
+    paciente.save(
+        update_fields=[
+            "estado_validacion_datos",
+            "validado_por",
+            "validado_en",
+            "actualizado_en",
+        ]
+    )
 
 
 def _campos_actualizables_revision():

@@ -460,9 +460,7 @@ class RevisionYConfirmacionTurnoPublicoForm(ConfirmacionTurnoForm):
                 self.fields.pop("campos", None)
 
         for campo in self.fields.values():
-            if isinstance(campo.widget, forms.RadioSelect) or isinstance(
-                campo.widget, forms.CheckboxSelectMultiple
-            ):
+            if isinstance(campo.widget, (forms.RadioSelect, forms.CheckboxSelectMultiple)):
                 continue
             campo.widget.attrs.setdefault("class", "form-control")
 

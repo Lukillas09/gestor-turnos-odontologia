@@ -43,7 +43,7 @@ def incrementar_limite(nombre, sujeto_hash, limite, ventana_segundos, ahora=None
             identificador_ventana=f"{CACHE_PREFIX}:{nombre}:disabled",
         )
 
-    momento = _normalizar_ahora(ahora)
+    momento = normalizar_ahora(ahora)
     ventana_inicio, expira_en = calcular_ventana_fija(momento, ventana_segundos)
     identificador = _identificador_ventana(nombre, sujeto_hash, ventana_inicio)
 
@@ -69,7 +69,7 @@ def incrementar_limite(nombre, sujeto_hash, limite, ventana_segundos, ahora=None
 
 def leer_contador(nombre, sujeto_hash, ventana_segundos, ahora=None):
     _validar_identidad(nombre, sujeto_hash)
-    momento = _normalizar_ahora(ahora)
+    momento = normalizar_ahora(ahora)
     ventana_inicio, _expira_en = calcular_ventana_fija(momento, ventana_segundos)
 
     try:
@@ -94,7 +94,7 @@ def calcular_ventana_fija(ahora, ventana_segundos):
     if ventana_segundos <= 0:
         raise ValueError("La ventana debe ser mayor a cero.")
 
-    momento = _normalizar_ahora(ahora)
+    momento = normalizar_ahora(ahora)
     epoch = int(momento.timestamp())
     inicio_epoch = epoch - (epoch % ventana_segundos)
     ventana_inicio = datetime.fromtimestamp(inicio_epoch, tz=UTC)
@@ -149,7 +149,7 @@ def _incrementar_fila(limite, *, expira_en, ahora):
     return limite.contador
 
 
-def _normalizar_ahora(ahora):
+def normalizar_ahora(ahora):
     momento = ahora or timezone.now()
 
     if timezone.is_naive(momento):

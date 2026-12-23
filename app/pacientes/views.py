@@ -989,9 +989,6 @@ class PacienteArchiveView(ArchivarPacientesRequeridoMixin, FormView):
     def _turnos_que_bloquean_archivo(self):
         return self.paciente.turnos.filter(estado__in=self.estados_que_bloquean_archivo)
 
-    def _tiene_datos_clinicos(self):
-        return self._cantidad_historias_clinicas() > 0 or self._tiene_ficha_odontologica()
-
     def _cantidad_historias_clinicas(self):
         return self.paciente.historias_clinicas.count()
 

@@ -19,7 +19,7 @@ from ..selectors import (
 )
 
 
-def construir_excepciones_agenda_contexto(fecha_desde, fecha_hasta, odontologo, usuario):
+def construir_excepciones_agenda_contexto(fecha_desde, fecha_hasta, odontologo):
     excepciones = list(obtener_excepciones_activas(odontologo, fecha_desde, fecha_hasta))
     items = []
 
@@ -79,7 +79,6 @@ class AgendaDiaView(VerTurnosRequeridoMixin, TemplateView):
             fecha,
             fecha,
             odontologo,
-            self.request.user,
         )
         context["resumen_estados"] = obtener_resumen_estados(context["turnos"])
         return context
@@ -126,7 +125,6 @@ class AgendaSemanaView(VerTurnosRequeridoMixin, TemplateView):
             inicio_semana,
             context["fin_semana"],
             odontologo,
-            self.request.user,
         )
         context["resumen_estados"] = obtener_resumen_estados(turnos_semana)
         return context

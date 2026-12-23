@@ -62,8 +62,6 @@ def _leer_cabecera(archivo, bytes_a_leer=16):
 
 
 def _cabecera_es_imagen_permitida(cabecera):
-    return (
-        cabecera.startswith(b"\x89PNG\r\n\x1a\n")
-        or cabecera.startswith(b"\xff\xd8\xff")
-        or (len(cabecera) >= 12 and cabecera[:4] == b"RIFF" and cabecera[8:12] == b"WEBP")
+    return cabecera.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")) or (
+        len(cabecera) >= 12 and cabecera[:4] == b"RIFF" and cabecera[8:12] == b"WEBP"
     )

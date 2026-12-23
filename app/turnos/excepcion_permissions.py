@@ -18,21 +18,6 @@ def puede_ver_excepciones_agenda(usuario):
     )
 
 
-def puede_crear_excepcion_agenda(usuario, odontologo=None):
-    if not usuario.is_authenticated:
-        return False
-
-    if puede_gestionar_excepciones_globales(usuario):
-        return True
-
-    odontologo_usuario = obtener_odontologo_del_usuario(usuario)
-    return (
-        odontologo_usuario is not None
-        and odontologo is not None
-        and odontologo.pk == odontologo_usuario.pk
-    )
-
-
 def puede_modificar_excepcion_agenda(usuario, excepcion):
     if not usuario.is_authenticated:
         return False

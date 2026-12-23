@@ -337,8 +337,9 @@ _booking_hard_limits = [
     if limite > 0
 ]
 
-if _booking_hard_limits and TURNOS_PUBLIC_BOOKING_TURNSTILE_AFTER_ATTEMPTS > min(
+if (
     _booking_hard_limits
+    and min(_booking_hard_limits) < TURNOS_PUBLIC_BOOKING_TURNSTILE_AFTER_ATTEMPTS
 ):
     raise RuntimeError(
         "TURNOS_PUBLIC_BOOKING_TURNSTILE_AFTER_ATTEMPTS debe ser menor o igual "

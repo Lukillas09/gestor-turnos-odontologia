@@ -74,7 +74,7 @@ Flujo:
 Servicio principal:
 
 ```python
-crear_solicitud_turno_publica(datos)
+crear_solicitud_turno_publica_resultado(datos)
 ```
 
 Internamente delega en el caso de uso transaccional `crear_solicitud_publica_de_turno(datos)`, que crea el paciente nuevo cuando corresponde, bloquea pacientes existentes con `select_for_update()`, maneja carreras por DNI duplicado, recalcula pendientes dentro de la transacción, bloquea la agenda técnica del odontólogo y agenda notificaciones con `transaction.on_commit()`.

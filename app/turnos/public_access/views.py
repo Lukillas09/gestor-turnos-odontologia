@@ -4,7 +4,6 @@ from django.core.exceptions import ValidationError
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.formats import date_format
 from django.views import View
 from django.views.generic import FormView, TemplateView
@@ -22,6 +21,7 @@ from turnos.forms import (
 from turnos.integrations.turnstile import validar_turnstile
 from turnos.mixins import PublicShellMixin
 from turnos.models import AccionPublicaTurno
+from turnos.parseo import parsear_fecha
 from turnos.public_access.exceptions import (
     MENSAJE_PROTECCION_PUBLICA_NO_DISPONIBLE,
     RETRY_AFTER_PROTECCION_PUBLICA_SECONDS,
@@ -336,7 +336,7 @@ class HorariosReprogramacionPublicaJsonView(
         if accion is None:
             return JsonResponse({"horarios": [], "mensaje": MENSAJE_ACCION_INVALIDA}, status=403)
 
-        fecha = parse_date(request.GET.get("fecha") or "")
+        fecha = parsear_fecha(request.GET.get("fecha") or "")
 
         if not fecha:
             return JsonResponse(

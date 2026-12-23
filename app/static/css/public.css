@@ -678,17 +678,14 @@
     background: var(--preview-color, var(--primary));
 }
 
-.consultorio-preview-meta,
-.consultorio-public-contact {
+.consultorio-preview-meta {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
 }
 
-.consultorio-preview-meta span,
-.consultorio-public-contact span,
-.consultorio-public-contact a {
+.consultorio-preview-meta span {
     display: inline-flex;
     border: 1px solid var(--line);
     border-radius: 999px;
@@ -698,26 +695,6 @@
     font-size: 13px;
     font-weight: 700;
     text-decoration: none;
-}
-
-.consultorio-public-card {
-    display: grid;
-    gap: 12px;
-    margin-top: 18px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 16px;
-    background: var(--surface);
-    box-shadow: var(--shadow);
-}
-
-.consultorio-policy {
-    margin-top: 18px;
-    border-left: 4px solid var(--line);
-    padding: 14px 16px;
-    background: #ffffff;
-    color: var(--muted);
-    white-space: pre-line;
 }
 
 .sr-only {
