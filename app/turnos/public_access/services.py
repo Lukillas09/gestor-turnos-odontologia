@@ -212,7 +212,7 @@ def _regenerar_y_programar_codigo(desafio_id):
     try:
         with transaction.atomic():
             desafio = (
-                DesafioAccesoPublicoTurnos.objects.select_for_update()
+                DesafioAccesoPublicoTurnos.objects.select_for_update(of=("self",))
                 .select_related("paciente")
                 .get(pk=desafio_id)
             )
