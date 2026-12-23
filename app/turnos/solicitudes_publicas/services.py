@@ -566,7 +566,7 @@ def revisar_y_confirmar_solicitud_publica(
             .get(pk=referencia["turno_id"])
         )
         solicitud = (
-            SolicitudTurnoPublica.objects.select_for_update()
+            SolicitudTurnoPublica.objects.select_for_update(of=("self",))
             .select_related("paciente", "turno", "turno__odontologo", "turno__odontologo__usuario")
             .get(pk=solicitud_id)
         )
@@ -642,7 +642,7 @@ def rechazar_solicitud_publica_y_cancelar_turno(solicitud_id, usuario, motivo):
             turno = Turno.objects.select_for_update().get(pk=referencia["turno_id"])
 
         solicitud = (
-            SolicitudTurnoPublica.objects.select_for_update()
+            SolicitudTurnoPublica.objects.select_for_update(of=("self",))
             .select_related("paciente", "turno", "turno__odontologo")
             .get(pk=solicitud_id)
         )

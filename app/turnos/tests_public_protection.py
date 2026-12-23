@@ -882,6 +882,37 @@ class LimpiarProteccionesPublicasCommandTests(TestCase):
 class ProteccionesPublicasPostgreSQLTests(TransactionTestCase):
     reset_sequences = True
 
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_reenviar_codigo_responde_igual_para_paciente_y_dni_inexistente(self):
+        paciente = Paciente.objects.create(
+            nombre="Paciente",
+            apellido="Reenvio",
+            documento="76543112",
+            email="reenvio@example.test",
+        )
+        respuestas = []
+
+        for destinatario in (paciente, None):
+            canal = DesafioAccesoPublicoTurnos.Canal
+            desafio = DesafioAccesoPublicoTurnos.objects.create(
+                paciente=destinatario,
+                canal=canal.EMAIL if destinatario else canal.FICTICIO,
+                codigo_hash=make_password("123456"),
+                expira_en=timezone.now() + timedelta(minutes=10),
+                ip_hash="a" * 64,
+                dni_hash="b" * 64,
+            )
+            session = self.client.session
+            session[PUBLIC_ACCESS_PENDING_CHALLENGE_KEY] = str(desafio.pk)
+            session.save()
+            respuesta = self.client.post(
+                reverse("turnos:acceso_publico_verificar"), {"accion": "reenviar"}
+            )
+            respuestas.append((respuesta.status_code, respuesta.headers.get("Location")))
+
+        self.assertEqual(respuestas, [(302, reverse("turnos:acceso_publico_verificar"))] * 2)
+        self.assertEqual([correo.to for correo in mail.outbox], [["reenvio@example.test"]])
+
     def test_incrementos_concurrentes_mismo_sujeto_son_exactos(self):
         cantidad = 6
         barrera = Barrier(cantidad)

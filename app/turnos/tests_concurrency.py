@@ -31,7 +31,11 @@ from turnos.public_access.services import (
     reprogramar_turno_publico_seguro,
 )
 from turnos.services import confirmar_turno_con_duracion
-from turnos.solicitudes_publicas.services import crear_solicitud_publica_de_turno
+from turnos.solicitudes_publicas.services import (
+    crear_solicitud_publica_de_turno,
+    rechazar_solicitud_publica_y_cancelar_turno,
+    revisar_y_confirmar_solicitud_publica,
+)
 from turnos.tests import crear_idempotency_token_para_cliente
 
 
@@ -255,6 +259,49 @@ class AgendaConcurrentePostgreSQLTests(TransactionTestCase):
         self.assertEqual(sum(resultados), 1)
         self.assertIn(turno.estado, {Turno.Estado.CANCELADO, Turno.Estado.CONFIRMADO})
         self.assertEqual(bool(accion.utilizado_en), turno.estado == Turno.Estado.CANCELADO)
+
+    def test_dos_recepcionistas_confirman_la_misma_solicitud_publica_una_sola_vez(self):
+        solicitud = self._crear_solicitud_publica()
+        usuario = self.odontologo_a.usuario
+        barrera = Barrier(2)
+
+        def confirmar(_indice):
+            barrera.wait(timeout=10)
+            try:
+                revisar_y_confirmar_solicitud_publica(
+                    solicitud.pk, usuario, "validar_paciente", duracion_minutos=30
+                )
+                return "confirmada"
+            except ValidationError:
+                return "ya revisada"
+
+        with (
+            patch("turnos.solicitudes_publicas.services.programar_integraciones_turno") as avisar,
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            resultados = list(
+                executor.map(lambda indice: self._en_worker(confirmar, indice), range(2))
+            )
+
+        solicitud.refresh_from_db()
+        self.assertCountEqual(resultados, ["confirmada", "ya revisada"])
+        self.assertEqual(solicitud.turno.estado, Turno.Estado.CONFIRMADO)
+        self.assertNotEqual(
+            solicitud.estado_revision, SolicitudTurnoPublica.EstadoRevision.PENDIENTE
+        )
+        avisar.assert_called_once()
+
+    def test_rechazar_solicitud_publica_cancela_el_turno(self):
+        solicitud = self._crear_solicitud_publica()
+
+        with patch("turnos.solicitudes_publicas.services.programar_integraciones_turno"):
+            rechazar_solicitud_publica_y_cancelar_turno(
+                solicitud.pk, self.odontologo_a.usuario, "Datos falsos"
+            )
+
+        solicitud.refresh_from_db()
+        self.assertEqual(solicitud.turno.estado, Turno.Estado.CANCELADO)
+        self.assertEqual(solicitud.estado_revision, SolicitudTurnoPublica.EstadoRevision.RECHAZADA)
 
     def test_doble_click_crea_una_solicitud_y_reutiliza_la_misma(self):
         barrera = Barrier(2)
@@ -573,6 +620,13 @@ class AgendaConcurrentePostgreSQLTests(TransactionTestCase):
             duracion_minutos=30,
             estado=Turno.Estado.PENDIENTE,
         )
+
+    def _crear_solicitud_publica(self):
+        with patch("turnos.solicitudes_publicas.services._notificar_solicitud"):
+            crear_solicitud_publica_de_turno(
+                self._datos_publicos(1, self.odontologo_a, time(10, 0))
+            )
+        return SolicitudTurnoPublica.objects.get()
 
     def _crear_accion(self, turno, tipo_accion):
         token = f"token-concurrente-{turno.pk}-{tipo_accion}"
