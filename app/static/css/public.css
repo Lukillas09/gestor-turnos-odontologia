@@ -347,6 +347,11 @@
     text-transform: uppercase;
 }
 
+/* Con `hidden`, el body pasa a ser el contenedor de scroll y la barra fija no vuelve al subir. */
+.public-shell-body {
+    overflow-x: clip;
+}
+
 .public-topbar {
     min-height: 88px;
     border-color: var(--public-border);
