@@ -1,12 +1,13 @@
 from django import forms
-from django.utils.dateparse import parse_time
+
+from ..parseo import parsear_hora
 
 
 def convertir_a_hora(valor):
     if hasattr(valor, "hour"):
         return valor
 
-    hora = parse_time(str(valor))
+    hora = parsear_hora(str(valor))
 
     if hora is None:
         raise ValueError("Hora inválida")
@@ -34,4 +35,4 @@ class HorarioDisponibleChoiceField(forms.TypedChoiceField):
         if value in (None, ""):
             return None
 
-        return parse_time(str(value))
+        return parsear_hora(str(value))

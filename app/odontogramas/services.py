@@ -44,7 +44,7 @@ def registrar_estado_dental(
             activo=True,
         ).update(activo=False)
 
-        estado = EstadoDental.objects.create(
+        return EstadoDental.objects.create(
             odontograma=odontograma,
             historia_clinica=historia_clinica,
             diente=diente,
@@ -58,5 +58,3 @@ def registrar_estado_dental(
             realizado=realizado,
             activo=True,
         )
-
-    return estado

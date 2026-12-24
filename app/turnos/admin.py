@@ -264,8 +264,13 @@ class ConfiguracionAgendaInteligenteAdmin(admin.ModelAdmin):
     )
     autocomplete_fields = ("odontologo",)
     readonly_fields = ("actualizado_en",)
-    # Obsoleto desde smart-v2: el motor ofrece todos los horarios válidos y no lo usa.
-    exclude = ("cantidad_horarios_alternativos",)
+
+    # La agenda inteligente ya no existe: estos datos no tienen efecto y quedan solo de consulta.
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
     def has_delete_permission(self, request, obj=None):
         return False

@@ -67,7 +67,6 @@ env:
   GOOGLE_CALENDAR_SCOPES: "https://www.googleapis.com/auth/calendar.events"
   OAUTH_TOKEN_ENCRYPTION_KEY: ""
   ODONTOGRAMA_FEATURE_ENABLED: "False"
-  TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED: "False"
   DATOS_CLINICOS_COMPARTIDOS_ENTRE_ODONTOLOGOS: "False"
   ACCESO_CLINICO_EMERGENCIA_SECONDS: "900"
   CLINICAL_INTEGRITY_ENABLED: "True"
@@ -175,7 +174,7 @@ jobs:
           turnos.tests_patient_visible_end
           turnos.tests_post_commit_integrations
           turnos.tests_public_protection
-          turnos.tests_smart_scheduling
+          turnos.tests_tipos_turno
           turnos.tests_concurrency
           --verbosity 2
 
@@ -247,7 +246,6 @@ jobs:
           indicaciones.tests
           turnos.tests_concurrency.AgendaConcurrentePostgreSQLTests
           turnos.tests_public_protection.ProteccionesPublicasPostgreSQLTests
-          turnos.tests_smart_scheduling.AgendaInteligentePostgreSQLTests
           --verbosity 2
 
   security:

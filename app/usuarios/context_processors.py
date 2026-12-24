@@ -15,6 +15,51 @@ from .roles import (
     puede_ver_turnos,
 )
 
+SECCIONES_POR_NAMESPACE = {
+    "pacientes": "pacientes",
+    "historias": "pacientes",
+    "indicaciones": "pacientes",
+    "odontogramas": "pacientes",
+    "consultorio": "configuracion",
+}
+RUTAS_DE_CONFIGURACION = {
+    "configuracion_servicios",
+    "servicio_odontologo_crear",
+    "servicio_odontologo_editar",
+    "tipo_turno_crear",
+    "tipo_turno_editar",
+    "excepciones",
+    "excepcion_crear",
+    "excepcion_editar",
+    "google_calendar",
+}
+RUTAS_DE_SOLICITUDES = {"alertas_administrativas", "solicitud_publica_revision"}
+
+
+def obtener_seccion_panel(request, puede_revisar_publicas):
+    """Sección del menú a la que pertenece la pantalla; vacía si no es de ninguna."""
+    ruta = getattr(request, "resolver_match", None)
+
+    if ruta is None:
+        return ""
+
+    if ruta.namespace == "turnos":
+        if ruta.url_name in RUTAS_DE_CONFIGURACION:
+            return "configuracion"
+
+        es_lista_por_revisar = ruta.url_name == "lista" and request.GET.get("datos_por_revisar")
+        if ruta.url_name in RUTAS_DE_SOLICITUDES or (
+            es_lista_por_revisar and puede_revisar_publicas
+        ):
+            return "solicitudes"
+
+        return "agenda"
+
+    if ruta.view_name == "inicio":
+        return "hoy"
+
+    return SECCIONES_POR_NAMESPACE.get(ruta.namespace, "")
+
 
 def permisos_usuario(request):
     usuario = request.user
@@ -29,6 +74,7 @@ def permisos_usuario(request):
     puede_archivar = puede_archivar_pacientes(usuario)
 
     return {
+        "seccion_panel": obtener_seccion_panel(request, puede_revisar_publicas),
         "odontologo_usuario": obtener_odontologo_del_usuario(usuario),
         "puede_ver_pacientes": puede_ver_pacientes(usuario),
         "puede_gestionar_pacientes": puede_gestionar_consultorio(usuario),

@@ -71,7 +71,7 @@ button,
 .button:active,
 button:active,
 .button-icon:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
 }
 
 .button-large {
@@ -101,13 +101,13 @@ button:active,
     padding: 0;
     border: 1px solid var(--line);
     background: var(--surface);
-    color: var(--gray-700);
+    color: var(--text);
 }
 
 .button-icon:hover {
     border-color: var(--line-strong);
-    background: var(--gray-50);
-    color: var(--gray-950);
+    background: var(--surface-subtle);
+    color: var(--text);
 }
 
 .button-loading {
@@ -167,8 +167,8 @@ button:active,
     display: grid;
     place-items: center;
     border-radius: var(--radius-sm);
-    background: var(--teal-100);
-    color: var(--teal-700);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .empty-state-icon .ui-icon {
@@ -185,6 +185,17 @@ button:active,
 .empty-state p {
     max-width: 38rem;
     color: var(--muted);
+}
+
+.empty-state.error-page {
+    min-height: 50vh;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.error-page h1 {
+    margin: 0;
 }
 
 .empty-state-actions {
@@ -251,7 +262,7 @@ button:active,
     overflow: hidden;
     position: relative;
     border-radius: var(--radius-sm);
-    background: var(--gray-200);
+    background: var(--line);
 }
 
 .ui-skeleton::after {
@@ -260,7 +271,7 @@ button:active,
     content: "";
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
     transform: translateX(-100%);
-    animation: ui-shimmer 1.25s ease-in-out infinite;
+    animation: ui-shimmer 1.8s ease-in-out infinite;
 }
 
 .ui-skeleton-line {
@@ -294,7 +305,7 @@ button:active,
     z-index: 1000;
     padding: 0.7rem 1rem;
     border-radius: var(--radius-sm);
-    background: var(--navy-950);
+    background: var(--primary-dark);
     color: #ffffff;
     font-weight: 800;
     text-decoration: none;
@@ -316,4 +327,93 @@ button:active,
     to {
         transform: translateX(100%);
     }
+}
+
+/* Avisos y errores, compartidos por la web pública y el panel */
+.field-full {
+    grid-column: 1 / -1;
+}
+
+.field-error,
+.errorlist {
+    color: var(--danger);
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+.messages {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.message {
+    border-radius: 6px;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+}
+
+.message.success {
+    border-color: #abefc6;
+    background: var(--success-bg);
+    color: var(--success-text);
+}
+
+.message.error {
+    border-color: #fecdca;
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.message.warning {
+    border-color: #fed7aa;
+    background: var(--warning-bg);
+    color: var(--warning-text);
+}
+
+.clinical-emergency-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 16px;
+    padding: 12px 14px;
+    border: 1px solid #f97316;
+    border-radius: 6px;
+    background: #fff7ed;
+    color: #9a3412;
+}
+
+.clinical-emergency-banner form {
+    margin: 0;
+}
+
+.field-label-note {
+    color: var(--muted);
+    font-size: var(--font-xs);
+    font-weight: 600;
+}
+
+.form-error-summary {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    margin-bottom: var(--space-4);
+    border: 1px solid var(--danger-line);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3);
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.form-error-summary .ui-icon {
+    margin-top: 0.1rem;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
 }

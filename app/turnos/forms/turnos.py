@@ -1,23 +1,18 @@
 from django import forms
 from django.db.models import Q
-from django.utils.dateparse import parse_date
 
 from config.form_widgets import HtmlDateInput
 from pacientes.models import Paciente
 from usuarios.roles import obtener_odontologo_del_usuario, puede_gestionar_consultorio
 
 from ..models import Odontologo, TipoTurno, TipoTurnoOdontologo, Turno
+from ..parseo import parsear_fecha
 from ..selectors import obtener_horarios_disponibles
 from ..tipos_turno import aplicar_snapshot_interno
 from .fields import HorarioDisponibleChoiceField, convertir_a_hora
 
-DURACIONES_CONFIRMACION_TURNO = (
-    (30, "30 minutos"),
-    (45, "45 minutos"),
-    (60, "60 minutos"),
-    (90, "90 minutos"),
-    (120, "120 minutos"),
-)
+DURACION_MAXIMA_CONFIRMACION_MINUTOS = 360
+MODULOS_CONFIRMACION_RAPIDA = 4
 
 
 class TurnoForm(forms.ModelForm):
@@ -46,6 +41,7 @@ class TurnoForm(forms.ModelForm):
             "notas",
         )
         labels = {
+            "odontologo": "Odontólogo",
             "hora_inicio": "Hora de inicio",
             "duracion_minutos": "Duración en minutos",
         }
@@ -137,19 +133,30 @@ class TurnoForm(forms.ModelForm):
                     return cleaned_data
                 cleaned_data["configuracion_tipo_turno"] = configuracion
                 cleaned_data["duracion_minutos"] = configuracion.duracion_bloqueada_minutos
+        self._ajustar_atencion_del_turno(cleaned_data)
         return cleaned_data
+
+    def _ajustar_atencion_del_turno(self, cleaned_data):
+        # El modelo se valida antes de save() y exige que atención más margen den la duración.
+        configuracion = cleaned_data.get("configuracion_tipo_turno")
+        duracion = cleaned_data.get("duracion_minutos")
+        if not self.instance.pk or not duracion:
+            return
+        if configuracion:
+            self.instance.duracion_atencion_minutos = configuracion.duracion_atencion_minutos
+            self.instance.margen_posterior_minutos_snapshot = configuracion.margen_posterior_minutos
+        else:
+            self.instance.ajustar_atencion(duracion)
 
     def save(self, commit=True):
         turno = super().save(commit=False)
         configuracion = self.cleaned_data.get("configuracion_tipo_turno")
         tipo_cambio = self._tipo_original_id != turno.tipo_turno_id
 
-        if not turno.pk or tipo_cambio:
+        if not turno.pk or tipo_cambio or configuracion:
             aplicar_snapshot_interno(turno, configuracion)
         elif self._duracion_original != turno.duracion_minutos:
-            margen = turno.margen_posterior_minutos_snapshot
-            if margen >= turno.duracion_minutos:
-                margen = 0
+            margen = turno.margen_para_duracion(turno.duracion_minutos)
             turno.margen_posterior_minutos_snapshot = margen
             turno.duracion_atencion_minutos = turno.duracion_minutos - margen
             turno.algoritmo_horario_version = ""
@@ -218,7 +225,7 @@ class HorariosDisponiblesFormMixin:
         if not valor:
             return None
 
-        return parse_date(str(valor))
+        return parsear_fecha(str(valor))
 
     def _obtener_duracion_minutos(self, odontologo):
         valor = self._obtener_valor("duracion_minutos")
@@ -305,6 +312,14 @@ class TurnoReprogramacionForm(HorariosDisponiblesFormMixin, forms.ModelForm):
         self.initial.setdefault("duracion_minutos", self.instance.duracion_minutos)
         self._configurar_horarios_disponibles()
 
+    def clean(self):
+        cleaned_data = super().clean() or {}
+        duracion = cleaned_data.get("duracion_minutos")
+        if duracion:
+            # El modelo se valida antes de guardar y exige que atención más margen den la duración.
+            self.instance.ajustar_atencion(duracion)
+        return cleaned_data
+
     def _obtener_odontologo_seleccionado(self):
         if self.instance and self.instance.odontologo_id and self.instance.odontologo.activo:
             return self.instance.odontologo
@@ -327,7 +342,6 @@ class TurnoHorarioBusquedaForm(forms.Form):
 
 class ConfirmacionTurnoForm(forms.Form):
     duracion_rapida = forms.TypedChoiceField(
-        choices=DURACIONES_CONFIRMACION_TURNO,
         coerce=int,
         required=False,
         label="Duración real del turno",
@@ -336,12 +350,12 @@ class ConfirmacionTurnoForm(forms.Form):
     duracion_personalizada = forms.IntegerField(
         required=False,
         min_value=5,
-        max_value=360,
+        max_value=DURACION_MAXIMA_CONFIRMACION_MINUTOS,
         label="Duración personalizada",
         widget=forms.NumberInput(
             attrs={
                 "inputmode": "numeric",
-                "max": 360,
+                "max": DURACION_MAXIMA_CONFIRMACION_MINUTOS,
                 "min": 5,
                 "placeholder": "75",
             }
@@ -356,6 +370,7 @@ class ConfirmacionTurnoForm(forms.Form):
     def __init__(
         self,
         *args,
+        modulo_minutos=30,
         duracion_original=None,
         requiere_confirmacion_cambio=False,
         **kwargs,
@@ -363,6 +378,18 @@ class ConfirmacionTurnoForm(forms.Form):
         self.duracion_original = duracion_original
         self.requiere_confirmacion_cambio = requiere_confirmacion_cambio
         super().__init__(*args, **kwargs)
+        duraciones = {
+            modulo_minutos * cantidad
+            for cantidad in range(1, MODULOS_CONFIRMACION_RAPIDA + 1)
+            if modulo_minutos * cantidad <= DURACION_MAXIMA_CONFIRMACION_MINUTOS
+        }
+        if duracion_original:
+            # Precargarla como personalizada anularía cualquier opción rápida que se elija.
+            duraciones.add(duracion_original)
+            self.initial.setdefault("duracion_rapida", duracion_original)
+        self.fields["duracion_rapida"].choices = [
+            (duracion, f"{duracion} minutos") for duracion in sorted(duraciones)
+        ]
         if requiere_confirmacion_cambio:
             self.fields["confirmar_cambio_duracion"] = forms.BooleanField(
                 required=False,

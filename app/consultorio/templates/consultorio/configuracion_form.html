@@ -4,7 +4,7 @@
 {% block title %}Perfil del consultorio | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
 {% block content %}
-    <div class="page-header animate-fade-up">
+    <div class="page-header">
         <div>
             <p class="eyebrow">Configuración</p>
             <h1>Perfil del consultorio</h1>
@@ -17,7 +17,7 @@
     </div>
 
     <form
-        class="consultorio-editor animate-fade-up"
+        class="consultorio-editor"
         method="post"
         enctype="multipart/form-data"
         novalidate
@@ -181,7 +181,7 @@
                     <div class="section-header">
                         <div>
                             <h2>Apariencia</h2>
-                            <p class="subtitle">Color principal usado por botones, links y acentos de marca.</p>
+                            <p class="subtitle">La web y el panel usan los colores del consultorio. Este color aparece solo en los PDF de indicaciones.</p>
                         </div>
                     </div>
                     <div class="form-grid">
@@ -218,7 +218,7 @@
             </div>
 
             <aside class="consultorio-preview-panel" id="consultorio-preview" aria-label="Vista previa del perfil">
-                <div class="consultorio-preview-card" data-preview-card style="--preview-color: {{ configuracion.color_principal }};">
+                <div class="consultorio-preview-card" data-preview-card>
                     <span class="public-pill public-pill-light">Vista previa sin guardar</span>
                     <div class="consultorio-preview-brand">
                         <div class="consultorio-preview-logo" data-preview-logo>

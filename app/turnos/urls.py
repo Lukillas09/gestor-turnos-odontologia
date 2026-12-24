@@ -13,7 +13,6 @@ from .views import (
     AgendaDiaView,
     AgendaSemanaView,
     AlertasAdministrativasPublicasView,
-    ConfiguracionAgendaUpdateView,
     ConfiguracionServiciosView,
     ExcepcionAgendaCreateView,
     ExcepcionAgendaDeactivateView,
@@ -139,11 +138,6 @@ urlpatterns = [
         "configuracion/servicios/<int:pk>/editar/",
         TipoTurnoOdontologoUpdateView.as_view(),
         name="servicio_odontologo_editar",
-    ),
-    path(
-        "configuracion/agenda/<int:pk>/editar/",
-        ConfiguracionAgendaUpdateView.as_view(),
-        name="configuracion_agenda_editar",
     ),
     path(
         "configuracion/tipos/nuevo/",

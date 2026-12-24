@@ -64,8 +64,8 @@ class ExcepcionAgendaFormMixin(ExcepcionAgendaPermisoMixin, FormView):
     template_name = "turnos/excepciones/form.html"
     success_url = reverse_lazy("turnos:excepciones")
     object = None
-    titulo = "Nueva excepción de agenda"
-    texto_boton = "Guardar excepción"
+    titulo = "Nuevo bloqueo"
+    texto_boton = "Guardar bloqueo"
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -110,12 +110,12 @@ class ExcepcionAgendaCreateView(ExcepcionAgendaFormMixin):
             form.add_error(None, error)
             return self.form_invalid(form)
 
-        messages.success(self.request, "Excepción de agenda creada correctamente.")
+        messages.success(self.request, "Bloqueo creado correctamente.")
         return redirect(self.get_success_url())
 
 
 class ExcepcionAgendaUpdateView(ExcepcionAgendaFormMixin):
-    titulo = "Editar excepción de agenda"
+    titulo = "Editar bloqueo"
     texto_boton = "Guardar cambios"
 
     def dispatch(self, request, *args, **kwargs):
@@ -125,7 +125,7 @@ class ExcepcionAgendaUpdateView(ExcepcionAgendaFormMixin):
         )
 
         if not puede_modificar_excepcion_agenda(request.user, self.object):
-            raise PermissionDenied("No tenés permiso para modificar esta excepción.")
+            raise PermissionDenied("No tenés permiso para modificar este bloqueo.")
 
         return super().dispatch(request, *args, **kwargs)
 
@@ -145,7 +145,7 @@ class ExcepcionAgendaUpdateView(ExcepcionAgendaFormMixin):
             form.add_error(None, error)
             return self.form_invalid(form)
 
-        messages.success(self.request, "Excepción de agenda actualizada correctamente.")
+        messages.success(self.request, "Bloqueo actualizado correctamente.")
         return redirect(self.get_success_url())
 
 
@@ -159,8 +159,8 @@ class ExcepcionAgendaDeactivateView(ExcepcionAgendaPermisoMixin, View):
         )
 
         if not puede_modificar_excepcion_agenda(request.user, excepcion):
-            raise PermissionDenied("No tenés permiso para desactivar esta excepción.")
+            raise PermissionDenied("No tenés permiso para desactivar este bloqueo.")
 
         desactivar_excepcion_agenda(excepcion, usuario=request.user)
-        messages.success(request, "Excepción de agenda desactivada correctamente.")
+        messages.success(request, "Bloqueo desactivado correctamente.")
         return redirect("turnos:excepciones")

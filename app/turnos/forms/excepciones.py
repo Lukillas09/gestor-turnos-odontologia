@@ -23,6 +23,11 @@ class ExcepcionAgendaForm(forms.ModelForm):
             "motivo",
             "mensaje_publico",
         )
+        labels = {
+            "odontologo": "Odontólogo",
+            "todo_el_dia": "Todo el día",
+            "mensaje_publico": "Mensaje para pacientes",
+        }
         widgets = {
             "fecha_desde": HtmlDateInput(),
             "fecha_hasta": HtmlDateInput(),
@@ -57,9 +62,7 @@ class ExcepcionAgendaForm(forms.ModelForm):
             self.fields["odontologo"].disabled = True
 
         for campo in self.fields.values():
-            if isinstance(campo.widget, forms.CheckboxInput) or isinstance(
-                campo.widget, forms.HiddenInput
-            ):
+            if isinstance(campo.widget, (forms.CheckboxInput, forms.HiddenInput)):
                 continue
             campo.widget.attrs.setdefault("class", "form-control")
 

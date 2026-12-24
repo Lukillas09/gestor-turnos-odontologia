@@ -3,11 +3,11 @@
 {% block title %}{{ paciente.nombre_completo }} | Gestor de Turnos{% endblock %}
 
 {% block content %}
-    <div class="patient-backline animate-fade-up">
+    <div class="patient-backline">
         <a class="button button-secondary button-small button-subtle" href="{% url 'pacientes:lista' %}">{% include "includes/icon.html" with name="arrow-left" %} Volver a pacientes</a>
     </div>
 
-    <section class="clinical-profile-card animate-fade-up card-hover" style="--stagger-index: 1;">
+    <section class="clinical-profile-card card-hover">
         <div class="clinical-profile-main">
             <div class="clinical-profile-avatar" aria-hidden="true">{{ paciente.apellido|default:paciente.nombre|first|upper }}</div>
             <div class="clinical-profile-heading">
@@ -50,7 +50,7 @@
         {% endif %}
         {% if puede_iniciar_acceso_clinico_emergencia %}
             <div class="clinical-actions" aria-label="Acceso excepcional">
-                <a class="button button-danger" href="{% url 'pacientes:emergencia_clinica' paciente.pk %}">Acceso de emergencia</a>
+                <a class="button button-soft-danger" href="{% url 'pacientes:emergencia_clinica' paciente.pk %}">Acceso de emergencia</a>
             </div>
         {% endif %}
     </section>
@@ -65,7 +65,7 @@
     </nav>
 
     {% if not puede_ver_historia_clinica %}
-        <section class="panel-section animate-fade-up" id="resumen-clinico" style="--stagger-index: 2;">
+        <section class="panel-section" id="resumen-clinico">
             <div class="section-header">
                 <div>
                     <h2>Información clínica restringida</h2>
@@ -74,7 +74,7 @@
             </div>
         </section>
     {% else %}
-    <section class="panel-section clinical-alert-panel animate-fade-up" id="resumen-clinico" style="--stagger-index: 2;">
+    <section class="panel-section clinical-alert-panel" id="resumen-clinico">
         <div class="section-header">
             <div>
                 <h2>Alertas clínicas</h2>
@@ -83,9 +83,9 @@
         </div>
 
         {% if alertas_clinicas %}
-            <div class="clinical-alert-grid stagger-list">
+            <div class="clinical-alert-grid">
                 {% for alerta in alertas_clinicas %}
-                    <article class="clinical-alert clinical-alert-{{ alerta.estado }} animate-fade-up" style="--stagger-index: {{ forloop.counter0 }};">
+                    <article class="clinical-alert clinical-alert-{{ alerta.estado }}">
                         <span>{{ alerta.etiqueta }}</span>
                         <strong>{{ alerta.valor|linebreaksbr }}</strong>
                     </article>
@@ -100,9 +100,9 @@
     </section>
     {% endif %}
 
-    <section class="clinical-summary-grid stagger-list" aria-label="Resumen rápido del paciente">
+    <section class="clinical-summary-grid" aria-label="Resumen rápido del paciente">
         {% for item in resumen_rapido %}
-            <article class="clinical-summary-card animate-fade-up card-hover" style="--stagger-index: {{ forloop.counter0 }};">
+            <article class="clinical-summary-card card-hover">
                 <span>{{ item.etiqueta }}</span>
                 <strong>{{ item.valor }}</strong>
                 {% if item.detalle %}
@@ -113,7 +113,7 @@
     </section>
 
     {% if puede_ver_indicaciones_postoperatorias %}
-    <section class="panel-section patient-indications-panel animate-fade-up" id="indicaciones-postoperatorias">
+    <section class="panel-section patient-indications-panel" id="indicaciones-postoperatorias">
         <div class="section-header">
             <div>
                 <h2>Indicaciones postoperatorias</h2>
@@ -147,7 +147,7 @@
     </section>
     {% endif %}
 
-    <section class="panel-section animate-fade-up">
+    <section class="panel-section">
         <div class="section-header">
             <div>
                 <h2>Odontólogos asociados</h2>
@@ -159,9 +159,9 @@
         </div>
 
         {% if odontologos_asociados %}
-            <div class="compact-list stagger-list">
+            <div class="compact-list">
                 {% for asociacion in odontologos_asociados %}
-                    <article class="compact-item animate-fade-up card-hover" style="--stagger-index: {{ forloop.counter0 }};">
+                    <article class="compact-item card-hover">
                         <div>
                             <strong>{{ asociacion.odontologo }}</strong>
                             <span>
@@ -185,10 +185,10 @@
         {% endif %}
     </section>
 
-    <div class="clinical-layout">
+    <div class="clinical-layout{% if not puede_ver_historia_clinica %} clinical-layout-turnos{% endif %}">
+        {% if puede_ver_historia_clinica %}
         <div class="clinical-main-column">
-            {% if puede_ver_historia_clinica %}
-                <section class="panel-section animate-fade-up" id="historia-clinica">
+                <section class="panel-section" id="historia-clinica">
                     <div class="section-header">
                         <div>
                             <h2>Historia clínica reciente</h2>
@@ -198,9 +198,9 @@
                     </div>
 
                     {% if historias_recientes %}
-                        <div class="clinical-timeline stagger-list">
+                        <div class="clinical-timeline">
                             {% for historia in historias_recientes %}
-                                <article class="clinical-timeline-item animate-fade-up card-hover" style="--stagger-index: {{ forloop.counter0 }};">
+                                <article class="clinical-timeline-item card-hover">
                                     <div class="clinical-timeline-date">
                                         <strong>{{ historia.fecha|date:"d/m/Y" }}</strong>
                                         <span>{{ historia.odontologo }}</span>
@@ -227,10 +227,8 @@
                         </div>
                     {% endif %}
                 </section>
-            {% endif %}
 
-            {% if puede_ver_historia_clinica %}
-            <section class="panel-section animate-fade-up">
+            <section class="panel-section">
                 <div class="section-header">
                     <div>
                         <h2>Ficha odontológica</h2>
@@ -243,9 +241,9 @@
                     {% endif %}
                 </div>
 
-                <div class="clinical-indicator-grid stagger-list">
+                <div class="clinical-indicator-grid">
                     {% for indicador in indicadores_ficha %}
-                        <article class="clinical-indicator clinical-indicator-{{ indicador.estado }} animate-fade-up" style="--stagger-index: {{ forloop.counter0 }};">
+                        <article class="clinical-indicator clinical-indicator-{{ indicador.estado }}">
                             <span>{{ indicador.etiqueta }}</span>
                             <strong>{{ indicador.valor|linebreaksbr }}</strong>
                         </article>
@@ -265,11 +263,11 @@
                     <p class="muted">Todavía no hay ficha odontológica cargada.</p>
                 {% endif %}
             </section>
-            {% endif %}
         </div>
+        {% endif %}
 
         <aside class="clinical-side-column" id="turnos-paciente">
-            <section class="panel-section animate-fade-up">
+            <section class="panel-section">
                 <div class="section-header">
                     <div>
                         <h2>Próximo turno</h2>
@@ -292,7 +290,7 @@
                 {% endif %}
             </section>
 
-            <section class="panel-section animate-fade-up">
+            <section class="panel-section">
                 <div class="section-header">
                     <div>
                         <h2>Último turno</h2>
@@ -331,7 +329,7 @@
         </aside>
     </div>
 
-    <section class="panel-section animate-fade-up">
+    <section class="panel-section">
         <div class="section-header">
             <div>
                 <h2>Datos administrativos</h2>
@@ -339,9 +337,9 @@
             </div>
         </div>
 
-        <div class="admin-data-grid stagger-list">
+        <div class="admin-data-grid">
             {% for grupo in datos_administrativos %}
-                <article class="admin-data-group animate-fade-up" style="--stagger-index: {{ forloop.counter0 }};">
+                <article class="admin-data-group">
                     <h3>{{ grupo.titulo }}</h3>
                     <dl>
                         {% for etiqueta, valor in grupo.campos %}
@@ -362,7 +360,7 @@
     </section>
 
     {% if puede_archivar_pacientes %}
-        <section class="panel-section admin-actions-panel animate-fade-up">
+        <section class="panel-section admin-actions-panel">
             <div class="section-header">
                 <div>
                     <h2>Acciones administrativas</h2>
@@ -374,7 +372,7 @@
                 {% if paciente_archivado %}
                     <a class="button" href="{% url 'pacientes:reactivar' paciente.pk %}">Reactivar paciente</a>
                 {% else %}
-                    <a class="button button-danger" href="{% url 'pacientes:archivar' paciente.pk %}">Archivar paciente</a>
+                    <a class="button button-soft-danger" href="{% url 'pacientes:archivar' paciente.pk %}">Archivar paciente</a>
                 {% endif %}
             </div>
         </section>

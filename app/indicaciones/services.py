@@ -315,18 +315,6 @@ def crear_reemplazo_indicacion(*, indicacion, usuario, request=None):
     return reemplazo
 
 
-def crear_plantilla_indicacion(*, usuario, datos):
-    if obtener_odontologo_activo(usuario) is None:
-        raise PermissionDenied("Se requiere una identidad profesional activa.")
-    plantilla = PlantillaIndicacion(
-        creado_por=usuario,
-        actualizado_por=usuario,
-        **{campo: datos.get(campo) for campo in CAMPOS_PLANTILLA},
-    )
-    plantilla.save()
-    return plantilla
-
-
 def crear_version_plantilla(*, plantilla, usuario, datos, motivo):
     motivo = (motivo or "").strip()
     if obtener_odontologo_activo(usuario) is None:

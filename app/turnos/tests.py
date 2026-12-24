@@ -4,6 +4,7 @@ from secrets import token_urlsafe
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password
 from django.contrib.auth.models import Group
@@ -12,9 +13,12 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.db.models.deletion import ProtectedError
+from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
@@ -27,7 +31,14 @@ from turnos.excepciones import (
     obtener_horarios_publicos_disponibles,
     validar_intervalo_reserva_publica,
 )
-from turnos.forms import RevisionYConfirmacionTurnoPublicoForm, SolicitudTurnoPublicaForm
+from turnos.forms import (
+    ConfirmacionTurnoForm,
+    RevisionYConfirmacionTurnoPublicoForm,
+    SolicitudTurnoPublicaForm,
+    TurnoForm,
+    TurnoReprogramacionForm,
+)
+from turnos.forms.fields import HorarioDisponibleChoiceField, convertir_a_hora
 from turnos.google_calendar_sync import ResultadoSincronizacionGoogleCalendar
 from turnos.models import (
     AccionPublicaTurno,
@@ -39,6 +50,8 @@ from turnos.models import (
     LimitePublico,
     Odontologo,
     SolicitudTurnoPublica,
+    TipoTurno,
+    TipoTurnoOdontologo,
     Turno,
 )
 from turnos.notifications import (
@@ -60,6 +73,7 @@ from turnos.selectors import (
     obtener_turnos_del_dia,
 )
 from turnos.services import (
+    confirmar_turno_con_duracion,
     enviar_recordatorios_email,
     obtener_turnos_para_recordatorio,
     reprogramar_turno,
@@ -417,6 +431,15 @@ class TurnoViewsTests(TestCase):
             response.json()["mensaje"],
             "Elegí odontólogo y fecha para ver horarios disponibles.",
         )
+
+    def test_horarios_disponibles_json_trata_fecha_inexistente_como_faltante(self):
+        response = self.client.get(
+            reverse("turnos:horarios_disponibles"),
+            {"odontologo": self.odontologo.pk, "fecha": "2026-02-30"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["horarios"], [])
 
     def test_creacion_de_turno_valido(self):
         response = self.client.post(
@@ -1022,7 +1045,7 @@ class TurnoViewsTests(TestCase):
             reverse("turnos:reprogramar", kwargs={"pk": turno.pk}),
             {
                 "fecha": "2026-05-08",
-                "hora_inicio": "11:15",
+                "hora_inicio": "11:30",
                 "duracion_minutos": 45,
             },
         )
@@ -1031,7 +1054,7 @@ class TurnoViewsTests(TestCase):
 
         self.assertRedirects(response, reverse("turnos:detalle", kwargs={"pk": turno.pk}))
         self.assertEqual(turno.fecha, date(2026, 5, 8))
-        self.assertEqual(turno.hora_inicio, time(11, 15))
+        self.assertEqual(turno.hora_inicio, time(11, 30))
         self.assertEqual(turno.duracion_minutos, 45)
 
     def test_reprogramacion_rechaza_turno_solapado(self):
@@ -1125,7 +1148,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertTrue(response.context["usar_shell_publico"])
         self.assertContains(response, '<body class="public-shell-body">')
         self.assertContains(response, 'class="topbar public-topbar"')
-        self.assertContains(response, 'id="main-content" class="page page-transition"')
+        self.assertContains(response, 'id="main-content" class="page"')
         self.assertNotContains(response, 'class="app-sidebar"')
         self.assertNotContains(response, 'class="app-topbar"')
         self.assertNotContains(response, 'class="mobile-navigation"')
@@ -1138,7 +1161,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response_interna, 'class="app-topbar"')
         self.assertContains(response_interna, 'class="mobile-navigation"')
 
-    def test_shell_publico_v3_header_footer_y_fuente_local(self):
+    def test_shell_publico_v3_header_footer_y_fuente_compartida(self):
         response = self.client.get(reverse("landing_publica"))
 
         self.assertEqual(response.status_code, 200)
@@ -1158,16 +1181,31 @@ class SolicitudTurnoPublicaTests(TestCase):
 
         response = self.client.get(reverse("login"))
 
-        self.assertNotContains(response, "public-fonts.css")
+        self.assertContains(response, static("css/public-fonts.css"))
         self.assertNotContains(response, 'class="public-footer"')
 
         self.client.force_login(self.odontologo.usuario)
         response = self.client.get(reverse("inicio"))
 
-        self.assertNotContains(response, "public-fonts.css")
+        self.assertContains(response, static("css/public-fonts.css"))
         self.assertNotContains(response, 'class="public-footer"')
 
-    @override_settings(TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=False)
+    def test_trazo_se_dibuja_en_la_portada_y_cede_ante_un_logo_propio(self):
+        portada = self.client.get(reverse("landing_publica"))
+        reserva = self.client.get(reverse("turnos:solicitud_publica"))
+
+        self.assertContains(portada, 'class="trazo trazo-dibujo"', count=1)
+        self.assertContains(reserva, 'class="trazo"', count=2)
+        self.assertNotContains(reserva, "trazo-dibujo")
+
+        configuracion = SimpleNamespace(logo_url="/media/logo-propio.png", nombre_visible="Prueba")
+        for plantilla in ("includes/public_topbar.html", "includes/public_footer.html"):
+            html = render_to_string(plantilla, {"configuracion_consultorio": configuracion})
+            self.assertIn("/media/logo-propio.png", html)
+            self.assertNotIn("trazo", html)
+        with patch.object(ConfiguracionConsultorio, "logo_url", "/media/logo-propio.png"):
+            self.assertNotContains(self.client.get(reverse("landing_publica")), "trazo")
+
     def test_landing_v3_muestra_secciones_y_contacto_abierto(self):
         configuracion = self._configurar_contacto_publico()
         configuracion.direccion = "Av. Siempre Viva 742"
@@ -1178,18 +1216,22 @@ class SolicitudTurnoPublicaTests(TestCase):
         response = self.client.get(reverse("landing_publica"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["tipos_turno_publicos"], [])
-        self.assertNotContains(response, 'id="servicios"')
-        self.assertNotContains(response, 'href="#servicios"')
         self.assertContains(response, "Elegí el profesional")
         self.assertContains(response, "Enviá y esperá la confirmación")
         self.assertContains(response, 'id="equipo"')
-        self.assertContains(response, "Gestioná tus solicitudes")
-        self.assertContains(response, 'class="public-home-band public-home-info"')
+        self.assertContains(response, "Consultalo, cambialo o cancelalo")
+        self.assertNotContains(response, "y sin complicaciones")
+        self.assertNotContains(response, "¿Qué necesitás?")
+        self.assertContains(response, 'class="public-home-section public-home-info"')
         self.assertNotContains(response, "public-contact-details")
         self.assertContains(response, "Lunes a viernes de 9 a 18")
-        self.assertContains(response, 'href="tel:261 555 0101"', count=2)
+        self.assertContains(response, 'href="tel:261 555 0101"', count=1)
         self.assertContains(response, "https://www.google.com/maps/search/?api=1&amp;query=Av.")
+        self.assertContains(response, "https://www.google.com/maps/dir/?api=1&amp;destination=Av.")
+        self.assertContains(
+            response,
+            'src="https://www.google.com/maps?q=Av.%20Siempre%20Viva%20742%2C%20San%20Rafael&amp;',
+        )
         self.assertContains(response, "&middot; San Rafael")
         self.assertContains(response, "¿Listo para tu próxima visita?")
         self.assertContains(response, 'class="public-home-sticky-cta"')
@@ -1200,6 +1242,8 @@ class SolicitudTurnoPublicaTests(TestCase):
         configuracion.save()
 
         response = self.client.get(reverse("landing_publica"))
+
+        self.assertNotContains(response, "google.com/maps")
 
         self.assertNotContains(response, "Cómo llegar")
         self.assertNotContains(response, "Av. Siempre Viva")
@@ -1431,8 +1475,8 @@ class SolicitudTurnoPublicaTests(TestCase):
             REMOTE_ADDR="203.0.113.12",
         )
 
-        self.assertRedirects(response_1, reverse("landing_publica"))
-        self.assertRedirects(response_2, reverse("landing_publica"))
+        self.assertRedirects(response_1, reverse("turnos:solicitud_publica_ok"))
+        self.assertRedirects(response_2, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(Turno.objects.count(), 2)
 
     @override_settings(
@@ -1532,7 +1576,7 @@ class SolicitudTurnoPublicaTests(TestCase):
                 },
             )
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertTrue(Turno.objects.filter(motivo="Turnstile valido").exists())
         validar.assert_called()
 
@@ -1582,8 +1626,8 @@ class SolicitudTurnoPublicaTests(TestCase):
             response_1 = self.client.post(reverse("turnos:solicitud_publica_datos"), datos)
             response_2 = self.client.post(reverse("turnos:solicitud_publica_datos"), datos)
 
-        self.assertRedirects(response_1, reverse("landing_publica"))
-        self.assertRedirects(response_2, reverse("landing_publica"))
+        self.assertRedirects(response_1, reverse("turnos:solicitud_publica_ok"))
+        self.assertRedirects(response_2, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(Turno.objects.filter(motivo="Doble click").count(), 1)
         self.assertEqual(
             SolicitudTurnoPublica.objects.filter(documento_enviado="84111233").count(), 1
@@ -1618,7 +1662,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         }
         response = otro_cliente.post(reverse("turnos:solicitud_publica_datos"), datos_duplicados)
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(Turno.objects.filter(motivo="Duplicado exacto").count(), 1)
         self.assertEqual(
             SolicitudTurnoPublica.objects.filter(documento_enviado="84111235").count(), 1
@@ -1636,7 +1680,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         ) as obtener_duplicado:
             response = self.client.post(reverse("turnos:solicitud_publica_datos"), datos)
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         obtener_duplicado.assert_called_once()
         self.assertEqual(obtener_duplicado.call_args.args[0]["documento"], "84111245")
         self.assertFalse(Turno.objects.filter(motivo="Delegacion compartida").exists())
@@ -1710,7 +1754,7 @@ class SolicitudTurnoPublicaTests(TestCase):
             ),
         )
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(Turno.objects.filter(motivo="Reintento cancelado").count(), 2)
 
     def test_paciente_archivado_repetido_no_crea_alertas_ilimitadas(self):
@@ -1760,7 +1804,7 @@ class SolicitudTurnoPublicaTests(TestCase):
                     motivo=f"Pendiente {hora}",
                 ),
             )
-            self.assertRedirects(response, reverse("landing_publica"))
+            self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
 
         response = self.client.post(
             reverse("turnos:solicitud_publica_datos"),
@@ -1809,7 +1853,7 @@ class SolicitudTurnoPublicaTests(TestCase):
                 motivo="Pendiente publica permitida",
             ),
         )
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
 
         turno = Turno.objects.get(motivo="Pendiente publica permitida")
         turno.estado = Turno.Estado.CONFIRMADO
@@ -1824,7 +1868,7 @@ class SolicitudTurnoPublicaTests(TestCase):
             ),
         )
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
 
     def test_fallo_de_cache_devuelve_503_sin_crear_registros(self):
         with patch(
@@ -1861,6 +1905,10 @@ class SolicitudTurnoPublicaTests(TestCase):
 
     def test_formulario_publico_inicia_sin_odontologo_seleccionado(self):
         self._configurar_contacto_publico()
+        Odontologo.objects.create(
+            usuario=get_user_model().objects.create_user(username="segundo.profesional"),
+            matricula="MP-SEGUNDO",
+        )
 
         response = self.client.get(reverse("turnos:solicitud_publica"))
 
@@ -1874,6 +1922,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertNotContains(response, "public-benefits")
         self.assertNotContains(response, "public-more-slots")
         self.assertContains(response, "Paso 1 de 3")
+        self.assertContains(response, "public-progress is-advancing")
         self.assertContains(response, 'aria-current="step"')
         self.assertContains(response, "Seleccionar odontólogo")
         self.assertContains(response, "Elegí un odontólogo para ver los horarios disponibles.")
@@ -1942,7 +1991,7 @@ class SolicitudTurnoPublicaTests(TestCase):
             ),
         )
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         paciente.refresh_from_db()
         solicitud = SolicitudTurnoPublica.objects.get(paciente=paciente)
         self.assertIsNone(solicitud.turno_id)
@@ -2019,7 +2068,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS=0,
         TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT=14,
     )
-    def test_endpoint_publico_horarios_no_calcula_horarios_exactos_para_dias_cercanos(self):
+    def test_endpoint_publico_horarios_calcula_los_dias_cercanos_en_bloque(self):
         ConfiguracionConsultorio.objects.update_or_create(
             pk=1,
             defaults={
@@ -2154,6 +2203,45 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertEqual(data["codigo"], "fecha_invalida")
         self.assertEqual(data["mensaje"], "Ingresá una fecha válida.")
 
+    def test_endpoint_publico_horarios_maneja_fecha_inexistente(self):
+        response = self.client.get(
+            reverse("turnos:solicitud_publica_horarios"),
+            {"odontologo": self.odontologo.pk, "fecha": "2026-02-30"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["codigo"], "fecha_invalida")
+
+    def test_datos_publicos_redirigen_si_fecha_u_hora_no_existen(self):
+        casos = (
+            ("2026-02-30", "10:00"),
+            (self.fecha_turno.isoformat(), "25:00"),
+        )
+
+        for fecha, hora in casos:
+            with self.subTest(fecha=fecha, hora=hora):
+                response = self.client.get(
+                    reverse("turnos:solicitud_publica_datos"),
+                    {"odontologo": self.odontologo.pk, "fecha": fecha, "hora_inicio": hora},
+                )
+
+                self.assertRedirects(
+                    response,
+                    reverse("turnos:solicitud_publica"),
+                    fetch_redirect_response=False,
+                )
+
+    def test_campo_de_horario_rechaza_hora_inexistente_sin_error_interno(self):
+        campo = HorarioDisponibleChoiceField(
+            choices=[("10:00", "10:00")],
+            coerce=convertir_a_hora,
+        )
+
+        self.assertEqual(campo.clean("10:00"), time(10, 0))
+
+        with self.assertRaises(forms.ValidationError):
+            campo.clean("25:00")
+
     def test_reservar_horario_abre_formulario_de_datos(self):
         self._configurar_contacto_publico()
 
@@ -2180,6 +2268,9 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response, f'class="public-progress-label" href="{url_seleccion}"')
         # Stepper, "Volver" y "Cambiar" vuelven a la misma selección.
         self.assertContains(response, f'href="{url_seleccion}"', count=3)
+        self.assertContains(response, "public-progress is-advancing")
+        html = response.content.decode()
+        self.assertLess(html.index("public-patient-summary"), html.index("public-patient-form"))
         self.assertContains(response, "Si ya no está disponible, te avisamos para que elijas otro.")
         self.assertNotContains(response, "te mostramos otras opciones")
         self.assertContains(response, 'id="id_telefono-help"')
@@ -2239,7 +2330,7 @@ class SolicitudTurnoPublicaTests(TestCase):
 
         turno = Turno.objects.get(motivo="Consulta inicial")
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(turno.estado, Turno.Estado.PENDIENTE)
         self.assertEqual(turno.paciente.documento, "38111222")
         self.assertEqual(turno.paciente.telefono, "1155667788")
@@ -2281,7 +2372,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertEqual(solicitud.email_enviado, "lucia@example.com")
         self.assertEqual(solicitud.motivo_enviado, "Consulta inicial")
 
-    def test_solicitud_publica_vuelve_al_inicio_con_banner_confirmacion(self):
+    def test_solicitud_publica_termina_en_la_pantalla_de_recibida(self):
         response = self.client.post(
             reverse("turnos:solicitud_publica_datos"),
             self._datos_solicitud_publica(
@@ -2292,7 +2383,7 @@ class SolicitudTurnoPublicaTests(TestCase):
             follow=True,
         )
 
-        self.assertEqual(response.redirect_chain, [(reverse("landing_publica"), 302)])
+        self.assertEqual(response.redirect_chain, [(reverse("turnos:solicitud_publica_ok"), 302)])
         self.assertContains(response, "¡Recibimos tu solicitud!")
         self.assertContains(
             response,
@@ -2301,15 +2392,15 @@ class SolicitudTurnoPublicaTests(TestCase):
                 "por un medio de contacto válido."
             ),
         )
-        # El banner es neutral: nunca muestra el detalle del turno ni promete recordatorios.
-        self.assertNotContains(response, "public-received-turno")
+        # Repite lo enviado, pero no promete recordatorios.
+        self.assertContains(response, "public-received-turno")
         self.assertNotContains(response, "Recordatorio")
         self.assertContains(response, reverse("turnos:solicitud_publica"))
         self.assertContains(response, reverse("turnos:acceso_publico_solicitar"))
 
-        nueva_visita = self.client.get(reverse("landing_publica"))
+        portada = self.client.get(reverse("landing_publica"))
 
-        self.assertNotContains(nueva_visita, "¡Recibimos tu solicitud!")
+        self.assertNotContains(portada, "¡Recibimos tu solicitud!")
 
     def test_solicitud_publica_acepta_hora_enviada_con_segundos(self):
         response = self.client.post(
@@ -2323,7 +2414,7 @@ class SolicitudTurnoPublicaTests(TestCase):
 
         turno = Turno.objects.get(motivo="Consulta con segundos")
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(turno.estado, Turno.Estado.PENDIENTE)
         self.assertEqual(turno.hora_inicio, time(9, 0))
 
@@ -2349,6 +2440,22 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertNotContains(response, "Paz, Lucia")
         self.assertNotContains(response, "Consulta inicial")
 
+    def test_linea_de_avance_no_se_repite_al_volver_con_errores(self):
+        response = self.client.post(
+            reverse("turnos:solicitud_publica_datos"), self._datos_solicitud_publica(nombre="")
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Paso 2 de 3")
+        self.assertNotContains(response, "is-advancing")
+
+    def test_solicitud_recibida_con_logo_propio_no_dibuja_el_trazo(self):
+        with patch.object(ConfiguracionConsultorio, "logo_url", "/media/logo-propio.png"):
+            response = self.client.get(reverse("turnos:solicitud_publica_ok"))
+
+        self.assertNotContains(response, "public-received-trazo")
+        self.assertContains(response, "public-received-icon")
+
     def test_confirmacion_publica_sin_turno_en_sesion_es_neutral(self):
         response = self.client.get(reverse("turnos:solicitud_publica_ok"))
 
@@ -2357,6 +2464,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response, "Todavía no es un turno confirmado.")
         self.assertNotContains(response, "public-received-turno")
         self.assertNotContains(response, "escribinos por WhatsApp")
+        self.assertContains(response, "public-received-trazo")
 
         self._configurar_contacto_publico()
         response = self.client.get(reverse("turnos:solicitud_publica_ok"))
@@ -2398,7 +2506,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         turno = Turno.objects.get(motivo="Control")
         solicitud = turno.solicitud_publica
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(Paciente.objects.filter(documento="39111222").count(), 1)
         self.assertEqual(turno.paciente, paciente)
         self.assertEqual(paciente.nombre, "Viejo")
@@ -2453,7 +2561,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         turno = Turno.objects.get(motivo="Email persistido")
         solicitud = turno.solicitud_publica
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(turno.paciente, paciente)
         self.assertEqual(paciente.email, "registrado@example.com")
         self.assertEqual(solicitud.email_enviado, "")
@@ -2490,7 +2598,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         turno = Turno.objects.get(motivo="Formato equivalente")
         solicitud = turno.solicitud_publica
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(turno.paciente, paciente)
         self.assertEqual(paciente.nombre, "Juan Carlos")
         self.assertEqual(paciente.telefono, "2604000000")
@@ -2530,7 +2638,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         turno = Turno.objects.get(motivo="Sin contacto almacenado")
         solicitud = turno.solicitud_publica
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(turno.paciente, paciente)
         paciente.refresh_from_db()
         self.assertEqual(paciente.email, "")
@@ -2747,7 +2855,7 @@ class SolicitudTurnoPublicaTests(TestCase):
 
         turno = Turno.objects.get(motivo="Horario cancelado reutilizable")
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(turno.hora_inicio, time(10, 0))
 
     def test_solicitud_publica_rechaza_fecha_pasada(self):
@@ -3287,7 +3395,37 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response, "Datos por revisar")
         self.assertContains(response, "Alertas administrativas")
         self.assertContains(response, reverse("turnos:alertas_administrativas"))
-        self.assertNotContains(response, ">Solicitudes<")
+
+    def test_solicitudes_llega_a_las_dos_listas_aunque_haya_alertas(self):
+        self.client.force_login(self._crear_usuario_recepcion(username="recepcion.solicitudes"))
+        url_revisar = f"{reverse('turnos:lista')}?datos_por_revisar=on"
+        url_alertas = reverse("turnos:alertas_administrativas")
+
+        for url in (url_revisar, url_alertas):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+
+                self.assertContains(response, "<h1>Solicitudes</h1>", html=True)
+                self.assertContains(response, f'href="{url_revisar}"')
+                self.assertContains(response, f'href="{url_alertas}"')
+
+        # Aplicar otro filtro no puede sacar a la persona de Solicitudes.
+        self.assertContains(
+            self.client.get(url_revisar),
+            '<input type="hidden" name="datos_por_revisar" value="on">',
+            html=True,
+        )
+
+    def test_datos_por_revisar_es_un_filtro_para_quien_no_revisa_solicitudes(self):
+        asignar_rol(self.odontologo.usuario, ROL_ODONTOLOGO)
+        self.client.force_login(self.odontologo.usuario)
+
+        response = self.client.get(reverse("turnos:lista"), {"datos_por_revisar": "on"})
+
+        self.assertContains(response, "<h1>Agenda</h1>", html=True)
+        self.assertContains(response, "1 activo")
+        self.assertContains(response, 'type="checkbox" name="datos_por_revisar"')
+        self.assertNotContains(response, reverse("turnos:alertas_administrativas"))
 
     def test_admin_solicitud_publica_mantiene_fotografia_readonly(self):
         from django.contrib.admin.sites import AdminSite
@@ -3485,21 +3623,31 @@ class SolicitudTurnoPublicaTests(TestCase):
         pasado = Turno.objects.create(
             paciente=paciente,
             odontologo=self.odontologo,
-            fecha=timezone.localdate() - timedelta(days=2),
+            # Siempre pasado y laboral, sea cual sea el día en que corre el test.
+            fecha=obtener_fecha_laboral_futura() - timedelta(days=7),
             hora_inicio=time(9, 0),
             duracion_minutos=30,
             estado=Turno.Estado.CONFIRMADO,
             motivo="Control pasado",
         )
         futuro = self._crear_turno_publico(paciente, hora_inicio=time(9, 0))
+        siguiente = self._crear_turno_publico(paciente, hora_inicio=time(11, 0))
 
         self._solicitar_y_validar_acceso_publico(paciente)
         response = self.client.get(reverse("turnos:mis_turnos_publico"))
 
         self.assertEqual(response.context["proximo_turno"]["turno"], futuro)
-        self.assertEqual([item["turno"] for item in response.context["otros_turnos"]], [pasado])
+        self.assertEqual(
+            [item["turno"] for item in response.context["turnos_siguientes"]], [siguiente]
+        )
+        self.assertEqual([item["turno"] for item in response.context["turnos_pasados"]], [pasado])
         self.assertContains(response, "Tu próximo turno")
-        self.assertContains(response, "Otras solicitudes")
+        self.assertContains(response, "Más adelante")
+        # Los pasados van plegados y el acceso se avisa una sola vez.
+        self.assertContains(response, '<details class="public-mine-past">')
+        self.assertContains(response, "Turnos pasados (1)")
+        self.assertContains(response, "Tu acceso es temporal", count=1)
+        self.assertNotContains(response, "Acceso verificado")
         self.assertContains(response, 'class="public-status-chip is-pendiente"')
         self.assertContains(response, 'class="public-status-chip is-confirmado"')
         self.assertContains(response, reverse("turnos:acceso_publico_cerrar"))
@@ -3941,12 +4089,20 @@ class SolicitudTurnoPublicaTests(TestCase):
             horarios_url,
             {"fecha": self.fecha_turno.isoformat()},
         )
-        horarios = [horario["value"] for horario in response_horarios.json()["horarios"]]
+        disponibilidad = response_horarios.json()
+        horarios = [
+            horario["label"]
+            for horario in disponibilidad["horarios_manana"] + disponibilidad["horarios_tarde"]
+        ]
 
         self.assertEqual(response_horarios.status_code, 200)
         self.assertIn("09:00", horarios)
         self.assertIn("12:00", horarios)
         self.assertNotIn("10:00", horarios)
+        self.assertIn(
+            self.fecha_turno.isoformat(),
+            [dia["fecha"] for dia in disponibilidad["dias_cercanos"] if dia["seleccionado"]],
+        )
 
         response = self.client.post(
             url,
@@ -3959,8 +4115,20 @@ class SolicitudTurnoPublicaTests(TestCase):
         turno.refresh_from_db()
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("hora_inicio", response.context["form"].errors)
+        self.assertContains(response, "Ese horario ya no está disponible. Elegí otro horario.")
         self.assertEqual(turno.hora_inicio, time(9, 0))
+
+        # Con otra fecha rechazada, la pantalla sigue mostrando el turno que está guardado.
+        response = self.client.post(
+            url,
+            {
+                "accion_token": token,
+                "fecha": (self.fecha_turno + timedelta(days=1)).isoformat(),
+                "hora_inicio": "03:00",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["turno"].fecha, self.fecha_turno)
 
         response = self.client.post(
             url,
@@ -3978,8 +4146,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertNotEqual(turno.version_publica, version_anterior)
         self.assertIsNotNone(accion.utilizado_en)
 
-    @override_settings(TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=True)
-    def test_reprogramacion_publica_inteligente_lista_los_horarios_en_orden_cronologico(self):
+    def test_reprogramacion_publica_lista_los_horarios_en_orden_cronologico(self):
         from turnos.models import TipoTurno
 
         paciente = self._crear_paciente_publico()
@@ -4008,16 +4175,29 @@ class SolicitudTurnoPublicaTests(TestCase):
             {"fecha": self.fecha_turno.isoformat()},
         )
         contenido = response.json()
-        valores = [horario["value"] for horario in contenido["horarios"]]
+        horarios = contenido["horarios_manana"] + contenido["horarios_tarde"]
+        valores = [horario["label"] for horario in horarios]
 
         self.assertEqual(response.status_code, 200)
-        # Sin grupos de recomendados/alternativos ni puntajes: una sola lista cronológica.
-        self.assertEqual(set(contenido), {"horarios", "mensaje"})
+        # Sin grupos de recomendados/alternativos ni puntajes, y sin datos del turno.
+        self.assertEqual(
+            set(contenido),
+            {
+                "ok",
+                "mensaje",
+                "odontologo",
+                "fecha",
+                "dias_cercanos",
+                "dias_sin_horarios",
+                "avisos_cierre",
+                "horarios_manana",
+                "horarios_tarde",
+                "proximo_disponible",
+            },
+        )
         self.assertTrue(valores)
         self.assertEqual(valores, sorted(valores))
-        self.assertTrue(
-            all(set(horario) == {"value", "label"} for horario in contenido["horarios"])
-        )
+        self.assertTrue(all(set(horario) == {"label", "url"} for horario in horarios))
 
         pagina = self.client.get(
             reverse("turnos:mis_turnos_reprogramar", kwargs={"accion_id": accion.id})
@@ -4029,6 +4209,59 @@ class SolicitudTurnoPublicaTests(TestCase):
         ]
         self.assertEqual(opciones, sorted(opciones))
         self.assertNotContains(pagina, "Ver más horarios")
+
+    def test_reprogramacion_publica_apaga_dias_cerrados_y_ofrece_el_proximo(self):
+        paciente = self._crear_paciente_publico()
+        turno = self._crear_turno_publico(paciente, estado=Turno.Estado.PENDIENTE)
+        ExcepcionAgenda.objects.create(
+            odontologo=self.odontologo,
+            fecha_desde=self.fecha_turno,
+            fecha_hasta=self.fecha_turno,
+            tipo=ExcepcionAgenda.Tipo.OTRO,
+            motivo="Motivo interno",
+            mensaje_publico="Cerrado por mantenimiento.",
+        )
+        self._solicitar_y_validar_acceso_publico(paciente)
+        accion, _token = self._generar_permiso_publico(
+            turno, AccionPublicaTurno.TipoAccion.REPROGRAMAR
+        )
+        url = reverse("turnos:mis_turnos_reprogramar_horarios", kwargs={"accion_id": accion.id})
+
+        response = self.client.get(url, {"fecha": self.fecha_turno.isoformat()})
+        contenido = response.json()
+
+        self.assertTrue(contenido["ok"])
+        self.assertEqual(contenido["horarios_manana"] + contenido["horarios_tarde"], [])
+        self.assertIn(self.fecha_turno.isoformat(), contenido["dias_sin_horarios"])
+        self.assertGreater(
+            contenido["proximo_disponible"]["fecha"]["iso"], self.fecha_turno.isoformat()
+        )
+        self.assertEqual(
+            [aviso["mensaje"] for aviso in contenido["avisos_cierre"]],
+            ["Cerrado por mantenimiento."],
+        )
+        self.assertNotContains(response, "Motivo interno")
+
+        fuera = self.client.get(url, {"fecha": "2020-01-01"}).json()
+        self.assertFalse(fuera["ok"])
+        self.assertTrue(fuera["mensaje"])
+
+    def test_reprogramacion_de_un_pedido_pasado_arranca_en_la_ventana(self):
+        paciente = self._crear_paciente_publico()
+        turno = self._crear_turno_publico(paciente, estado=Turno.Estado.PENDIENTE)
+        Turno.objects.filter(pk=turno.pk).update(fecha=timezone.localdate() - timedelta(days=3))
+        turno.refresh_from_db()
+        self._solicitar_y_validar_acceso_publico(paciente)
+        accion, _token = self._generar_permiso_publico(
+            turno, AccionPublicaTurno.TipoAccion.REPROGRAMAR
+        )
+
+        pagina = self.client.get(
+            reverse("turnos:mis_turnos_reprogramar", kwargs={"accion_id": accion.id})
+        )
+
+        campo = pagina.context["form"]["fecha"]
+        self.assertEqual(campo.value().isoformat(), campo.field.widget.attrs["min"])
 
     @override_settings(
         TURNOS_PUBLIC_ACTION_LIMIT=1,
@@ -4279,7 +4512,7 @@ class TurnoEmailNotificationTests(TestCase):
                 },
             )
 
-        self.assertRedirects(response, reverse("landing_publica"))
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["lucia@example.com"])
         self.assertIn("Recibimos tu solicitud de turno", mail.outbox[0].subject)
@@ -5120,6 +5353,7 @@ class TurnoRoleTests(TestCase):
         self.assertContains(response, "Otra")
         self.assertContains(response, "Turno ajeno")
         self.assertNotContains(response, "Turno no asociado")
+        self.assertEqual(response.context["resumen_turnos"]["total"], 2)
         self.assertNotContains(response, "Nuevo turno")
         self.assertNotContains(response, "Editar")
 
@@ -5404,7 +5638,7 @@ class AgendaViewsTests(TestCase):
         self.assertContains(response, "Contacto")
         self.assertContains(response, "status-pendiente")
         self.assertContains(response, "clinical-agenda-day")
-        self.assertContains(response, "Ver agenda semanal")
+        self.assertContains(response, f"{reverse('turnos:agenda_semana')}?fecha=2026-05-08")
         self.assertContains(response, "data-clinical-filter-panel")
         self.assertNotContains(response, "Fuera del dia")
 
@@ -5529,7 +5763,7 @@ class AgendaViewsTests(TestCase):
         self.assertContains(response, "1122334455")
         self.assertContains(response, "status-pendiente")
         self.assertContains(response, "clinical-agenda-week")
-        self.assertContains(response, "Ver agenda diaria")
+        self.assertContains(response, f"{reverse('turnos:agenda_dia')}?fecha=2026-05-04")
         self.assertContains(response, "data-clinical-filter-panel")
         self.assertNotContains(response, "Fuera de la semana")
 
@@ -5624,3 +5858,583 @@ class AgendaViewsTests(TestCase):
         horarios = obtener_horarios_disponibles(self.odontologo, date(2026, 5, 8))
 
         self.assertEqual(horarios, [])
+
+
+class AgendaPorModulosTests(TestCase):
+    """Clásica por módulos: la grilla sale de la duración que cada odontólogo define."""
+
+    def setUp(self):
+        ConfiguracionConsultorio.objects.update_or_create(
+            pk=1,
+            defaults={
+                "ventana_reserva_publica_dias": 60,
+                "permitir_reserva_publica_mismo_dia": True,
+                "anticipacion_minima_reserva_publica_minutos": 0,
+            },
+        )
+        self.ana = self._crear_odontologo("ana.modulos", "MP-MOD-1")
+        self.fecha = obtener_fecha_laboral_futura()
+        self.paciente = Paciente.objects.create(
+            nombre="Mora",
+            apellido="Modulo",
+            documento="35111999",
+            email="mora@example.com",
+        )
+
+    def _crear_odontologo(self, username, matricula, modulo=30):
+        odontologo = Odontologo.objects.create(
+            usuario=get_user_model().objects.create_user(username=username, first_name=username),
+            matricula=matricula,
+            duracion_turno_minutos=modulo,
+        )
+        crear_disponibilidad_laboral(odontologo, time(9, 0), time(12, 0))
+        return odontologo
+
+    def _cambiar_modulo(self, minutos):
+        self.ana.duracion_turno_minutos = minutos
+        self.ana.save()
+
+    def _crear_turno(self, hora, duracion=30, estado=Turno.Estado.CONFIRMADO, fecha=None):
+        return Turno.objects.create(
+            paciente=self.paciente,
+            odontologo=self.ana,
+            fecha=fecha or self.fecha,
+            hora_inicio=hora,
+            duracion_minutos=duracion,
+            estado=estado,
+        )
+
+    def _consultar_horarios(self, fecha=None):
+        data = self.client.get(
+            reverse("turnos:solicitud_publica_horarios"),
+            {"odontologo": self.ana.pk, "fecha": (fecha or self.fecha).isoformat()},
+        ).json()
+        etiquetas = [
+            opcion["label"]
+            for franja in ("horarios_manana", "horarios_tarde")
+            for opcion in data[franja]
+        ]
+        return data, etiquetas
+
+    def _datos_solicitud(self, **overrides):
+        return {
+            "nombre": "Lucia",
+            "apellido": "Paz",
+            "documento": "38111777",
+            "telefono": "1155667788",
+            "email": "lucia@example.com",
+            "odontologo": self.ana.pk,
+            "fecha": self.fecha.isoformat(),
+            "hora_inicio": "09:45",
+            "motivo": "",
+            "idempotency_token": crear_idempotency_token_para_cliente(self.client),
+            **overrides,
+        }
+
+    def _entrar_a_mis_turnos(self):
+        session = self.client.session
+        session[PUBLIC_ACCESS_SESSION_KEY] = {"paciente_id": self.paciente.pk}
+        session.save()
+        return self.client.get(reverse("turnos:mis_turnos_publico"))
+
+    def test_vacaciones_de_otro_odontologo_no_quitan_horarios(self):
+        beto = self._crear_odontologo("beto.modulos", "MP-MOD-2")
+        ExcepcionAgenda.objects.create(
+            tipo=ExcepcionAgenda.Tipo.VACACIONES,
+            odontologo=beto,
+            fecha_desde=self.fecha,
+            fecha_hasta=self.fecha,
+            motivo="Vacaciones",
+        )
+
+        self.assertEqual(len(obtener_horarios_disponibles(self.ana, self.fecha)), 6)
+        self.assertEqual(len(self._consultar_horarios()[1]), 6)
+        self.assertEqual(obtener_horarios_disponibles(beto, self.fecha), [])
+
+    def test_web_y_panel_usan_el_modulo_del_odontologo(self):
+        for modulo, esperados in (
+            (45, ["09:00", "09:45", "10:30", "11:15"]),
+            (60, ["09:00", "10:00", "11:00"]),
+        ):
+            with self.subTest(modulo=modulo):
+                self._cambiar_modulo(modulo)
+                data, etiquetas = self._consultar_horarios()
+
+                self.assertEqual(etiquetas, esperados)
+                self.assertEqual(data["odontologo"]["duracion"], modulo)
+                self.assertEqual(
+                    [f"{h:%H:%M}" for h in obtener_horarios_disponibles(self.ana, self.fecha)],
+                    esperados,
+                )
+
+    def test_turno_largo_o_fuera_de_grilla_respeta_los_modulos(self):
+        self._crear_turno(time(9, 10), 20)
+
+        self.assertEqual(
+            obtener_horarios_disponibles(self.ana, self.fecha, duracion_minutos=90),
+            [time(9, 30), time(10, 0), time(10, 30)],
+        )
+
+    def test_reprogramar_conserva_la_hora_actual_fuera_de_grilla_si_sigue_libre(self):
+        turno = self._crear_turno(time(9, 45), 45)
+
+        formulario = TurnoReprogramacionForm(instance=turno)
+        self.assertIn(("09:45", "09:45"), formulario.fields["hora_inicio"].choices)
+
+        self._crear_turno(time(10, 30))
+        opciones = obtener_horarios_disponibles(
+            self.ana, self.fecha, duracion_minutos=60, turno_excluido=turno
+        )
+        self.assertNotIn(time(9, 45), opciones)
+        otro_dia = obtener_horarios_disponibles(
+            self.ana, self.fecha + timedelta(days=7), turno_excluido=turno
+        )
+        self.assertNotIn(time(9, 45), otro_dia)
+
+    def test_solicitud_guarda_el_modulo_y_rechaza_horas_fuera_de_grilla(self):
+        self._cambiar_modulo(45)
+        url = reverse("turnos:solicitud_publica_datos")
+
+        self.assertEqual(
+            self.client.post(url, self._datos_solicitud(hora_inicio="09:30")).status_code, 200
+        )
+        self.assertFalse(Turno.objects.exists())
+
+        self.client.post(url, self._datos_solicitud())
+        turno = Turno.objects.get()
+        self.assertEqual((turno.hora_inicio, turno.duracion_minutos), (time(9, 45), 45))
+        self.assertEqual(turno.duracion_atencion_minutos, 45)
+        self.assertEqual(turno.solicitud_publica.duracion_bloqueada_snapshot, 45)
+
+    def test_confirmacion_ofrece_multiplos_del_modulo(self):
+        formulario = ConfirmacionTurnoForm(modulo_minutos=20, duracion_original=40)
+        self.assertEqual(
+            [valor for valor, _ in formulario.fields["duracion_rapida"].choices],
+            [20, 40, 60, 80],
+        )
+        self.assertEqual(formulario.initial, {"duracion_rapida": 40})
+
+    def test_confirmar_turno_fuera_de_modulo_conserva_o_cambia_la_duracion(self):
+        usuario = get_user_model().objects.create_user(username="recepcion.modulos")
+        asignar_rol(usuario, ROL_RECEPCIONISTA)
+        self.client.force_login(usuario)
+
+        for elegida in (None, 60):
+            with self.subTest(elegida=elegida):
+                Turno.objects.all().delete()
+                turno = self._crear_turno(time(9, 0), 45, Turno.Estado.PENDIENTE)
+                url = reverse("turnos:confirmar", args=[turno.pk])
+                form = self.client.get(url).context["form"]
+                self.assertIn((45, "45 minutos"), form.fields["duracion_rapida"].choices)
+
+                # Lo que envía el navegador: el valor inicial de cada campo, salvo lo elegido.
+                datos = {
+                    "duracion_rapida": elegida or form["duracion_rapida"].value(),
+                    "duracion_personalizada": form["duracion_personalizada"].value() or "",
+                }
+                self.assertEqual(self.client.post(url, datos).status_code, 302)
+
+                turno.refresh_from_db()
+                self.assertEqual(turno.duracion_minutos, elegida or 45)
+                self.assertEqual(turno.estado, Turno.Estado.CONFIRMADO)
+
+    def test_dia_completo_no_se_ofrece_y_muestra_el_proximo_disponible(self):
+        self._crear_turno(time(9, 0), 180)
+
+        data, etiquetas = self._consultar_horarios()
+
+        self.assertEqual(etiquetas, [])
+        dias = [dia["fecha"] for dia in data["dias_cercanos"]]
+        self.assertTrue(dias)
+        self.assertNotIn(self.fecha.isoformat(), dias)
+        self.assertGreater(data["proximo_disponible"]["fecha"]["iso"], self.fecha.isoformat())
+        self.assertEqual(data["proximo_disponible"]["hora"], "09:00")
+
+    def test_sin_lugar_en_toda_la_ventana_lo_informa(self):
+        DisponibilidadOdontologo.objects.all().delete()
+
+        data, etiquetas = self._consultar_horarios()
+
+        self.assertEqual((etiquetas, data["dias_cercanos"]), ([], []))
+        self.assertIsNone(data["proximo_disponible"])
+        self.assertIn("No encontramos horarios disponibles", data["mensaje"])
+
+    def test_consultas_no_crecen_con_los_turnos(self):
+        with CaptureQueriesContext(connection) as sin_turnos:
+            self._consultar_horarios()
+        for hora in (9, 10, 11):
+            self._crear_turno(time(hora, 0), fecha=self.fecha)
+        with CaptureQueriesContext(connection) as con_turnos:
+            self._consultar_horarios()
+
+        self.assertEqual(len(con_turnos), len(sin_turnos))
+        self.assertLessEqual(len(con_turnos), 15)
+
+    def test_profesional_unico_abre_en_su_primer_dia_con_lugar(self):
+        url = reverse("turnos:solicitud_publica")
+
+        response = self.client.get(url)
+        self.assertEqual(response.context["odontologo"], self.ana)
+        self.assertTrue(response.context["horarios_manana"])
+
+        self._crear_odontologo("beto.modulos", "MP-MOD-2")
+        response = self.client.get(url)
+        self.assertIsNone(response.context["odontologo"])
+
+    def _publicar_motivo(self, nombre, minutos, margen=0, odontologo=None):
+        tipo, _ = TipoTurno.objects.get_or_create(
+            slug=nombre.lower(),
+            defaults={
+                "nombre": nombre,
+                "visible_publicamente": True,
+                "descripcion_publica": f"Sobre {nombre}.",
+            },
+        )
+        TipoTurnoOdontologo.objects.create(
+            odontologo=odontologo or self.ana,
+            tipo_turno=tipo,
+            duracion_atencion_minutos=minutos,
+            margen_posterior_minutos=margen,
+            reserva_publica=True,
+        )
+        return tipo
+
+    def _consultar_con_motivo(self, tipo):
+        return self.client.get(
+            reverse("turnos:solicitud_publica_horarios"),
+            {
+                "odontologo": self.ana.pk,
+                "fecha": self.fecha.isoformat(),
+                "tipo_turno": getattr(tipo, "pk", tipo),
+            },
+        ).json()
+
+    def test_motivo_redondea_a_modulos_enteros(self):
+        tipo = self._publicar_motivo("Limpieza", 40)
+        for modulo, minutos, margen, modulos in (
+            (30, 30, 0, 1),
+            (30, 40, 0, 2),
+            (30, 60, 0, 2),
+            (30, 60, 5, 3),
+            (45, 60, 0, 2),
+        ):
+            with self.subTest(modulo=modulo, minutos=minutos, margen=margen):
+                configuracion = TipoTurnoOdontologo(
+                    odontologo=Odontologo(duracion_turno_minutos=modulo),
+                    tipo_turno=tipo,
+                    duracion_atencion_minutos=minutos,
+                    margen_posterior_minutos=margen,
+                )
+                self.assertEqual(configuracion.cantidad_modulos, modulos)
+
+    def test_motivo_largo_solo_ofrece_horarios_donde_entra_completo(self):
+        control = self._publicar_motivo("Control", 30)
+        limpieza = self._publicar_motivo("Limpieza", 40)
+        self._crear_turno(time(10, 0))
+
+        def horas(data):
+            return [opcion["label"] for opcion in data["horarios_manana"]]
+
+        corto = self._consultar_con_motivo(control)
+        largo = self._consultar_con_motivo(limpieza)
+        self.assertEqual(horas(corto), ["09:00", "09:30", "10:30", "11:00", "11:30"])
+        self.assertEqual(horas(largo), ["09:00", "10:30", "11:00"])
+        self.assertEqual(largo["tipo_turno"]["duracion_aproximada"], 40)
+        self.assertIn(f"tipo_turno={limpieza.pk}", largo["horarios_manana"][0]["url"])
+        self.assertIn(f"tipo_turno={limpieza.pk}", largo["dias_cercanos"][0]["url"])
+
+    def test_motivo_es_obligatorio_solo_para_quien_lo_publica(self):
+        beto = self._crear_odontologo("beto.modulos", "MP-MOD-2")
+        ajeno = self._publicar_motivo("Limpieza", 60, odontologo=beto)
+
+        self.assertTrue(self._consultar_horarios()[0]["ok"])
+        self.assertEqual(self._consultar_con_motivo(ajeno)["codigo"], "tipo_turno_invalido")
+
+        self._publicar_motivo("Control", 30)
+        self.assertEqual(self._consultar_con_motivo("")["codigo"], "sin_tipo_turno")
+        self.assertEqual(self._consultar_con_motivo("abc")["codigo"], "tipo_turno_invalido")
+
+        url = reverse("turnos:solicitud_publica_datos")
+        for tipo in ("", ajeno.pk):
+            response = self.client.post(
+                url, self._datos_solicitud(hora_inicio="09:00", tipo_turno=tipo)
+            )
+            self.assertIn("tipo_turno", response.context["form"].errors)
+        self.assertFalse(Turno.objects.exists())
+
+    def test_solicitud_con_motivo_bloquea_modulos_enteros(self):
+        limpieza = self._publicar_motivo("Limpieza", 40)
+        control = self._publicar_motivo("Control", 30)
+        url = reverse("turnos:solicitud_publica_datos")
+        datos = self._datos_solicitud(
+            hora_inicio="10:00", tipo_turno=limpieza.pk, motivo="Sensibilidad"
+        )
+
+        final = self.client.post(url, datos, follow=True)
+
+        turno = Turno.objects.get()
+        self.assertEqual(turno.tipo_turno, limpieza)
+        self.assertEqual(turno.motivo, "Limpieza - Sensibilidad")
+        self.assertEqual(
+            (
+                turno.duracion_minutos,
+                turno.duracion_atencion_minutos,
+                turno.margen_posterior_minutos_snapshot,
+            ),
+            (60, 40, 20),
+        )
+        solicitud = turno.solicitud_publica
+        self.assertEqual(solicitud.tipo_turno_nombre_snapshot, "Limpieza")
+        self.assertEqual(solicitud.duracion_bloqueada_snapshot, 60)
+        # El paciente ve hasta cuándo lo atienden, no el resto del módulo.
+        self.assertContains(final, "10:00 a 10:40 · Limpieza")
+
+        # Repetir lo mismo no duplica; el mismo horario con otro motivo no es lo mismo.
+        for tipo, codigo in ((limpieza, 302), (control, 200)):
+            datos["tipo_turno"] = tipo.pk
+            datos["idempotency_token"] = crear_idempotency_token_para_cliente(self.client)
+            self.assertEqual(self.client.post(url, datos).status_code, codigo)
+        self.assertEqual(Turno.objects.count(), 1)
+
+    def test_motivo_despublicado_antes_de_enviar_no_reserva(self):
+        limpieza = self._publicar_motivo("Limpieza", 60)
+        datos = {
+            **self._datos_solicitud(),
+            "odontologo": self.ana,
+            "fecha": self.fecha,
+            "hora_inicio": time(10, 0),
+            "tipo_turno": limpieza,
+        }
+        TipoTurnoOdontologo.objects.update(reserva_publica=False)
+
+        with self.assertRaises(ValidationError) as contexto:
+            crear_solicitud_publica_de_turno(datos)
+
+        self.assertIn("tipo_turno", contexto.exception.message_dict)
+        self.assertFalse(Turno.objects.exists())
+
+    def test_seleccion_conserva_al_profesional_y_pide_el_motivo(self):
+        beto = self._crear_odontologo("beto.modulos", "MP-MOD-2")
+        limpieza = self._publicar_motivo("Limpieza", 60)
+        url = reverse("turnos:solicitud_publica")
+        parametros = {"odontologo": self.ana.pk, "fecha": self.fecha.isoformat()}
+
+        response = self.client.get(url, parametros)
+        self.assertEqual(response.context["odontologo"], self.ana)
+        self.assertContains(response, "Sobre Limpieza.")
+        self.assertContains(response, "Elegí el motivo de la visita</h3>")
+        self.assertEqual(response.context["horarios_manana"], [])
+
+        response = self.client.get(url, {**parametros, "tipo_turno": limpieza.pk})
+        self.assertEqual(len(response.context["horarios_manana"]), 5)
+
+        # Sin JavaScript puede llegar el motivo elegido antes para otro profesional.
+        response = self.client.get(
+            url, {**parametros, "odontologo": beto.pk, "tipo_turno": limpieza.pk}
+        )
+        self.assertFalse(response.context["mostrar_motivos"])
+        self.assertEqual(len(response.context["horarios_manana"]), 6)
+
+    def test_profesional_unico_con_motivos_abre_pidiendo_el_motivo(self):
+        self._publicar_motivo("Limpieza", 60)
+
+        response = self.client.get(reverse("turnos:solicitud_publica"))
+
+        self.assertEqual(response.context["odontologo"], self.ana)
+        self.assertTrue(response.context["mostrar_motivos"])
+        self.assertContains(response, "Elegí el motivo de la visita</h3>")
+
+    def test_editar_o_reprogramar_adentro_conserva_los_modulos_del_motivo(self):
+        limpieza = self._publicar_motivo("Limpieza", 40)
+        turno = crear_solicitud_publica_de_turno(
+            {
+                **self._datos_solicitud(),
+                "odontologo": self.ana,
+                "fecha": self.fecha,
+                "hora_inicio": time(9, 0),
+                "tipo_turno": limpieza,
+            }
+        ).turno
+        formulario = TurnoForm(instance=turno)
+        datos = {nombre: formulario[nombre].value() for nombre in formulario.fields}
+
+        editado = TurnoForm({**datos, "notas": "Trae estudios"}, instance=turno)
+        self.assertTrue(editado.is_valid(), editado.errors)
+        editado.save()
+        reprogramar_turno(turno, {"fecha": self.fecha, "hora_inicio": time(10, 0)})
+
+        turno.refresh_from_db()
+        self.assertEqual((turno.hora_inicio, turno.notas), (time(10, 0), "Trae estudios"))
+        self.assertEqual(
+            (
+                turno.duracion_minutos,
+                turno.duracion_atencion_minutos,
+                turno.margen_posterior_minutos_snapshot,
+            ),
+            (60, 40, 20),
+        )
+
+        # Otro profesional: rigen su duración y su margen, no lo que sobraba del bloque.
+        beto = self._crear_odontologo("beto.modulos", "MP-MOD-2")
+        self._publicar_motivo("Limpieza", 30, margen=10, odontologo=beto)
+        datos["hora_inicio"] = time(10, 0)
+        derivado = TurnoForm({**datos, "odontologo": beto.pk}, instance=turno)
+        self.assertTrue(derivado.is_valid(), derivado.errors)
+        derivado.save()
+        turno.refresh_from_db()
+        self.assertEqual(
+            (
+                turno.duracion_minutos,
+                turno.duracion_atencion_minutos,
+                turno.margen_posterior_minutos_snapshot,
+            ),
+            (40, 30, 10),
+        )
+
+    def test_cambiar_la_duracion_de_un_turno_web_desde_el_panel(self):
+        self._publicar_motivo("Limpieza", 40)
+        administrador = get_user_model().objects.create_superuser("admin.modulos", password="x")
+        self.client.force_login(administrador)
+        for indice, ruta in enumerate(("turnos:editar", "turnos:reprogramar")):
+            with self.subTest(ruta=ruta):
+                turno = crear_solicitud_publica_de_turno(
+                    {
+                        **self._datos_solicitud(),
+                        "documento": f"4011122{indice}",
+                        "email": f"panel{indice}@example.test",
+                        "odontologo": self.ana,
+                        "fecha": self.fecha,
+                        "hora_inicio": time(9 + indice, 0),
+                        "tipo_turno": TipoTurno.objects.get(slug="limpieza"),
+                    }
+                ).turno
+                formulario = TurnoForm(instance=turno)
+                datos = {nombre: formulario[nombre].value() for nombre in formulario.fields}
+                datos.update(
+                    duracion_minutos=30,
+                    fecha=self.fecha.isoformat(),
+                    hora_inicio=f"{9 + indice:02d}:00",
+                )
+
+                response = self.client.post(reverse(ruta, args=[turno.pk]), datos)
+
+                self.assertEqual(response.status_code, 302)
+                turno.refresh_from_db()
+                self.assertEqual(
+                    (
+                        turno.duracion_minutos,
+                        turno.duracion_atencion_minutos,
+                        turno.margen_posterior_minutos_snapshot,
+                    ),
+                    (30, 30, 0),
+                )
+
+    def test_motivo_retirado_al_enviar_deja_volver_a_elegir(self):
+        limpieza = self._publicar_motivo("Limpieza", 60)
+        TipoTurnoOdontologo.objects.update(reserva_publica=False)
+
+        response = self.client.post(
+            reverse("turnos:solicitud_publica_datos"),
+            self._datos_solicitud(hora_inicio="09:00", tipo_turno=limpieza.pk),
+        )
+
+        self.assertIn("tipo_turno", response.context["form"].errors)
+        self.assertContains(response, 'class="public-patient-back"')
+        self.assertNotIn("tipo_turno", response.context["url_seleccion"])
+
+    def test_volver_desde_los_datos_conserva_el_motivo(self):
+        limpieza = self._publicar_motivo("Limpieza", 60)
+        url = reverse("turnos:solicitud_publica_datos")
+        parametros = {
+            "odontologo": self.ana.pk,
+            "fecha": self.fecha.isoformat(),
+            "hora_inicio": "10:00",
+            "tipo_turno": limpieza.pk,
+        }
+
+        libre = self.client.get(url, parametros)
+        self.assertIn(f"tipo_turno={limpieza.pk}", libre.context["url_seleccion"])
+
+    def test_cambiar_la_duracion_no_arrastra_el_sobrante_del_modulo(self):
+        limpieza = self._publicar_motivo("Limpieza", 40)
+        for documento, duracion, atencion in (("40111222", 60, 40), ("40111223", 30, 30)):
+            with self.subTest(duracion=duracion):
+                turno = crear_solicitud_publica_de_turno(
+                    {
+                        **self._datos_solicitud(),
+                        "documento": documento,
+                        "email": f"{documento}@example.test",
+                        "odontologo": self.ana,
+                        "fecha": self.fecha,
+                        "hora_inicio": time(9, 0) if duracion == 60 else time(10, 0),
+                        "tipo_turno": limpieza,
+                    }
+                ).turno
+
+                self.assertTrue(confirmar_turno_con_duracion(turno, duracion).confirmado)
+
+                turno.refresh_from_db()
+                self.assertEqual(turno.duracion_minutos, duracion)
+                self.assertEqual(turno.duracion_atencion_minutos, atencion)
+
+    def test_sin_motivos_publicados_la_seleccion_no_los_menciona(self):
+        response = self.client.get(reverse("turnos:solicitud_publica"))
+
+        self.assertNotContains(response, "data-public-service-step")
+        self.assertNotContains(response, "data-types-url")
+
+    def test_pantalla_final_es_igual_para_paciente_archivado_y_duplicado(self):
+        url = reverse("turnos:solicitud_publica_datos")
+        final = reverse("turnos:solicitud_publica_ok")
+        datos = self._datos_solicitud(hora_inicio="10:00")
+        nueva = self.client.post(url, datos, follow=True)
+        self.assertRedirects(nueva, final)
+        self.assertEqual(nueva.context["pedido"]["hora_inicio"], "10:00")
+        self.assertContains(nueva, "10:00 a 10:30")
+
+        duplicada = self.client.post(
+            url,
+            {**datos, "idempotency_token": crear_idempotency_token_para_cliente(self.client)},
+            follow=True,
+        )
+        self.assertEqual(duplicada.context["pedido"], nueva.context["pedido"])
+        self.assertEqual(Turno.objects.count(), 1)
+
+        Turno.objects.all().delete()
+        Paciente.objects.filter(pk=self.paciente.pk).update(
+            activo=False, archivado_en=timezone.now(), motivo_archivado="Prueba"
+        )
+        archivada = self.client.post(
+            url,
+            self._datos_solicitud(documento=self.paciente.documento, hora_inicio="10:00"),
+            follow=True,
+        )
+        self.assertFalse(Turno.objects.exists())
+        self.assertEqual(archivada.context["pedido"], nueva.context["pedido"])
+
+    def test_reenvio_con_otro_horario_muestra_lo_registrado(self):
+        url = reverse("turnos:solicitud_publica_datos")
+        datos = self._datos_solicitud(hora_inicio="10:00")
+        self.client.post(url, datos)
+
+        response = self.client.post(url, {**datos, "hora_inicio": "11:00"}, follow=True)
+
+        self.assertEqual(Turno.objects.get().hora_inicio, time(10, 0))
+        self.assertEqual(response.context["pedido"]["hora_inicio"], "10:00")
+
+    def test_turno_pasado_se_lista_pero_no_se_puede_cancelar(self):
+        turno = self._crear_turno(time(9, 0))
+        item = self._entrar_a_mis_turnos().context["proximo_turno"]
+        # El permiso se emitió cuando el turno era futuro y después pasó la hora.
+        Turno.objects.filter(pk=turno.pk).update(fecha=timezone.localdate() - timedelta(days=1))
+
+        self.client.post(
+            reverse("turnos:mis_turnos_cancelar", args=[item["cancelar_accion"].id]),
+            {"accion_token": item["cancelar_token"], "motivo_cancelacion": ""},
+        )
+
+        turno.refresh_from_db()
+        self.assertEqual(turno.estado, Turno.Estado.CONFIRMADO)
+        [item] = self._entrar_a_mis_turnos().context["turnos_pasados"]
+        self.assertEqual(item["turno"], turno)
+        self.assertIsNone(item["cancelar_accion"])

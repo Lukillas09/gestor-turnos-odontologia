@@ -33,6 +33,7 @@ class PerfilUsuarioForm(forms.Form):
         min_value=1,
         required=False,
         label="Duración del turno",
+        help_text="En minutos. Define cada cuánto se ofrecen horarios, también en la web.",
     )
     foto_perfil = forms.FileField(
         required=False,

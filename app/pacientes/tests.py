@@ -15,6 +15,7 @@ from historias.models import HistoriaClinica, HistoriaClinicaAdjunto
 from turnos.models import DisponibilidadOdontologo, Odontologo, SolicitudTurnoPublica, Turno
 from usuarios.roles import ROL_ADMINISTRADOR, ROL_ODONTOLOGO, ROL_RECEPCIONISTA
 
+from .forms import PacienteForm
 from .models import FichaOdontologica, Paciente, PacienteOdontologo
 
 
@@ -361,7 +362,7 @@ class PacienteDirectoryTests(TestCase):
         response = self.client.get(reverse("pacientes:lista"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Directorio clínico")
+        self.assertContains(response, "<h1>Pacientes</h1>", html=True)
         self.assertContains(
             response,
             "Gestioná tu base de pacientes y accedé rápido a su información clínica.",
@@ -1043,6 +1044,8 @@ class PacienteViewsTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Información clínica restringida")
+        self.assertContains(response, "clinical-layout-turnos")
+        self.assertNotContains(response, "clinical-main-column")
         self.assertNotContains(response, "Odontograma")
         self.assertNotContains(response, "Editar paciente")
         self.assertNotContains(
@@ -1588,6 +1591,13 @@ class PacienteViewsTests(TestCase):
         )
         self.client.force_login(usuario_odontologo)
         return usuario_odontologo
+
+
+class PacienteFormTextosTests(TestCase):
+    def test_opcion_vacia_en_espanol(self):
+        self.assertIn(
+            '<option value="" selected>Elegí una opción</option>', str(PacienteForm()["genero"])
+        )
 
 
 class PacienteDeleteRoleTests(TestCase):

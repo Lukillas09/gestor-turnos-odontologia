@@ -3,7 +3,6 @@ from django.core.exceptions import PermissionDenied
 
 from .roles import (
     puede_archivar_pacientes,
-    puede_borrar_pacientes,
     puede_conectar_google_calendar,
     puede_gestionar_consultorio,
     puede_gestionar_historias_clinicas,
@@ -28,11 +27,6 @@ class GestionConsultorioRequeridaMixin(RolRequeridoMixin):
 class VerPacientesRequeridoMixin(RolRequeridoMixin):
     def test_func(self):
         return puede_ver_pacientes(self.request.user)
-
-
-class BorrarPacientesRequeridoMixin(RolRequeridoMixin):
-    def test_func(self):
-        return puede_borrar_pacientes(self.request.user)
 
 
 class ArchivarPacientesRequeridoMixin(RolRequeridoMixin):

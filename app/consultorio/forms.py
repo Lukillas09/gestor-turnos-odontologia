@@ -37,6 +37,15 @@ class ConfiguracionConsultorioForm(forms.ModelForm):
             "permitir_reserva_publica_mismo_dia",
             "anticipacion_minima_reserva_publica_minutos",
         ]
+        labels = {
+            "direccion": "Dirección",
+            "telefono": "Teléfono",
+            "horario_atencion": "Horario de atención",
+            "titulo_portada": "Título de la portada",
+            "ventana_reserva_publica_dias": "Días hacia adelante para reservar",
+            "anticipacion_minima_reserva_publica_minutos": "Anticipación mínima en minutos",
+            "politica_cancelacion": "Política de cancelación",
+        }
         widgets = {
             "color_principal": forms.TextInput(attrs={"type": "color"}),
             "horario_atencion": forms.Textarea(attrs={"rows": 3}),
@@ -63,7 +72,7 @@ class ConfiguracionConsultorioForm(forms.ModelForm):
             "politica_cancelacion": (
                 "Texto público opcional. Se mostrará escapado, sin interpretar HTML."
             ),
-            "color_principal": "Color de marca en formato HEX.",
+            "color_principal": "Formato HEX. Se usa en los PDF de indicaciones.",
             "ventana_reserva_publica_dias": (
                 "Cantidad máxima de días visibles y reservables desde la página pública. "
                 "El día actual cuenta dentro de la ventana."

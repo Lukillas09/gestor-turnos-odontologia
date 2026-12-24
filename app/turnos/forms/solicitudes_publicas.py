@@ -1,5 +1,4 @@
 from django import forms
-from django.conf import settings
 from django.core.exceptions import ValidationError
 
 from config.form_widgets import HtmlDateInput
@@ -13,21 +12,42 @@ from ..excepciones import (
     validar_intervalo_reserva_publica,
 )
 from ..models import Odontologo, SolicitudTurnoPublica, TipoTurno
-from ..smart_scheduling import buscar_candidato, calcular_horarios_inteligentes
-from ..tipos_turno import obtener_configuracion_tipo_publica
+from ..tipos_turno import (
+    MENSAJE_MOTIVO_NO_DISPONIBLE,
+    duraciones_por_modulos,
+    obtener_configuracion_tipo_publica,
+)
 from .fields import HorarioDisponibleChoiceField, convertir_a_hora
 from .turnos import ConfirmacionTurnoForm, HorariosDisponiblesFormMixin, TurnoHorarioBusquedaForm
 
-DURACION_SOLICITUD_PUBLICA_MINUTOS = 30
 MENSAJE_EMAIL_PUBLICO_REQUERIDO = "Ingresá un email para poder consultar y administrar tu turno."
 
 
-class SolicitudTurnoBusquedaPublicaForm(TurnoHorarioBusquedaForm):
+class TiposTurnoPublicosFormMixin:
+    def _configurar_tipos_disponibles(self):
+        odontologo = self._obtener_odontologo_seleccionado()
+        campo = self.fields["tipo_turno"]
+        if odontologo:
+            campo.queryset = TipoTurno.objects.filter(
+                configuraciones_odontologos__odontologo=odontologo,
+                configuraciones_odontologos__activo=True,
+                configuraciones_odontologos__reserva_publica=True,
+                activo=True,
+                visible_publicamente=True,
+            ).distinct()
+        # Quien no publica motivos ofrece turnos de un módulo sin elegir motivo.
+        campo.required = campo.queryset.exists()
+
+
+class SolicitudTurnoBusquedaPublicaForm(TiposTurnoPublicosFormMixin, TurnoHorarioBusquedaForm):
     tipo_turno = forms.ModelChoiceField(
         queryset=TipoTurno.objects.none(),
         empty_label="Seleccionar motivo",
         label="Motivo de la visita",
-        error_messages={"required": "Elegí el motivo de la visita."},
+        error_messages={
+            "required": "Elegí el motivo de la visita.",
+            "invalid_choice": MENSAJE_MOTIVO_NO_DISPONIBLE,
+        },
     )
     fecha = forms.DateField(
         error_messages={
@@ -39,10 +59,9 @@ class SolicitudTurnoBusquedaPublicaForm(TurnoHorarioBusquedaForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if not settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            self.fields.pop("tipo_turno", None)
-        else:
-            self._configurar_tipos_disponibles()
+        self._configurar_tipos_disponibles()
+        # Sin motivos que ofrecer, ignora el que haya quedado elegido de otro profesional.
+        self.fields["tipo_turno"].disabled = not self.fields["tipo_turno"].required
         rango = obtener_rango_reserva_publica()
         self.fields["fecha"].widget.attrs.update(
             {
@@ -50,18 +69,6 @@ class SolicitudTurnoBusquedaPublicaForm(TurnoHorarioBusquedaForm):
                 "max": rango.fecha_maxima.isoformat(),
             }
         )
-
-    def _configurar_tipos_disponibles(self):
-        odontologo = self._obtener_odontologo_seleccionado()
-        if not odontologo:
-            return
-        self.fields["tipo_turno"].queryset = TipoTurno.objects.filter(
-            configuraciones_odontologos__odontologo=odontologo,
-            configuraciones_odontologos__activo=True,
-            configuraciones_odontologos__reserva_publica=True,
-            activo=True,
-            visible_publicamente=True,
-        ).distinct()
 
     def _obtener_odontologo_seleccionado(self):
         valor = self.data.get("odontologo") if self.is_bound else self.initial.get("odontologo")
@@ -82,7 +89,11 @@ class SolicitudTurnoBusquedaPublicaForm(TurnoHorarioBusquedaForm):
         return fecha
 
 
-class SolicitudTurnoPublicaForm(HorariosDisponiblesFormMixin, forms.Form):
+class SolicitudTurnoPublicaForm(
+    TiposTurnoPublicosFormMixin,
+    HorariosDisponiblesFormMixin,
+    forms.Form,
+):
     nombre = forms.CharField(
         max_length=100,
         label="Nombre",
@@ -159,7 +170,7 @@ class SolicitudTurnoPublicaForm(HorariosDisponiblesFormMixin, forms.Form):
         label="Motivo de la visita",
         error_messages={
             "required": "Elegí el motivo de la visita.",
-            "invalid_choice": "El motivo elegido ya no está disponible para este profesional.",
+            "invalid_choice": MENSAJE_MOTIVO_NO_DISPONIBLE,
         },
     )
     fecha = forms.DateField(
@@ -204,43 +215,16 @@ class SolicitudTurnoPublicaForm(HorariosDisponiblesFormMixin, forms.Form):
                 "max": rango.fecha_maxima.isoformat(),
             }
         )
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            self._configurar_tipos_disponibles()
-        else:
-            self.fields.pop("tipo_turno", None)
+        self._configurar_tipos_disponibles()
         self._configurar_horarios_disponibles()
 
     def _obtener_duracion_minutos(self, odontologo):
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            configuracion = self._obtener_configuracion_tipo(odontologo)
-            return configuracion.duracion_bloqueada_minutos if configuracion else 0
-        return DURACION_SOLICITUD_PUBLICA_MINUTOS
+        configuracion = self._obtener_configuracion_tipo(odontologo)
+        _atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion)
+        return bloqueada
 
     def _obtener_horarios_disponibles(self, **kwargs):
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-            configuracion = self._obtener_configuracion_tipo(kwargs["odontologo"])
-            if not configuracion:
-                return []
-            resultado = calcular_horarios_inteligentes(
-                odontologo=kwargs["odontologo"],
-                fecha=kwargs["fecha"],
-                duracion_atencion_minutos=configuracion.duracion_atencion_minutos,
-                margen_posterior_minutos=configuracion.margen_posterior_minutos,
-            )
-            return [candidato.hora_inicio for candidato in resultado.todos]
         return obtener_horarios_publicos_disponibles(**kwargs)
-
-    def _configurar_tipos_disponibles(self):
-        odontologo = self._obtener_odontologo_seleccionado()
-        if not odontologo:
-            return
-        self.fields["tipo_turno"].queryset = TipoTurno.objects.filter(
-            configuraciones_odontologos__odontologo=odontologo,
-            configuraciones_odontologos__activo=True,
-            configuraciones_odontologos__reserva_publica=True,
-            activo=True,
-            visible_publicamente=True,
-        ).distinct()
 
     def _obtener_configuracion_tipo(self, odontologo):
         if not odontologo:
@@ -285,7 +269,6 @@ class SolicitudTurnoPublicaForm(HorariosDisponiblesFormMixin, forms.Form):
         odontologo = cleaned_data.get("odontologo")
         fecha = cleaned_data.get("fecha")
         hora_inicio = cleaned_data.get("hora_inicio")
-        tipo_turno = cleaned_data.get("tipo_turno")
 
         if "email" not in self.errors and documento:
             paciente = self._obtener_paciente_por_documento(documento)
@@ -296,46 +279,12 @@ class SolicitudTurnoPublicaForm(HorariosDisponiblesFormMixin, forms.Form):
             if (paciente is None or paciente_activo_sin_email) and not email:
                 self.add_error("email", MENSAJE_EMAIL_PUBLICO_REQUERIDO)
 
-        if (
-            settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED
-            and odontologo
-            and tipo_turno
-            and fecha
-            and hora_inicio
-        ):
-            configuracion = obtener_configuracion_tipo_publica(odontologo, tipo_turno)
-            if not configuracion:
-                self.add_error(
-                    "tipo_turno",
-                    "El motivo elegido ya no está disponible para este profesional.",
-                )
-                return cleaned_data
-            resultado = calcular_horarios_inteligentes(
-                odontologo=odontologo,
-                fecha=fecha,
-                duracion_atencion_minutos=configuracion.duracion_atencion_minutos,
-                margen_posterior_minutos=configuracion.margen_posterior_minutos,
-            )
-            candidato = buscar_candidato(resultado, hora_inicio)
-            if not candidato:
-                self.add_error(
-                    "hora_inicio",
-                    "Ese horario ya no está disponible. Volvé a buscar horarios.",
-                )
-                return cleaned_data
-            cleaned_data["configuracion_tipo_turno"] = configuracion
-            cleaned_data["candidato_horario"] = candidato
-        elif (
-            not settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED
-            and odontologo
-            and fecha
-            and hora_inicio
-        ):
+        if odontologo and fecha and hora_inicio:
             try:
                 validar_intervalo_reserva_publica(
                     fecha,
                     hora_inicio,
-                    DURACION_SOLICITUD_PUBLICA_MINUTOS,
+                    self._obtener_duracion_minutos(odontologo),
                 )
             except ValidationError as error:
                 raise forms.ValidationError(error.messages) from error
@@ -460,9 +409,7 @@ class RevisionYConfirmacionTurnoPublicoForm(ConfirmacionTurnoForm):
                 self.fields.pop("campos", None)
 
         for campo in self.fields.values():
-            if isinstance(campo.widget, forms.RadioSelect) or isinstance(
-                campo.widget, forms.CheckboxSelectMultiple
-            ):
+            if isinstance(campo.widget, (forms.RadioSelect, forms.CheckboxSelectMultiple)):
                 continue
             campo.widget.attrs.setdefault("class", "form-control")
 

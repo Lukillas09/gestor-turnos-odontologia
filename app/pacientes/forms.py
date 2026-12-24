@@ -26,9 +26,10 @@ class PacienteForm(forms.ModelForm):
         )
         labels = {
             "documento": "DNI",
+            "telefono": "Teléfono",
             "fecha_nacimiento": "Fecha de nacimiento",
-            "genero": "Sexo / genero",
-            "numero_afiliado": "Numero de afiliado",
+            "genero": "Sexo / género",
+            "numero_afiliado": "Número de afiliado",
             "contacto_emergencia": "Contacto de emergencia",
         }
         widgets = {
@@ -68,9 +69,10 @@ class FichaOdontologicaForm(forms.ModelForm):
             "observaciones_generales",
         )
         labels = {
-            "medicacion_actual": "Medicacion actual",
-            "hipertension": "Hipertension",
-            "problemas_cardiacos": "Problemas cardiacos",
+            "antecedentes_medicos": "Antecedentes médicos",
+            "medicacion_actual": "Medicación actual",
+            "hipertension": "Hipertensión",
+            "problemas_cardiacos": "Problemas cardíacos",
         }
         widgets = {
             "antecedentes_medicos": forms.Textarea(attrs={"rows": 4}),
@@ -94,8 +96,8 @@ class PacienteArchiveForm(forms.Form):
         ),
     )
     confirmacion = forms.CharField(
-        label="Confirmacion",
-        help_text="Para confirmar, escribi ARCHIVAR en mayusculas.",
+        label="Confirmación",
+        help_text="Para confirmar, escribí ARCHIVAR en mayúsculas.",
     )
     documento = forms.CharField(
         max_length=20,
@@ -122,7 +124,7 @@ class PacienteArchiveForm(forms.Form):
             raise forms.ValidationError("El DNI ingresado no coincide con el paciente.")
 
         if datos["confirmacion"].strip() != "ARCHIVAR":
-            self.add_error("confirmacion", "Para archivar, escribi ARCHIVAR en mayusculas.")
+            self.add_error("confirmacion", "Para archivar, escribí ARCHIVAR en mayúsculas.")
 
         return datos
 
@@ -131,7 +133,7 @@ class PacienteReactivateForm(forms.Form):
     motivo = forms.CharField(
         min_length=10,
         max_length=1000,
-        label="Motivo de reactivacion",
+        label="Motivo de reactivación",
         widget=forms.Textarea(
             attrs={
                 "rows": 4,
@@ -140,15 +142,15 @@ class PacienteReactivateForm(forms.Form):
         ),
     )
     confirmacion = forms.CharField(
-        label="Confirmacion",
-        help_text="Para confirmar, escribi REACTIVAR en mayusculas.",
+        label="Confirmación",
+        help_text="Para confirmar, escribí REACTIVAR en mayúsculas.",
     )
 
     def clean_confirmacion(self):
         confirmacion = self.cleaned_data["confirmacion"].strip()
 
         if confirmacion != "REACTIVAR":
-            raise forms.ValidationError("Para reactivar, escribi REACTIVAR en mayusculas.")
+            raise forms.ValidationError("Para reactivar, escribí REACTIVAR en mayúsculas.")
 
         return confirmacion
 
@@ -161,24 +163,24 @@ class AccesoClinicoEmergenciaForm(forms.Form):
         widget=forms.Textarea(
             attrs={
                 "rows": 4,
-                "placeholder": "Motivo clinico/operativo que justifica el acceso excepcional",
+                "placeholder": "Motivo clínico u operativo que justifica el acceso excepcional",
             }
         ),
     )
     confirmacion = forms.BooleanField(
-        label="Confirmo que este acceso es excepcional, paciente-especifico y auditado.",
+        label="Confirmo que este acceso es excepcional, solo para este paciente y auditado.",
     )
 
 
 class PacienteDerivacionForm(forms.Form):
     odontologo = forms.ModelChoiceField(
         queryset=Odontologo.objects.filter(activo=True).select_related("usuario"),
-        empty_label="Seleccionar odontologo",
-        label="Odontologo destino",
+        empty_label="Elegí un odontólogo",
+        label="Odontólogo destino",
     )
     motivo = forms.CharField(
         required=False,
-        label="Motivo de derivacion",
+        label="Motivo de derivación",
         widget=forms.Textarea(attrs={"rows": 4}),
     )
 
@@ -197,6 +199,6 @@ class PacienteDerivacionForm(forms.Form):
             odontologo=odontologo,
             activo=True,
         ).exists():
-            raise forms.ValidationError("El paciente ya esta asociado a ese odontologo.")
+            raise forms.ValidationError("El paciente ya está asociado a ese odontólogo.")
 
         return odontologo

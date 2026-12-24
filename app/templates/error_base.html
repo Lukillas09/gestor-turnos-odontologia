@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell_footer %}
+    {% if not request.user.is_authenticated %}{% include "includes/public_footer.html" %}{% endif %}
+{% endblock %}

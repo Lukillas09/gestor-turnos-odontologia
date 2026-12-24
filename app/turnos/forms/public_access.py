@@ -1,5 +1,4 @@
 from django import forms
-from django.conf import settings
 from django.core.exceptions import ValidationError
 
 from config.form_widgets import HtmlDateInput
@@ -12,9 +11,7 @@ from ..excepciones import (
     validar_intervalo_reserva_publica,
 )
 from ..models import Turno
-from ..smart_scheduling import calcular_horarios_inteligentes
 from .fields import HorarioDisponibleChoiceField, convertir_a_hora
-from .solicitudes_publicas import DURACION_SOLICITUD_PUBLICA_MINUTOS
 from .turnos import HorariosDisponiblesFormMixin
 
 
@@ -88,6 +85,9 @@ class TurnoReprogramacionAccesoPublicoForm(HorariosDisponiblesFormMixin, forms.M
         coerce=convertir_a_hora,
         empty_value=None,
         label="Nuevo horario",
+        error_messages={
+            "invalid_choice": "Ese horario ya no está disponible. Elegí otro horario.",
+        },
     )
 
     class Meta:
@@ -104,9 +104,11 @@ class TurnoReprogramacionAccesoPublicoForm(HorariosDisponiblesFormMixin, forms.M
         accion_token = kwargs.pop("accion_token", "")
         super().__init__(*args, **kwargs)
         self.fields["accion_token"].initial = accion_token
-        self.initial.setdefault("fecha", self.instance.fecha)
-        self.initial.setdefault("hora_inicio", self._formatear_horario(self.instance.hora_inicio))
         rango = obtener_rango_reserva_publica()
+        # Un pedido viejo o fuera de la ventana arranca en el primer día que se puede elegir.
+        if not rango.fecha_minima <= self.instance.fecha <= rango.fecha_maxima:
+            self.initial["fecha"] = rango.fecha_minima
+        self.initial.setdefault("hora_inicio", self._formatear_horario(self.instance.hora_inicio))
         self.fields["fecha"].widget.attrs.update(
             {
                 "min": rango.fecha_minima.isoformat(),
@@ -122,23 +124,12 @@ class TurnoReprogramacionAccesoPublicoForm(HorariosDisponiblesFormMixin, forms.M
         return None
 
     def _obtener_duracion_minutos(self, odontologo):
-        return self.instance.duracion_minutos or DURACION_SOLICITUD_PUBLICA_MINUTOS
+        return self.instance.duracion_minutos
 
     def _obtener_turno_excluido(self):
         return self.instance
 
     def _obtener_horarios_disponibles(self, **kwargs):
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED and self.instance.tipo_turno_id:
-            resultado = calcular_horarios_inteligentes(
-                odontologo=kwargs["odontologo"],
-                fecha=kwargs["fecha"],
-                duracion_atencion_minutos=(
-                    self.instance.duracion_atencion_minutos or self.instance.duracion_minutos
-                ),
-                margen_posterior_minutos=(self.instance.margen_posterior_minutos_snapshot),
-                turno_excluido=self.instance,
-            )
-            return [candidato.hora_inicio for candidato in resultado.cronologicos]
         return obtener_horarios_publicos_disponibles(**kwargs)
 
     def clean_accion_token(self):
@@ -163,7 +154,7 @@ class TurnoReprogramacionAccesoPublicoForm(HorariosDisponiblesFormMixin, forms.M
                 validar_intervalo_reserva_publica(
                     fecha,
                     hora_inicio,
-                    self.instance.duracion_minutos or DURACION_SOLICITUD_PUBLICA_MINUTOS,
+                    self.instance.duracion_minutos,
                 )
             except ValidationError as error:
                 raise forms.ValidationError(error.messages) from error

@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ titulo_pagina }} | Gestor de Turnos{% endblock %}
 {% block content %}
-<header class="internal-page-heading animate-fade-up">
+<header class="internal-page-heading">
     <div><p class="eyebrow">Indicaciones postoperatorias</p><h1>{{ titulo_pagina }}</h1><p class="subtitle">{{ paciente.nombre }} {{ paciente.apellido }}</p></div>
     <a class="button button-secondary" href="{% if indicacion %}{% url 'indicaciones:detalle' paciente.pk indicacion.uuid %}{% else %}{% url 'indicaciones:lista' paciente.pk %}{% endif %}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a>
 </header>
 
-<div class="clinical-state-banner clinical-state-draft animate-fade-up" role="status">{% include "includes/icon.html" with name="edit" %}<div><strong>Estado: Borrador</strong><span>El contenido puede personalizarse hasta el momento de la emisión.</span></div></div>
+<div class="clinical-state-banner clinical-state-draft" role="status">{% include "includes/icon.html" with name="edit" %}<div><strong>Estado: Borrador</strong><span>El contenido puede personalizarse hasta el momento de la emisión.</span></div></div>
 
-<form class="form-panel internal-form-v2 indication-form animate-fade-up" method="post" novalidate>
+<form class="form-panel internal-form-v2 indication-form" method="post" novalidate>
     {% csrf_token %}{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
     {% if form.non_field_errors %}<div class="form-error-panel" role="alert">{{ form.non_field_errors }}</div>{% endif %}
     {% if form.plantilla %}

@@ -19,7 +19,7 @@ from ..selectors import (
 )
 
 
-def construir_excepciones_agenda_contexto(fecha_desde, fecha_hasta, odontologo, usuario):
+def construir_excepciones_agenda_contexto(fecha_desde, fecha_hasta, odontologo):
     excepciones = list(obtener_excepciones_activas(odontologo, fecha_desde, fecha_hasta))
     items = []
 
@@ -61,6 +61,7 @@ class AgendaDiaView(VerTurnosRequeridoMixin, TemplateView):
         context["filtros_form"] = filtros_form
         context["odontologo"] = odontologo
         context["busqueda"] = busqueda
+        context["cantidad_filtros_activos"] = bool(busqueda) + bool(odontologo_solicitado)
         context["fecha"] = fecha
         context["fecha_anterior"] = fecha - timedelta(days=1)
         context["fecha_siguiente"] = fecha + timedelta(days=1)
@@ -79,7 +80,6 @@ class AgendaDiaView(VerTurnosRequeridoMixin, TemplateView):
             fecha,
             fecha,
             odontologo,
-            self.request.user,
         )
         context["resumen_estados"] = obtener_resumen_estados(context["turnos"])
         return context
@@ -106,6 +106,7 @@ class AgendaSemanaView(VerTurnosRequeridoMixin, TemplateView):
         context["filtros_form"] = filtros_form
         context["odontologo"] = odontologo
         context["busqueda"] = busqueda
+        context["cantidad_filtros_activos"] = bool(busqueda) + bool(odontologo_solicitado)
         context["inicio_semana"] = inicio_semana
         context["fin_semana"] = inicio_semana + timedelta(days=6)
         context["hoy"] = timezone.localdate()
@@ -126,7 +127,6 @@ class AgendaSemanaView(VerTurnosRequeridoMixin, TemplateView):
             inicio_semana,
             context["fin_semana"],
             odontologo,
-            self.request.user,
         )
         context["resumen_estados"] = obtener_resumen_estados(turnos_semana)
         return context

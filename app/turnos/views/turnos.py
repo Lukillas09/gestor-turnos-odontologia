@@ -8,7 +8,6 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
@@ -41,6 +40,7 @@ from ..models import (
     Turno,
     normalizar_error_google_calendar_para_usuario,
 )
+from ..parseo import parsear_fecha
 from ..selectors import obtener_horarios_disponibles
 from ..services import (
     actualizar_turno_desde_formulario,
@@ -169,7 +169,7 @@ class HorariosDisponiblesJsonView(VerTurnosRequeridoMixin, View):
         if not valor:
             return None
 
-        return parse_date(valor)
+        return parsear_fecha(valor)
 
     @staticmethod
     def _obtener_duracion_minutos(valor, odontologo):
@@ -239,10 +239,11 @@ class TurnoListView(VerTurnosRequeridoMixin, ListView):
                 queryset = obtener_turnos_con_revision_publica_pendiente(queryset)
 
         self.turnos_filtrados = queryset
-        self.hay_filtros_activos = any(
-            self.request.GET.get(campo)
+        self.filtros_activos = [
+            campo
             for campo in ("fecha", "estado", "odontologo", "datos_por_revisar")
-        )
+            if self.request.GET.get(campo)
+        ]
         return queryset
 
     def get_context_data(self, **kwargs):
@@ -253,8 +254,16 @@ class TurnoListView(VerTurnosRequeridoMixin, ListView):
         context["filtros_form"] = self.filtros_form
         context["filtros_querystring"] = query_params.urlencode()
         context["resumen_turnos"] = self._obtener_resumen_turnos(self.turnos_filtrados)
-        context["hay_filtros_activos"] = self.hay_filtros_activos
-        context["accesos_rapidos_turnos"] = self._obtener_accesos_rapidos()
+        puede_revisar_publicas = puede_revisar_solicitudes_publicas(self.request.user)
+        # Para quien revisa solicitudes, "datos por revisar" es una sección propia y no un filtro.
+        context["cantidad_filtros_activos"] = len(
+            [
+                campo
+                for campo in self.filtros_activos
+                if campo != "datos_por_revisar" or not puede_revisar_publicas
+            ]
+        )
+        context["accesos_rapidos_turnos"] = self._obtener_accesos_rapidos(puede_revisar_publicas)
         context["mensaje_sin_turnos"] = (
             "No tenés turnos asociados a tu agenda."
             if obtener_odontologo_del_usuario(self.request.user)
@@ -266,7 +275,9 @@ class TurnoListView(VerTurnosRequeridoMixin, ListView):
     def _obtener_resumen_turnos(queryset):
         conteos = {
             item["estado"]: item["cantidad"]
-            for item in queryset.order_by().values("estado").annotate(cantidad=Count("id"))
+            for item in queryset.order_by()
+            .values("estado")
+            .annotate(cantidad=Count("id", distinct=True))
         }
 
         return {
@@ -276,39 +287,40 @@ class TurnoListView(VerTurnosRequeridoMixin, ListView):
             Turno.Estado.CANCELADO: conteos.get(Turno.Estado.CANCELADO, 0),
         }
 
-    def _obtener_accesos_rapidos(self):
+    def _obtener_accesos_rapidos(self, puede_revisar_publicas):
         hoy = timezone.localdate()
         manana = hoy + timedelta(days=1)
         fecha_actual = self.request.GET.get("fecha", "")
 
-        return [
+        accesos = [
             {
-                "label": "Hoy",
+                "label": "Todos",
+                "url": reverse("turnos:lista"),
+                "activo": not self.filtros_activos,
+            },
+            {
+                "label": "Solo hoy",
                 "url": f"{reverse('turnos:lista')}?fecha={hoy:%Y-%m-%d}",
                 "activo": fecha_actual == f"{hoy:%Y-%m-%d}" and not self.request.GET.get("estado"),
             },
             {
-                "label": "Mañana",
+                "label": "Solo mañana",
                 "url": f"{reverse('turnos:lista')}?fecha={manana:%Y-%m-%d}",
                 "activo": fecha_actual == f"{manana:%Y-%m-%d}"
                 and not self.request.GET.get("estado"),
             },
-            {
-                "label": "Esta semana",
-                "url": reverse("turnos:agenda_semana"),
-                "activo": False,
-            },
-            {
-                "label": "Datos por revisar",
-                "url": f"{reverse('turnos:lista')}?datos_por_revisar=on",
-                "activo": bool(self.request.GET.get("datos_por_revisar")),
-            },
-            {
-                "label": "Todos",
-                "url": reverse("turnos:lista"),
-                "activo": not self.hay_filtros_activos,
-            },
         ]
+
+        if not puede_revisar_publicas:
+            accesos.append(
+                {
+                    "label": "Datos por revisar",
+                    "url": f"{reverse('turnos:lista')}?datos_por_revisar=on",
+                    "activo": "datos_por_revisar" in self.filtros_activos,
+                }
+            )
+
+        return accesos
 
 
 class TurnoCreateView(GestionConsultorioRequeridaMixin, CreateView):
@@ -486,7 +498,8 @@ class TurnoReprogramView(VerTurnosRequeridoMixin, UpdateView):
 
     def form_valid(self, form):
         try:
-            self.object = reprogramar_turno(self.object, form.cleaned_data)
+            # El formulario ya modificó su instancia: el servicio compara contra lo guardado.
+            self.object = reprogramar_turno(self.get_object(), form.cleaned_data)
         except ValidationError as error:
             form.add_error(None, error)
             return self.form_invalid(form)
@@ -583,6 +596,7 @@ class TurnoConfirmView(VerTurnosRequeridoMixin, FormView):
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
+        kwargs["modulo_minutos"] = self.turno.odontologo.duracion_turno_minutos
         kwargs["duracion_original"] = self.turno.duracion_minutos
         kwargs["requiere_confirmacion_cambio"] = bool(self.turno.tipo_turno_id)
 
@@ -591,16 +605,6 @@ class TurnoConfirmView(VerTurnosRequeridoMixin, FormView):
             kwargs["usuario"] = self.request.user
 
         return kwargs
-
-    def get_initial(self):
-        initial = super().get_initial()
-        duraciones_rapidas = {30, 45, 60, 90, 120}
-        if self.turno.duracion_minutos in duraciones_rapidas:
-            initial["duracion_rapida"] = self.turno.duracion_minutos
-        else:
-            initial["duracion_rapida"] = ""
-            initial["duracion_personalizada"] = self.turno.duracion_minutos
-        return initial
 
     def get_success_url(self):
         return reverse("turnos:detalle", kwargs={"pk": self.turno.pk})

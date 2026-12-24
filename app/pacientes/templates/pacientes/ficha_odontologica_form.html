@@ -3,11 +3,11 @@
 {% block title %}{{ titulo }} | Gestor de Turnos{% endblock %}
 
 {% block content %}
-    <div class="patient-backline animate-fade-up">
+    <div class="patient-backline">
         <a class="button button-secondary button-small button-subtle" href="{% url 'pacientes:detalle' paciente.pk %}">&larr; Volver al perfil</a>
     </div>
 
-    <div class="page-header animate-fade-up">
+    <div class="page-header">
         <div>
             <p class="eyebrow">Paciente</p>
             <h1>{{ titulo }}</h1>
@@ -15,7 +15,7 @@
         </div>
     </div>
 
-    <form class="ficha-combined-form animate-fade-up" method="post" novalidate>
+    <form class="ficha-combined-form" method="post" novalidate>
         {% csrf_token %}
 
         {% if paciente_form.non_field_errors or ficha_form.non_field_errors %}

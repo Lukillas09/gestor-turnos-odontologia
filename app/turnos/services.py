@@ -88,9 +88,7 @@ def reprogramar_turno(turno, datos, *, agenda_ya_bloqueada=False):
         if turno.duracion_minutos != duracion_anterior and (
             turno.tipo_turno_id or turno.duracion_atencion_minutos is not None
         ):
-            margen = turno.margen_posterior_minutos_snapshot
-            if margen >= turno.duracion_minutos:
-                margen = 0
+            margen = turno.margen_para_duracion(turno.duracion_minutos)
             turno.duracion_atencion_minutos = turno.duracion_minutos - margen
             turno.margen_posterior_minutos_snapshot = margen
             turno.algoritmo_horario_version = ""
@@ -105,14 +103,6 @@ def reprogramar_turno(turno, datos, *, agenda_ya_bloqueada=False):
                     "puntaje_horario",
                 ]
             )
-    for campo in (
-        "algoritmo_horario_version",
-        "clasificacion_horario",
-        "puntaje_horario",
-    ):
-        if campo in datos:
-            setattr(turno, campo, datos[campo])
-            update_fields.append(campo)
     turno.save(
         update_fields=update_fields,
         _agenda_ya_bloqueada=agenda_ya_bloqueada,
@@ -123,10 +113,6 @@ def reprogramar_turno(turno, datos, *, agenda_ya_bloqueada=False):
         email=EMAIL_REPROGRAMADO,
     )
     return turno
-
-
-def confirmar_turno(turno):
-    return confirmar_turno_con_duracion(turno, turno.duracion_minutos)
 
 
 def confirmar_turno_con_duracion(turno, duracion_minutos):
@@ -192,9 +178,7 @@ def confirmar_turno_con_duracion(turno, duracion_minutos):
             if turno.duracion_minutos != duracion and (
                 turno.tipo_turno_id or turno.duracion_atencion_minutos is not None
             ):
-                margen = turno.margen_posterior_minutos_snapshot
-                if margen >= duracion:
-                    margen = 0
+                margen = turno.margen_para_duracion(duracion)
                 turno.duracion_atencion_minutos = duracion - margen
                 turno.margen_posterior_minutos_snapshot = margen
                 turno.algoritmo_horario_version = ""
@@ -341,10 +325,6 @@ def _normalizar_momento(momento):
         return timezone.make_aware(momento, zona_horaria)
 
     return timezone.localtime(momento, zona_horaria)
-
-
-def crear_solicitud_turno_publica(datos):
-    return crear_solicitud_publica_de_turno(datos).turno
 
 
 def crear_solicitud_turno_publica_resultado(datos):

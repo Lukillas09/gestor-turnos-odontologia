@@ -370,6 +370,17 @@ class IndicacionPaciente(models.Model):
 
     def clean(self):
         errors = {}
+        self._validar_contenido_y_pertenencia(errors)
+
+        if self.estado == self.Estado.BORRADOR:
+            self._validar_borrador(errors)
+        else:
+            self._validar_emitida_o_anulada(errors)
+
+        if errors:
+            raise ValidationError(errors)
+
+    def _validar_contenido_y_pertenencia(self, errors):
         if not (self.titulo or "").strip():
             errors["titulo"] = "El título es obligatorio."
         if not (self.contenido or "").strip():
@@ -384,56 +395,54 @@ class IndicacionPaciente(models.Model):
             elif self.reemplaza_a.paciente_id != self.paciente_id:
                 errors["reemplaza_a"] = "El documento reemplazado debe ser del mismo paciente."
 
-        if self.estado == self.Estado.BORRADOR:
-            if any(
-                [
-                    self.emitida_en,
-                    self.emitida_por_id,
-                    self.pdf,
-                    self.pdf_sha256,
-                    self.sello_integridad,
-                    self.anulada_en,
-                    self.anulada_por_id,
-                    self.motivo_anulacion,
-                ]
-            ):
-                errors["estado"] = "Un borrador no puede tener datos de emisión o anulación."
-            if any(
-                [
-                    self.snapshot_paciente,
-                    self.snapshot_profesional,
-                    self.snapshot_consultorio,
-                    self.snapshot_documento,
-                ]
-            ):
-                errors["estado"] = "Un borrador no puede contener snapshots definitivos."
-        else:
-            if not self.emitida_en or not self.emitida_por_id:
-                errors["emitida_en"] = "Un documento emitido requiere fecha y autor."
-            if not self.pdf or not _es_sha256(self.pdf_sha256):
-                errors["pdf"] = "Un documento emitido requiere PDF y SHA-256 válidos."
-            if not _es_sha256(self.sello_integridad):
-                errors["sello_integridad"] = "El sello técnico no es válido."
-            for campo in (
-                "snapshot_paciente",
-                "snapshot_profesional",
-                "snapshot_consultorio",
-                "snapshot_documento",
-            ):
-                if not isinstance(getattr(self, campo), dict) or not getattr(self, campo):
-                    errors[campo] = "El snapshot de emisión es obligatorio."
-            if self.estado == self.Estado.EMITIDA and (
-                self.anulada_en or self.anulada_por_id or self.motivo_anulacion
-            ):
-                errors["estado"] = "Una indicación vigente no puede tener datos de anulación."
-            if self.estado == self.Estado.ANULADA:
-                if not self.anulada_en or not self.anulada_por_id:
-                    errors["anulada_en"] = "La anulación requiere fecha y autor."
-                if not (self.motivo_anulacion or "").strip():
-                    errors["motivo_anulacion"] = "El motivo de anulación es obligatorio."
+    def _validar_borrador(self, errors):
+        if any(
+            [
+                self.emitida_en,
+                self.emitida_por_id,
+                self.pdf,
+                self.pdf_sha256,
+                self.sello_integridad,
+                self.anulada_en,
+                self.anulada_por_id,
+                self.motivo_anulacion,
+            ]
+        ):
+            errors["estado"] = "Un borrador no puede tener datos de emisión o anulación."
+        if any(
+            [
+                self.snapshot_paciente,
+                self.snapshot_profesional,
+                self.snapshot_consultorio,
+                self.snapshot_documento,
+            ]
+        ):
+            errors["estado"] = "Un borrador no puede contener snapshots definitivos."
 
-        if errors:
-            raise ValidationError(errors)
+    def _validar_emitida_o_anulada(self, errors):
+        if not self.emitida_en or not self.emitida_por_id:
+            errors["emitida_en"] = "Un documento emitido requiere fecha y autor."
+        if not self.pdf or not _es_sha256(self.pdf_sha256):
+            errors["pdf"] = "Un documento emitido requiere PDF y SHA-256 válidos."
+        if not _es_sha256(self.sello_integridad):
+            errors["sello_integridad"] = "El sello técnico no es válido."
+        for campo in (
+            "snapshot_paciente",
+            "snapshot_profesional",
+            "snapshot_consultorio",
+            "snapshot_documento",
+        ):
+            if not isinstance(getattr(self, campo), dict) or not getattr(self, campo):
+                errors[campo] = "El snapshot de emisión es obligatorio."
+        if self.estado == self.Estado.EMITIDA and (
+            self.anulada_en or self.anulada_por_id or self.motivo_anulacion
+        ):
+            errors["estado"] = "Una indicación vigente no puede tener datos de anulación."
+        if self.estado == self.Estado.ANULADA:
+            if not self.anulada_en or not self.anulada_por_id:
+                errors["anulada_en"] = "La anulación requiere fecha y autor."
+            if not (self.motivo_anulacion or "").strip():
+                errors["motivo_anulacion"] = "El motivo de anulación es obligatorio."
 
     def save(self, *args, **kwargs):
         permitir_emision = kwargs.pop("permitir_emision", False)

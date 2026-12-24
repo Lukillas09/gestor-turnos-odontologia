@@ -1,50 +1,220 @@
-@keyframes ui-fade-up {
+/* Trazo del logo: se dibuja una vez en la portada y otra en la solicitud recibida. */
+.trazo {
+    width: 100%;
+    height: 100%;
+    display: block;
+    fill: none;
+    stroke: var(--public-trazo);
+    stroke-width: 11;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* El hueco es más largo que el trazo: si midieran igual, la punta redonda asomaría como un punto. */
+.trazo-dibujo {
+    --trazo-inicio: 250ms;
+}
+
+.trazo-dibujo path {
+    stroke-dasharray: 1 1.1;
+    animation: trazo-dibujar 1400ms var(--ease-move) var(--trazo-inicio) backwards;
+}
+
+/* El segundo tramo arranca cuando el primero está terminando. */
+.trazo-dibujo path + path {
+    animation-duration: 850ms;
+    animation-delay: calc(var(--trazo-inicio) + 1250ms);
+}
+
+@keyframes trazo-dibujar {
+    from {
+        stroke-dashoffset: 1.02;
+    }
+}
+
+/* Entrada de la portada: el texto llega en orden mientras se dibuja el trazo. */
+@keyframes entrar {
     from {
         opacity: 0;
-        transform: translateY(8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
+        transform: translateY(var(--entrar-desde, 24px));
     }
 }
 
-@keyframes ui-check-in {
-    0% {
+.public-home-hero-copy > *,
+.public-home-photo {
+    animation: entrar var(--motion-reveal) var(--ease-reveal) backwards;
+}
+
+.public-home-hero-copy > :nth-child(2) {
+    animation-delay: 120ms;
+}
+
+.public-home-hero-copy > :nth-child(3) {
+    animation-delay: 240ms;
+}
+
+.public-home-hero-copy > :nth-child(4) {
+    animation-delay: 360ms;
+}
+
+.public-home-photo {
+    --entrar-desde: 40px;
+    animation-delay: 480ms;
+}
+
+/* Pasos: llega el globo, sube la tarjeta, se elige lo de adentro y la línea sigue hasta el próximo. */
+.public-home-steps > li.is-arriving {
+    --paso: 0ms;
+}
+
+.public-home-steps > li.is-arriving::before,
+.public-home-steps > li.is-arriving .public-home-step {
+    animation: entrar var(--motion-reveal) var(--ease-reveal) var(--paso) backwards;
+}
+
+.public-home-steps > li.is-arriving::after {
+    animation: unir-pasos 800ms var(--ease-move) calc(var(--paso) + 450ms) backwards;
+}
+
+.public-home-steps > li.is-arriving .is-picked {
+    animation: elegir var(--motion-slow) ease calc(var(--paso) + 1000ms) backwards;
+}
+
+.public-home-step-days > .is-picked {
+    --sin-elegir: transparent;
+}
+
+.public-home-steps > li.is-arriving .public-home-step-check {
+    animation: tildar var(--motion-slow) var(--ease-standard) calc(var(--paso) + 1000ms) backwards;
+}
+
+/* En una fila los tres llegan juntos: se cuentan uno por uno. En celular ya los separa el scroll. */
+@media (min-width: 768px) {
+    .public-home-steps > li.is-arriving:nth-child(2) {
+        --paso: 700ms;
+    }
+
+    .public-home-steps > li.is-arriving:nth-child(3) {
+        --paso: 1400ms;
+    }
+
+    .public-home-steps > li::after {
+        --unir-desde: scaleX(0);
+    }
+}
+
+@keyframes unir-pasos {
+    from {
+        transform: var(--unir-desde, scaleY(0));
+    }
+}
+
+@keyframes elegir {
+    from {
+        border-color: transparent;
+        background-color: var(--sin-elegir, var(--public-surface));
+        color: var(--public-text);
+    }
+}
+
+@keyframes tildar {
+    from {
         opacity: 0;
-        transform: scale(0.75);
-    }
-
-    70% {
-        transform: scale(1.05);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1);
+        transform: scale(0.6);
     }
 }
 
-.page-transition,
-.animate-fade-up {
-    animation: ui-fade-up var(--motion-slow) var(--ease-emphasized) both;
+/* Línea de avance de la reserva: se llena como una barra de carga al entrar al paso. */
+.public-progress.is-advancing li.is-current .public-progress-bar::after {
+    animation: avance-reserva 1400ms var(--ease-move) 300ms backwards;
 }
 
-.animate-fade-up {
-    animation-delay: calc(var(--stagger-index, 0) * 28ms);
+@keyframes avance-reserva {
+    from {
+        transform: scaleX(0);
+    }
 }
 
-.animate-check {
-    animation: ui-check-in var(--motion-slow) var(--ease-emphasized) both;
+/* En la solicitud recibida, el trazo empieza cuando la línea de avance llega al final. */
+.public-received-trazo .trazo-dibujo {
+    --trazo-inicio: 1600ms;
 }
 
+/* La barra pública se va hacia arriba al bajar y vuelve al subir (js/public-motion.js). */
+.public-topbar {
+    transition: transform var(--motion-slow) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.public-topbar.is-hidden {
+    transform: translateY(-100%);
+}
+
+/* Bloques de la portada que todavía no se alcanzaron; al imprimir se ven igual. */
+@media screen {
+    .is-waiting {
+        opacity: 0;
+    }
+}
+
+html:has(.public-home-hero) {
+    scroll-behavior: smooth;
+}
+
+.public-visual-calendar.is-open {
+    --entrar-desde: -10px;
+    animation: entrar var(--motion-normal) var(--ease-standard);
+}
+
+/* Menús, cajón y avisos: entran desde el lado del que salen. */
+.public-mobile-menu[open] > nav,
+.row-actions-menu[open] > div {
+    --entrar-desde: -10px;
+    animation: entrar var(--motion-normal) var(--ease-standard);
+}
+
+.row-actions-menu.is-menu-above[open] > div {
+    --entrar-desde: 10px;
+}
+
+.mobile-more[open] .mobile-more-panel {
+    --entrar-desde: 48px;
+    animation: entrar 420ms var(--ease-standard);
+}
+
+.mobile-more[open] .mobile-more-overlay {
+    animation: aparecer 420ms ease;
+}
+
+.message {
+    --entrar-desde: -12px;
+    animation: entrar var(--motion-slow) var(--ease-standard);
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+    }
+}
+
+.clinical-confirm-dialog[open] {
+    --entrar-desde: 16px;
+    animation: entrar var(--motion-normal) var(--ease-standard);
+}
+
+.clinical-confirm-dialog[open]::backdrop {
+    animation: aparecer var(--motion-normal) ease;
+}
+
+/* La regla general acorta las duraciones pero no las demoras: acá no hay animación. */
 @media (prefers-reduced-motion: reduce) {
+    .trazo-dibujo path,
+    .public-home-hero-copy > *,
+    .public-home-photo,
+    .public-progress.is-advancing li.is-current .public-progress-bar::after {
+        animation: none;
+    }
+
     .ui-skeleton::after {
         display: none;
-    }
-
-    .animate-check {
-        animation: none;
     }
 }

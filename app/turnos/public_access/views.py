@@ -1,16 +1,19 @@
+from copy import copy
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
-from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.formats import date_format
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
 from turnos.excepciones import (
-    obtener_horarios_publicos_disponibles,
+    obtener_avisos_publicos_de_cierre,
+    obtener_horarios_publicos_por_dia,
+    obtener_rango_reserva_publica,
     validar_fecha_reserva_publica,
 )
 from turnos.forms import (
@@ -22,12 +25,12 @@ from turnos.forms import (
 from turnos.integrations.turnstile import validar_turnstile
 from turnos.mixins import PublicShellMixin
 from turnos.models import AccionPublicaTurno
+from turnos.parseo import parsear_fecha
 from turnos.public_access.exceptions import (
     MENSAJE_PROTECCION_PUBLICA_NO_DISPONIBLE,
     RETRY_AFTER_PROTECCION_PUBLICA_SECONDS,
     ProteccionPublicaNoDisponible,
 )
-from turnos.smart_scheduling import calcular_horarios_inteligentes
 
 from .permissions import AccesoPublicoTurnosRequeridoMixin
 from .rate_limit import incrementar_limite, leer_contador
@@ -47,6 +50,7 @@ from .services import (
     registrar_intento_solicitud_acceso,
     reprogramar_turno_publico_seguro,
     solicitar_acceso_publico_turnos,
+    turno_ya_comenzo,
     validar_accion_publica_sin_consumir,
     validar_codigo_acceso_publico,
 )
@@ -224,7 +228,6 @@ class VerificarAccesoPublicoTurnosView(
             form.add_error("codigo", MENSAJE_CODIGO_INVALIDO)
             return self.form_invalid(form)
 
-        messages.success(self.request, "Acceso verificado correctamente.")
         return redirect("turnos:mis_turnos_publico")
 
 
@@ -244,17 +247,16 @@ class MisTurnosPublicoView(
         context["items_turnos"] = [
             self._construir_item_turno(turno, acciones.get(turno.pk, {})) for turno in turnos
         ]
-        ahora = timezone.localtime()
         context["proximo_turno"] = next(
-            (
-                item
-                for item in context["items_turnos"]
-                if (item["turno"].fecha, item["turno"].hora_inicio) >= (ahora.date(), ahora.time())
-            ),
+            (item for item in context["items_turnos"] if not turno_ya_comenzo(item["turno"])),
             None,
         )
-        context["otros_turnos"] = [
-            item for item in context["items_turnos"] if item is not context["proximo_turno"]
+        otros = [item for item in context["items_turnos"] if item is not context["proximo_turno"]]
+        context["turnos_siguientes"] = [
+            item for item in otros if not turno_ya_comenzo(item["turno"])
+        ]
+        context["turnos_pasados"] = [
+            item for item in reversed(otros) if turno_ya_comenzo(item["turno"])
         ]
         return context
 
@@ -334,68 +336,81 @@ class HorariosReprogramacionPublicaJsonView(
         )
 
         if accion is None:
-            return JsonResponse({"horarios": [], "mensaje": MENSAJE_ACCION_INVALIDA}, status=403)
+            return self._respuesta_sin_horarios(MENSAJE_ACCION_INVALIDA, status=403)
 
-        fecha = parse_date(request.GET.get("fecha") or "")
+        fecha = parsear_fecha(request.GET.get("fecha") or "")
 
         if not fecha:
-            return JsonResponse(
-                {
-                    "horarios": [],
-                    "mensaje": "Elegí una fecha para ver horarios disponibles.",
-                }
-            )
+            return self._respuesta_sin_horarios("Elegí una fecha para ver horarios disponibles.")
 
         try:
             validar_fecha_reserva_publica(fecha)
         except ValidationError as error:
-            return JsonResponse({"horarios": [], "mensaje": error.messages[0]})
+            return self._respuesta_sin_horarios(error.messages[0])
 
-        if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED and accion.turno.tipo_turno_id:
-            resultado = calcular_horarios_inteligentes(
-                odontologo=accion.turno.odontologo,
-                fecha=fecha,
-                duracion_atencion_minutos=(
-                    accion.turno.duracion_atencion_minutos or accion.turno.duracion_minutos
-                ),
-                margen_posterior_minutos=(accion.turno.margen_posterior_minutos_snapshot),
-                turno_excluido=accion.turno,
-            )
-            # Una sola lista cronológica: en la reprogramación no se destacan horarios.
-            horarios = [
-                self._serializar_candidato(candidato) for candidato in resultado.cronologicos
-            ]
-        else:
-            horarios_legacy = obtener_horarios_publicos_disponibles(
-                odontologo=accion.turno.odontologo,
-                fecha=fecha,
-                duracion_minutos=accion.turno.duracion_minutos,
-                turno_excluido=accion.turno,
-            )
-            horarios = [
-                {"value": horario.strftime("%H:%M"), "label": horario.strftime("%H:%M")}
-                for horario in horarios_legacy
-            ]
-
-        if not horarios:
-            return JsonResponse(
-                {
-                    "horarios": [],
-                    "mensaje": "No hay horarios libres para esa fecha.",
-                }
-            )
-
-        return JsonResponse(
-            {
-                "horarios": horarios,
-                "mensaje": "Solo se muestran horarios libres.",
-            }
-        )
+        return JsonResponse(self._crear_disponibilidad(accion.turno, fecha))
 
     @staticmethod
-    def _serializar_candidato(candidato):
-        valor = candidato.hora_inicio.strftime("%H:%M")
-        return {"value": valor, "label": valor}
+    def _respuesta_sin_horarios(mensaje, status=200):
+        return JsonResponse({"ok": False, "mensaje": mensaje}, status=status)
+
+    @classmethod
+    def _crear_disponibilidad(cls, turno, fecha):
+        """Mismo formato que los horarios de la reserva, que lee public-booking.js."""
+        rango = obtener_rango_reserva_publica()
+        dias = (rango.fecha_maxima - rango.fecha_minima).days + 1
+        horarios_por_dia = obtener_horarios_publicos_por_dia(
+            odontologo=turno.odontologo,
+            fechas=[rango.fecha_minima + timedelta(days=offset) for offset in range(dias)],
+            duracion_minutos=turno.duracion_minutos,
+            turno_excluido=turno,
+        )
+        libres = horarios_por_dia[fecha]
+        proximo = next(
+            (dia for dia, horarios in horarios_por_dia.items() if dia > fecha and horarios), None
+        )
+        ultimo_cercano = rango.fecha_minima + timedelta(
+            days=max(1, settings.TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT) - 1
+        )
+        return {
+            "ok": True,
+            "mensaje": "No hay horarios disponibles para esa fecha." if not libres else "",
+            "odontologo": {"id": turno.odontologo_id},
+            "fecha": cls._serializar_fecha(fecha),
+            "dias_cercanos": [
+                {
+                    "fecha": dia.isoformat(),
+                    "label": dia.strftime("%d/%m"),
+                    "seleccionado": dia == fecha,
+                    "url": "#",
+                }
+                for dia, horarios in horarios_por_dia.items()
+                if horarios and (dia <= ultimo_cercano or dia == fecha)
+            ],
+            "dias_sin_horarios": [
+                dia.isoformat() for dia, horarios in horarios_por_dia.items() if not horarios
+            ],
+            "avisos_cierre": obtener_avisos_publicos_de_cierre(turno.odontologo),
+            "horarios_manana": cls._serializar_horarios(h for h in libres if h.hour < 13),
+            "horarios_tarde": cls._serializar_horarios(h for h in libres if h.hour >= 13),
+            "proximo_disponible": (
+                {
+                    "fecha": cls._serializar_fecha(proximo),
+                    "hora": horarios_por_dia[proximo][0].strftime("%H:%M"),
+                    "url": "#",
+                }
+                if proximo and not libres
+                else None
+            ),
+        }
+
+    @staticmethod
+    def _serializar_fecha(fecha):
+        return {"iso": fecha.isoformat(), "display": date_format(fecha, "l d/m/Y")}
+
+    @staticmethod
+    def _serializar_horarios(horarios):
+        return [{"label": horario.strftime("%H:%M"), "url": "#"} for horario in horarios]
 
 
 class ReprogramarTurnoPublicoSeguroView(
@@ -437,7 +452,9 @@ class ReprogramarTurnoPublicoSeguroView(
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        kwargs["instance"] = self.accion.turno
+        # Al validar, el formulario escribe la fecha pedida en su instancia; con una copia, la
+        # pantalla sigue mostrando el horario real del turno si hay un error.
+        kwargs["instance"] = copy(self.accion.turno)
         kwargs["accion_token"] = self.accion_token
         return kwargs
 
@@ -467,5 +484,5 @@ class ReprogramarTurnoPublicoSeguroView(
             messages.error(self.request, MENSAJE_ACCION_INVALIDA)
             return redirect("turnos:mis_turnos_publico")
 
-        messages.success(self.request, "Tu turno fue reprogramado correctamente.")
+        messages.success(self.request, "Cambiamos el horario de tu turno.")
         return redirect("turnos:mis_turnos_publico")

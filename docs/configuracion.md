@@ -198,9 +198,8 @@ El OTP publico consulta exclusivamente el email persistido en `Paciente.email`. 
 | `TURNOS_PUBLIC_BOOKING_IDEMPOTENCY_SECONDS` | `3600` | Vigencia del token de idempotencia usado para evitar doble click, recarga o reenvío del POST. |
 | `TURNOS_PUBLIC_BOOKING_PROCESSING_SECONDS` | `120` | Lease del worker que procesa un token. Al vencer, otro worker puede recuperar una operación interrumpida. Debe ser positivo y no superar la vigencia total. |
 | `TURNOS_PUBLIC_BOOKING_DUPLICATE_WINDOW_SECONDS` | `86400` | Ventana para reutilizar alertas administrativas sin turno y evitar duplicados repetidos. Los turnos activos exactos se deduplican mientras sigan pendientes o confirmados. |
-| `TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT` | `14` | Cantidad maxima de chips de dias cercanos calculados de forma liviana en el selector publico. No cambia la ventana real de reserva. |
+| `TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT` | `14` | Cantidad maxima de dias cercanos que se evaluan en el selector publico. Solo se muestran los que tienen lugar. No cambia la ventana real de reserva. |
 | `TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS` | `0` | TTL opcional del caché de horarios por odontólogo, fecha y duración. `0` lo deshabilita; un valor obsoleto nunca evita la revalidación transaccional del POST. |
-| `TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED` | `False` | Habilita motivo de visita, duración por odontólogo y ordenamiento determinístico. Mantener apagado hasta configurar servicios y validar staging. |
 | `TURNSTILE_ENABLED` | `False` | Activa Cloudflare Turnstile como desafío complementario; no reemplaza rate limiting ni máximos duros. |
 | `TURNSTILE_SITE_KEY` | vacio | Site key publica de Turnstile. |
 | `TURNSTILE_SECRET_KEY` | vacio | Secret key privada de Turnstile. |
@@ -220,24 +219,14 @@ python manage.py limpiar_protecciones_publicas --batch-size 500 --max-batches 20
 
 El comando es idempotente y acotado. No requiere mantener Railway despierto ni hacer pings. SQLite sirve para desarrollo funcional; las garantías concurrentes se validan con PostgreSQL real.
 
-## Agenda inteligente
+## Motivos y duración de los turnos
 
-El flag `TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=False` conserva exactamente el selector público
-legacy y sus turnos de 30 minutos. Al activarlo, cada odontólogo debe tener al menos un
-`TipoTurnoOdontologo` activo, público y asociado a un `TipoTurno` visible. La configuración se
-administra en `/turnos/configuracion/servicios/` según rol.
+No se configuran con variables de entorno ni con parámetros públicos: el módulo está en el perfil
+del odontólogo y los motivos en `/turnos/configuracion/servicios/`, según rol. Ver
+[`flujo-turnos.md`](flujo-turnos.md).
 
-Antes de habilitarlo en Railway:
-
-1. aplicar `python manage.py migrate`;
-2. crear el catálogo, manualmente o con `crear_tipos_turno_iniciales`;
-3. definir duración de atención y margen por odontólogo;
-4. probar el flujo completo y la concurrencia en staging con PostgreSQL;
-5. agregar `TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=True` y redesplegar.
-
-No se configura duración en variables de entorno ni en parámetros públicos. El detalle del
-algoritmo, snapshots, caché, monitoreo y rollback está en
-[`agenda_inteligente.md`](agenda_inteligente.md).
+`TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED` ya no existe. Si sigue cargada en un entorno, se ignora y
+se puede borrar.
 
 ## Cifrado de Tokens OAuth
 

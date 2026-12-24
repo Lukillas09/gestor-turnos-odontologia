@@ -1,12 +1,12 @@
-{% load static %}
 {% with url_name=request.resolver_match.url_name %}
 <header class="topbar public-topbar{% if url_name == 'solicitud_publica_datos' %} public-topbar-minimal{% endif %}">
     <div class="topbar-inner">
-        <a class="brand public-brand" href="{% url 'landing_publica' %}" aria-label="Ir al inicio de {{ configuracion_consultorio.nombre_visible }}">
+        <a class="brand public-brand" href="{% url 'landing_publica' %}">
+            <span class="sr-only">Ir al inicio:</span>
             {% if configuracion_consultorio.logo_url %}
                 <span class="brand-logo public-brand-logo"><img src="{{ configuracion_consultorio.logo_url }}" alt=""></span>
             {% else %}
-                <span class="brand-logo public-brand-logo public-brand-logo-default"><img src="{% static 'images/consultorio-abete-logo.png' %}" alt=""></span>
+                <span class="brand-logo public-brand-logo">{% include "includes/trazo.html" %}</span>
             {% endif %}
             <span class="public-brand-copy">
                 <strong class="brand-text">{{ configuracion_consultorio.nombre_comercial|default:configuracion_consultorio.nombre_visible }}</strong>
@@ -22,9 +22,6 @@
         {% else %}
             <nav class="nav public-nav" aria-label="Navegación para pacientes">
                 <a class="nav-link{% if url_name == 'landing_publica' %} is-active{% endif %}" href="{% url 'landing_publica' %}"{% if url_name == 'landing_publica' %} aria-current="page"{% endif %}>Inicio</a>
-                {% if url_name == 'landing_publica' and tipos_turno_publicos %}
-                    <a class="nav-link" href="#servicios">Servicios</a>
-                {% endif %}
                 {% if url_name == 'landing_publica' and odontologos_publicos %}
                     <a class="nav-link" href="#equipo">Equipo</a>
                 {% endif %}
@@ -42,9 +39,6 @@
                 </summary>
                 <nav aria-label="Navegación móvil para pacientes">
                     <a href="{% url 'landing_publica' %}">Inicio</a>
-                    {% if url_name == 'landing_publica' and tipos_turno_publicos %}
-                        <a href="#servicios">Servicios</a>
-                    {% endif %}
                     {% if url_name == 'landing_publica' and odontologos_publicos %}
                         <a href="#equipo">Equipo</a>
                     {% endif %}

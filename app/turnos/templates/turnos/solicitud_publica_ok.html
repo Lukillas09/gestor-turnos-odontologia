@@ -5,7 +5,7 @@
 {% block content %}
     {% include "turnos/includes/public_stepper.html" with current_step=3 current_label="Solicitud recibida" %}
 
-    <div class="public-received-page animate-fade-up">
-        {% include "turnos/includes/public_request_received.html" with as_page=True %}
+    <div class="public-received-page">
+        {% include "turnos/includes/public_request_received.html" %}
     </div>
 {% endblock %}

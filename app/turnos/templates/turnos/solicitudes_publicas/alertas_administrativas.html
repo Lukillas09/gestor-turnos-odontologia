@@ -1,21 +1,22 @@
 {% extends "base.html" %}
 
-{% block title %}Alertas administrativas | Gestor de Turnos{% endblock %}
+{% block title %}Solicitudes: alertas administrativas | Gestor de Turnos{% endblock %}
 
 {% block content %}
-    <div class="page-header animate-fade-up">
+    <div class="clinical-turnos">
+    <header class="internal-page-heading turnos-page-heading">
         <div>
-            <p class="eyebrow">Solicitud web</p>
-            <h1>Alertas administrativas</h1>
-            <p class="subtitle">Solicitudes públicas que no pudieron integrarse a un turno y requieren revisión manual.</p>
+            <h1>Solicitudes</h1>
+            <p class="subtitle">Pedidos de la web que no pudieron convertirse en turno y necesitan una revisión manual.</p>
         </div>
-        <a class="button button-secondary" href="{% url 'inicio' %}">Volver al inicio</a>
+        <div class="agenda-heading-actions">{% include "turnos/includes/solicitudes_vistas.html" with vista="alertas" %}</div>
+    </header>
     </div>
 
     {% if solicitudes %}
-        <section class="turno-card-list stagger-list" aria-label="Alertas administrativas">
+        <section class="turno-card-list" aria-label="Alertas administrativas">
             {% for solicitud in solicitudes %}
-                <article class="turno-list-card animate-fade-up card-hover" style="--stagger-index: {{ forloop.counter0 }};">
+                <article class="turno-list-card card-hover">
                     <div class="turno-card-time">
                         <span>Recibida</span>
                         <strong>{{ solicitud.creado_en|date:"d/m/Y H:i" }}</strong>
@@ -53,10 +54,10 @@
             </div>
         {% endif %}
     {% else %}
-        <section class="empty-state animate-fade-up">
+        <section class="empty-state">
             <h2>No hay alertas administrativas pendientes</h2>
-            <p class="subtitle">Las solicitudes públicas normales se gestionan desde el detalle del turno.</p>
-            <a class="button" href="{% url 'turnos:lista' %}">Ver turnos</a>
+            <p class="subtitle">Los pedidos que sí tienen turno están en Datos por revisar.</p>
+            <a class="button button-secondary" href="{% url 'turnos:lista' %}?datos_por_revisar=on">Ver datos por revisar</a>
         </section>
     {% endif %}
 {% endblock %}

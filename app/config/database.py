@@ -84,10 +84,7 @@ def configurar_sqlite_desde_url(url, base_dir):
     if not nombre:
         nombre = "db.sqlite3"
 
-    if nombre == ":memory:":
-        ruta_base = nombre
-    else:
-        ruta_base = base_dir / nombre
+    ruta_base = nombre if nombre == ":memory:" else base_dir / nombre
 
     return {
         "ENGINE": "django.db.backends.sqlite3",

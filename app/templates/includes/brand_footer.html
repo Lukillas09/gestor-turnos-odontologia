@@ -1,4 +1,3 @@
-{% load static %}
 <footer class="brand-footer{% if footer_class %} {{ footer_class }}{% endif %}">
     {% if footer_icon == "shield" %}
         <span class="brand-footer-security-icon" aria-hidden="true">{% include "includes/icon.html" with name="shield-check" %}</span>
@@ -7,7 +6,7 @@
             {% if configuracion_consultorio.logo_url %}
                 <img src="{{ configuracion_consultorio.logo_url }}" alt="">
             {% else %}
-                <img src="{% static 'images/consultorio-abete-logo.png' %}" alt="">
+                {% include "includes/trazo.html" %}
             {% endif %}
         </span>
     {% endif %}

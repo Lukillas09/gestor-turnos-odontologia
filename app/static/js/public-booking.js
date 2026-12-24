@@ -48,12 +48,17 @@
     const actionControl = panel.querySelector("[data-public-slot-continue]");
     const availabilityUrl = panel.dataset.availabilityUrl;
     const typesUrl = panel.dataset.typesUrl;
-    const smartScheduling = panel.dataset.smartScheduling === "true";
     const odontologoControl = form ? form.elements.namedItem("odontologo") : null;
     const tipoControl = form ? form.elements.namedItem("tipo_turno") : null;
     const fechaControl = form ? form.elements.namedItem("fecha") : null;
+    // Solo en "Cambiar horario": el horario elegido se guarda en el formulario.
+    const horaControl = form ? form.elements.namedItem("hora_inicio") : null;
     const servicePicker = panel.querySelector("[data-public-service-picker]");
+    const serviceStep = panel.querySelector("[data-public-service-step]");
+    const dateStep = panel.querySelector("[data-public-date-step]");
+    const summaryServiceRow = panel.querySelector("[data-summary-service-row]");
     const visualCalendar = panel.querySelector("[data-public-calendar]");
+    const closures = panel.querySelector("[data-public-closures]");
     const calendarDays = panel.querySelector("[data-public-calendar-days]");
     const calendarMonth = panel.querySelector("[data-public-calendar-month]");
     const calendarWindow = panel.querySelector("[data-public-calendar-window]");
@@ -66,11 +71,16 @@
     const summaryDuration = panel.querySelector("[data-summary-duration]");
     const summaryCompact = panel.querySelector("[data-summary-compact]");
     const emptyValue = "Sin elegir";
-    let preselectedType = panel.dataset.preselectedType || "";
     let activeRequest = null;
     let activeTypesRequest = null;
     let debounceTimer = null;
+    let typesFailed = false;
+    // El motivo se pide solo si el profesional publica motivos.
+    let serviceRequired = Boolean(serviceStep && !serviceStep.hidden);
     let calendarVisibleMonth = null;
+    let daysWithoutSlots = new Set(
+        visualCalendar ? visualCalendar.dataset.daysWithoutSlots.split(" ") : []
+    );
     const debounceDelay = 350;
 
     if (!form || !results || !availabilityUrl || !odontologoControl || !fechaControl) {
@@ -168,8 +178,10 @@
                 ? professional.nombre || professional.name || emptyValue
                 : emptyValue;
         }
-        if (professional && !smartScheduling && summaryDuration) {
-            summaryDuration.textContent = "30 minutos";
+        if (!serviceRequired && summaryDuration) {
+            summaryDuration.textContent = professional && professional.duracion
+                ? `${professional.duracion} minutos`
+                : emptyValue;
         }
     }
 
@@ -181,9 +193,7 @@
         }
         if (summaryDuration) {
             const duration = service && (service.duracion_aproximada || service.duration);
-            summaryDuration.textContent = duration
-                ? `${duration} minutos`
-                : smartScheduling ? emptyValue : "30 minutos";
+            summaryDuration.textContent = duration ? `${duration} minutos` : emptyValue;
         }
     }
 
@@ -215,6 +225,9 @@
             actionControl.disabled = true;
             actionControl.setAttribute("aria-disabled", "true");
             delete actionControl.dataset.href;
+        }
+        if (horaControl) {
+            horaControl.value = "";
         }
         updateCompactSummary();
     }
@@ -249,6 +262,7 @@
         } else if (selectedButton) {
             updateProfessionalSummary({
                 name: selectedButton.dataset.professionalName,
+                duracion: selectedButton.dataset.professionalDuration,
                 specialty: selectedButton.dataset.professionalSpecialty,
             });
         } else {
@@ -288,7 +302,7 @@
     function renderEmpty(title, message) {
         setBusy(false);
         results.innerHTML = `
-            <div class="empty-state public-booking-empty animate-fade-up">
+            <div class="empty-state public-booking-empty">
                 <h3>${escapeHtml(title)}</h3>
                 <p>${escapeHtml(message)}</p>
             </div>
@@ -298,7 +312,7 @@
     function renderError() {
         setBusy(false);
         results.innerHTML = `
-            <div class="empty-state public-booking-empty public-booking-error animate-fade-up" role="alert">
+            <div class="empty-state public-booking-empty public-booking-error" role="alert">
                 <h3>No pudimos cargar los horarios</h3>
                 <p>Revisá tu conexión e intentá nuevamente.</p>
                 <button class="button public-outline-button" type="button" data-public-retry>Reintentar</button>
@@ -319,6 +333,10 @@
         `;
     }
 
+    function renderChooseService() {
+        renderEmpty("Elegí el motivo de la visita", "Después podrás consultar los horarios disponibles.");
+    }
+
     function renderTypesLoading() {
         if (!servicePicker) {
             return;
@@ -332,16 +350,25 @@
         `;
     }
 
+    function setServiceRequired(required) {
+        serviceRequired = required;
+        serviceStep.hidden = !required;
+        if (summaryServiceRow) {
+            summaryServiceRow.hidden = !required;
+        }
+        if (dateStep) {
+            dateStep.textContent = required ? "3" : "2";
+        }
+    }
+
     function renderTypes(data, focusFirst) {
         if (!servicePicker || !tipoControl) {
             return;
         }
         servicePicker.setAttribute("aria-busy", "false");
-        if (!data.ok || !data.tipos || data.tipos.length === 0) {
-            servicePicker.innerHTML = `
-                <p class="muted public-service-empty">${escapeHtml(data.mensaje)}</p>
-            `;
-            renderEmpty("Sin motivos disponibles", data.mensaje);
+        setServiceRequired(Boolean(data.tipos && data.tipos.length));
+        if (!serviceRequired) {
+            updateAvailability();
             return;
         }
 
@@ -354,6 +381,7 @@
                     aria-checked="false">
                     <strong>${escapeHtml(tipo.nombre)}</strong>
                     <span>${escapeHtml(tipo.duracion_aproximada)} min</span>
+                    ${tipo.descripcion ? `<small>${escapeHtml(tipo.descripcion)}</small>` : ""}
                 </button>
             `;
         }).join("");
@@ -365,21 +393,23 @@
             .join("");
         syncRovingTabindex(servicePicker);
 
-        const preselected = preselectedType
-            ? servicePicker.querySelector(`[data-public-service="${CSS.escape(preselectedType)}"]`)
-            : null;
-        if (preselected) {
-            preselectedType = "";
-            selectService(preselected.dataset.publicService);
-            updateAvailability();
-            return;
-        }
+        renderChooseService();
         if (focusFirst) {
             const first = servicePicker.querySelector("[data-public-service]");
             if (first) {
                 first.focus({preventScroll: true});
             }
         }
+    }
+
+    function enter(element, from, delay) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+        element.animate(
+            [{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }],
+            { duration: 550, delay: delay || 0, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "backwards" }
+        );
     }
 
     function renderDateStrip(days) {
@@ -391,10 +421,10 @@
             const label = date ? formatDateChip(date) : {weekday: "", day: day.label};
             return `
                 <a class="public-date-chip${day.seleccionado ? " is-active" : ""}"
-                    href="${escapeHtml(day.url)}" data-public-date="${escapeHtml(day.fecha)}"
-                    aria-label="${escapeHtml(date ? formatDayMonth(date) : day.label)}"${day.seleccionado ? ' aria-current="date"' : ""}>
+                    href="${escapeHtml(day.url)}" data-public-date="${escapeHtml(day.fecha)}"${day.seleccionado ? ' aria-current="date"' : ""}>
                     <small>${escapeHtml(label.weekday)}</small>
                     <strong>${escapeHtml(label.day)}</strong>
+                    <span class="sr-only">${escapeHtml(date ? formatDayMonth(date).split(" ").slice(2).join(" ") : "")}</span>
                 </a>
             `;
         }).join("");
@@ -406,10 +436,7 @@
             return "";
         }
         const buttons = slots.map(function (slot) {
-            // `sugerido` solo existe en el flujo inteligente; el servidor decide cuáles son.
-            const hasSuggestion = typeof slot.sugerido === "boolean";
-            const suggested = slot.sugerido === true;
-            return `<a class="public-slot-button${suggested ? " is-suggested" : ""}" role="button" aria-pressed="false" href="${escapeHtml(slot.url)}" data-public-slot="${escapeHtml(slot.label)}"${hasSuggestion ? ` data-slot-suggested="${suggested}"` : ""} aria-label="Seleccionar horario ${escapeHtml(slot.label)}${suggested ? ", sugerido" : ""}">${escapeHtml(slot.label)}</a>`;
+            return `<a class="public-slot-button" role="button" aria-pressed="false" href="${escapeHtml(slot.url)}" data-public-slot="${escapeHtml(slot.label)}" aria-label="Seleccionar horario ${escapeHtml(slot.label)}">${escapeHtml(slot.label)}</a>`;
         }).join("");
         return `
             <section class="public-slot-group" data-public-slot-card data-slot-group="${group}">
@@ -431,24 +458,36 @@
         }
         const date = next.fecha ? parseIsoDate(next.fecha.iso) : null;
         const label = date ? formatDayMonth(date) : next.fecha && next.fecha.display;
-        return `<a class="button public-outline-button public-next-available" href="${escapeHtml(next.url)}" data-public-next-available>Próximo disponible: ${escapeHtml(label)} · ${escapeHtml(next.hora)}</a>`;
+        const action = horaControl ? `data-public-date="${escapeHtml(next.fecha.iso)}"` : "data-public-next-available";
+        return `<a class="button public-outline-button public-next-available" href="${escapeHtml(next.url)}" ${action}>Próximo disponible: ${escapeHtml(label)} · ${escapeHtml(next.hora)}</a>`;
     }
 
     function renderNoSlots(data) {
         return `<div class="empty-state public-booking-empty"><h3>Sin horarios para este día</h3><p>${escapeHtml(data.mensaje || "Probá con otra fecha disponible.")}</p>${renderNextAvailable(data.proximo_disponible)}</div>`;
     }
 
+    function setClosedDays(days, notices) {
+        daysWithoutSlots = new Set(days);
+        if (closures) {
+            closures.innerHTML = notices.map(function (notice) {
+                return `<li><strong>${escapeHtml(notice.periodo)}:</strong> ${escapeHtml(notice.mensaje)}</li>`;
+            }).join("");
+            closures.hidden = notices.length === 0;
+        }
+        renderCalendar();
+    }
+
     function renderSlotLists(data) {
         const groups = renderSlotGroup("Mañana", "manana", data.horarios_manana)
             + renderSlotGroup("Tarde", "tarde", data.horarios_tarde);
-        const legend = data.hay_sugeridos
-            ? '<p class="public-slot-legend"><span aria-hidden="true">★</span> Horario sugerido por el consultorio</p>'
-            : "";
         results.innerHTML = `
             ${renderDateStrip(data.dias_cercanos)}
             ${renderSelectedDate(data.fecha)}
-            ${groups ? legend + groups : renderNoSlots(data)}
+            ${groups || renderNoSlots(data)}
         `;
+        results.querySelectorAll(".public-slot-group, .public-booking-empty").forEach(function (group, index) {
+            enter(group, "translateY(16px)", index * 90);
+        });
     }
 
     function renderAvailability(data) {
@@ -459,10 +498,11 @@
             return;
         }
         selectProfessional(data.odontologo.id, data.odontologo);
-        if (smartScheduling) {
+        if (data.tipo_turno) {
             selectService(data.tipo_turno.id, data.tipo_turno);
         }
         renderSlotLists(data);
+        setClosedDays(data.dias_sin_horarios, data.avisos_cierre);
         if (data.fecha && data.fecha.iso) {
             fechaControl.value = data.fecha.iso;
             updateDateSummary();
@@ -471,8 +511,14 @@
     }
 
     async function updateTypes(focusFirst) {
-        if (!smartScheduling || !typesUrl || !servicePicker || !tipoControl) {
+        if (!typesUrl || !servicePicker || !tipoControl) {
             return;
+        }
+        typesFailed = false;
+        clearTimeout(debounceTimer);
+        if (activeRequest) {
+            activeRequest.abort();
+            activeRequest = null;
         }
         selectService("");
         if (!odontologoControl.value) {
@@ -485,7 +531,11 @@
         const request = new AbortController();
         activeTypesRequest = request;
         renderTypesLoading();
-        renderEmpty("Elegí el motivo de la visita", "Después podrás consultar los horarios disponibles.");
+        if (serviceRequired) {
+            renderChooseService();
+        } else {
+            renderLoading();
+        }
         try {
             const params = new URLSearchParams({odontologo: odontologoControl.value});
             const response = await fetch(`${typesUrl}?${params}`, {
@@ -501,6 +551,8 @@
             if (error.name !== "AbortError") {
                 servicePicker.setAttribute("aria-busy", "false");
                 servicePicker.innerHTML = '<p class="field-error" role="alert">No pudimos cargar los motivos. Intentá nuevamente.</p>';
+                typesFailed = true;
+                renderError();
             }
         } finally {
             if (activeTypesRequest === request) {
@@ -520,7 +572,7 @@
             renderEmpty("Elegí un profesional", "Después podrás consultar sus horarios disponibles.");
             return;
         }
-        if (smartScheduling && !tipoTurnoId) {
+        if (serviceRequired && !tipoTurnoId) {
             renderEmpty("Elegí el motivo de la visita", "La duración se calcula según el profesional.");
             return;
         }
@@ -537,7 +589,7 @@
         renderLoading();
         try {
             const params = new URLSearchParams({odontologo: odontologoId, fecha: fecha});
-            if (smartScheduling) {
+            if (tipoTurnoId) {
                 params.set("tipo_turno", tipoTurnoId);
             }
             const response = await fetch(`${availabilityUrl}?${params}`, {
@@ -545,7 +597,8 @@
                 signal: request.signal,
             });
             const data = await response.json();
-            if (!response.ok) {
+            // 403: el permiso para cambiar el turno venció; el mensaje explica cómo seguir.
+            if (!response.ok && response.status !== 403) {
                 throw new Error(data.codigo || "availability_error");
             }
             renderAvailability(data);
@@ -590,7 +643,9 @@
             const iso = toIsoDate(date);
             const outside = date.getMonth() !== monthStart.getMonth();
             const disabled = Boolean((minimum && date < minimum) || (maximum && date > maximum));
+            const withoutSlots = !disabled && daysWithoutSlots.has(iso);
             const isSelected = sameDay(date, selected);
+            const unavailableLabel = disabled ? ", fuera de la ventana de reserva" : ", sin horarios";
             const tabIndex = !disabled && (isSelected || (!selected && !firstEnabledAssigned)) ? 0 : -1;
             if (tabIndex === 0) {
                 firstEnabledAssigned = true;
@@ -598,9 +653,9 @@
             cells.push(`
                 <button class="public-calendar-day${outside ? " is-outside" : ""}${isSelected ? " is-selected" : ""}"
                     type="button" data-public-calendar-day="${iso}"
-                    aria-label="${escapeHtml(formatReadableDate(date))}${disabled ? ", fuera de la ventana de reserva" : ""}"
+                    aria-label="${escapeHtml(formatReadableDate(date))}${disabled || withoutSlots ? unavailableLabel : ""}"
                     aria-pressed="${isSelected ? "true" : "false"}"
-                    tabindex="${tabIndex}"${disabled ? " disabled" : ""}>${date.getDate()}</button>
+                    tabindex="${tabIndex}"${disabled ? " disabled" : ""}${withoutSlots ? ' aria-disabled="true"' : ""}>${date.getDate()}</button>
             `);
         }
 
@@ -637,6 +692,8 @@
             return;
         }
         visualCalendar.hidden = false;
+        // El campo nativo queda oculto detrás del calendario: tampoco recibe el foco.
+        fechaControl.tabIndex = -1;
         syncCalendarFromControl();
 
         if (calendarToggle) {
@@ -652,14 +709,16 @@
         calendarPrevious.addEventListener("click", function () {
             calendarVisibleMonth = addMonths(calendarVisibleMonth, -1);
             renderCalendar();
+            enter(calendarDays, "translateX(-24px)");
         });
         calendarNext.addEventListener("click", function () {
             calendarVisibleMonth = addMonths(calendarVisibleMonth, 1);
             renderCalendar();
+            enter(calendarDays, "translateX(24px)");
         });
         calendarDays.addEventListener("click", function (event) {
             const day = event.target.closest("[data-public-calendar-day]");
-            if (!day || day.disabled) {
+            if (!day || day.disabled || day.getAttribute("aria-disabled") === "true") {
                 return;
             }
             fechaControl.value = day.dataset.publicCalendarDay;
@@ -711,7 +770,8 @@
         const professional = event.target.closest("[data-public-professional]");
         if (professional) {
             selectProfessional(professional.dataset.publicProfessional);
-            if (smartScheduling) {
+            setClosedDays([], []);
+            if (typesUrl) {
                 // Only pointer clicks move focus forward; arrow keys keep it in the radiogroup.
                 updateTypes(event.detail > 0);
             } else {
@@ -721,15 +781,16 @@
         }
         const service = event.target.closest("[data-public-service]");
         if (service) {
-            preselectedType = "";
             selectService(service.dataset.publicService);
+            setClosedDays([], []);
             updateAvailability();
         }
     });
 
     odontologoControl.addEventListener("change", function () {
         selectProfessional(odontologoControl.value);
-        if (smartScheduling) {
+        setClosedDays([], []);
+        if (typesUrl) {
             updateTypes(false);
         } else {
             scheduleAvailabilityUpdate();
@@ -738,6 +799,7 @@
     if (tipoControl) {
         tipoControl.addEventListener("change", function () {
             selectService(tipoControl.value);
+            setClosedDays([], []);
             scheduleAvailabilityUpdate();
         });
     }
@@ -757,7 +819,11 @@
     results.addEventListener("click", function (event) {
         const retry = event.target.closest("[data-public-retry]");
         if (retry) {
-            updateAvailability();
+            if (typesFailed) {
+                updateTypes(false);
+            } else {
+                updateAvailability();
+            }
             return;
         }
         const dateLink = event.target.closest("[data-public-date]");
@@ -780,7 +846,12 @@
         });
         if (actionBar && actionLabel && actionControl) {
             actionLabel.textContent = `${slot.dataset.publicSlot} h`;
-            actionControl.dataset.href = slot.href;
+            if (horaControl) {
+                const time = slot.dataset.publicSlot;
+                horaControl.replaceChildren(new Option(time, time, true, true));
+            } else {
+                actionControl.dataset.href = slot.href;
+            }
             actionControl.disabled = false;
             actionControl.setAttribute("aria-disabled", "false");
             actionBar.classList.remove("is-empty");
@@ -812,4 +883,7 @@
     syncRovingTabindex(servicePicker);
     initializeCalendar();
     hideAction();
+    if (horaControl) {
+        updateAvailability();
+    }
 })();

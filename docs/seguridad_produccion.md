@@ -27,7 +27,7 @@ Estado actual:
 - El DNI por si solo ya no permite consultar turnos.
 - El acceso publico usa OTP por email enviado al contacto ya registrado del paciente.
 - Las respuestas al solicitar acceso son genericas para evitar enumeracion.
-- Los codigos OTP y tokens de accion se guardan hasheados.
+- Los codigos OTP se guardan con PBKDF2 y los tokens de accion, de 256 bits al azar, con HMAC-SHA256.
 - Cancelar y reprogramar requieren sesion publica verificada, `POST`, CSRF y permisos de un solo uso.
 - Los permisos quedan invalidos si cambia la version publica del turno.
 - La solicitud publica de turno exige DNI, guarda una fotografia en `SolicitudTurnoPublica` y no sobrescribe datos de un `Paciente` existente.
@@ -40,8 +40,8 @@ Estado actual:
 - Los codigos OTP se envian exclusivamente a `Paciente.email`; `SolicitudTurnoPublica.email_enviado` no se usa como fallback antes de una revision interna explicita.
 - Aplicar un email nuevo desde revision deja `email_verificado_en=None`; el primer OTP correcto verifica la posesion del correo.
 - Los pacientes nuevos creados desde la web quedan pendientes de validacion administrativa; esto no verifica automaticamente email ni telefono.
-- La agenda inteligente no confía en duración, margen o puntaje enviados por el navegador: deriva la configuración y recalcula el candidato bajo bloqueo transaccional.
-- Los endpoints de horarios no exponen puntajes, razones técnicas, turnos ocupados ni datos de pacientes.
+- La reserva online no confía en la duración ni el margen enviados por el navegador: los deriva del motivo y revalida el horario bajo bloqueo transaccional.
+- Los endpoints de horarios no exponen turnos ocupados ni datos de pacientes.
 - El endpoint de horarios usado por formularios internos requiere login, permiso de turnos y
   alcance sobre el odontólogo y, al reprogramar, sobre el turno.
 - La caché de horarios es solo una optimización de lectura; nunca autoriza la creación definitiva.
@@ -62,9 +62,8 @@ Antes de produccion real:
 - Ejecutar periódicamente `python manage.py limpiar_protecciones_publicas` con lotes acotados para rate limits e idempotencias vencidas.
 - Capacitar a recepcion para actualizar el email del paciente desde el panel interno si no tiene contacto utilizable.
 - Revisar periodicamente los turnos filtrados por `Datos por revisar` y aplicar cambios solo campo por campo.
-- Revisar `/turnos/alertas-administrativas/` cuando Inicio avise que hay solicitudes sin turno.
+- Revisar `/turnos/alertas-administrativas/` cuando Hoy avise que hay solicitudes sin turno.
 - No pedir ni aceptar emails nuevos como prueba de identidad dentro del flujo publico.
-- Activar `TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED` solo después de configurar servicios, aplicar migraciones y validar concurrencia en PostgreSQL de staging.
 
 ## 3. Autorizacion interna por objeto
 

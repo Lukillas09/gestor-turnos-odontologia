@@ -34,7 +34,6 @@ from .solicitudes_publicas import (
     SolicitudTurnoPublicaRevisionView,
 )
 from .tipos_turno import (
-    ConfiguracionAgendaUpdateView,
     ConfiguracionServiciosView,
     TipoTurnoCreateView,
     TipoTurnoOdontologoCreateView,
@@ -58,7 +57,6 @@ __all__ = [
     "AgendaDiaView",
     "AgendaSemanaView",
     "AlertasAdministrativasPublicasView",
-    "ConfiguracionAgendaUpdateView",
     "ConfiguracionServiciosView",
     "ExcepcionAgendaCreateView",
     "ExcepcionAgendaDeactivateView",

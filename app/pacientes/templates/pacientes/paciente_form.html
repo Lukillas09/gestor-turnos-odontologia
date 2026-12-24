@@ -3,12 +3,12 @@
 {% block title %}{{ titulo }} | Gestor de Turnos{% endblock %}
 
 {% block content %}
-    <header class="internal-page-heading animate-fade-up">
+    <header class="internal-page-heading">
         <div><p class="eyebrow">Pacientes</p><h1>{{ titulo }}</h1><p class="subtitle">{{ subtitulo }}</p></div>
         <a class="button button-secondary" href="{{ url_cancelar }}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a>
     </header>
 
-    <form class="form-panel internal-form-v2 animate-fade-up" method="post" novalidate>
+    <form class="form-panel internal-form-v2" method="post" novalidate>
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="form-error-panel" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 

@@ -1,11 +1,11 @@
 {% if excepciones_agenda %}
-    <section class="panel-section animate-fade-up">
+    <section class="panel-section">
         <div class="section-header">
             <div>
-                <h2>Bloqueos de agenda</h2>
-                <p class="subtitle">Excepciones activas que afectan el período seleccionado.</p>
+                <h2>Bloqueos</h2>
+                <p class="subtitle">Horarios cerrados en el período que estás viendo.</p>
             </div>
-            <a class="button button-secondary button-small" href="{% url 'turnos:excepciones' %}">Gestionar</a>
+            <a class="button button-secondary button-small" href="{% url 'turnos:excepciones' %}">Ver bloqueos</a>
         </div>
         <div class="agenda-items">
             {% for item in excepciones_agenda %}
@@ -16,9 +16,9 @@
                             {{ excepcion.fecha_desde|date:"d/m/Y" }}{% if excepcion.fecha_hasta != excepcion.fecha_desde %} al {{ excepcion.fecha_hasta|date:"d/m/Y" }}{% endif %}
                             · {{ excepcion.horario_display }}
                         </span>
-                        <span>{{ excepcion.motivo }}</span>
+                        <span>· {{ excepcion.motivo }}</span>
                         {% if item.turnos_afectados %}
-                            <span class="muted">{{ item.turnos_afectados|length }} turno{% if item.turnos_afectados|length != 1 %}s{% endif %} existente{% if item.turnos_afectados|length != 1 %}s{% endif %} en el bloqueo.</span>
+                            <span class="muted">· {{ item.turnos_afectados|length }} turno{% if item.turnos_afectados|length != 1 %}s{% endif %} existente{% if item.turnos_afectados|length != 1 %}s{% endif %} en el bloqueo.</span>
                         {% endif %}
                     </div>
                 {% endwith %}

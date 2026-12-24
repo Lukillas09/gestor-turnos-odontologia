@@ -1,51 +1,16 @@
 .internal-login-body {
-    /* Keep login colors independent from the public stylesheet token scope. */
-    --clinic-bg: #fbfaf7;
-    --clinic-surface: #fffefa;
-    --clinic-panel: #f7f1e7;
-    --clinic-charcoal: #2d2823;
-    --clinic-charcoal-soft: #514b45;
-    --clinic-gold: #be9142;
-    --clinic-gold-dark: #956b29;
-    --clinic-gold-soft: #f6eddd;
-    --clinic-text: #2d2823;
-    --clinic-muted: #746d65;
-    --clinic-border: #e6ded2;
-    --clinic-green: #3f7d60;
-    --clinic-green-soft: #eaf3ed;
-    --clinic-blue-soft: #eef2f0;
-    --clinic-amber-soft: #f6eddd;
-    --clinic-red-soft: #f8ece7;
-    --clinic-serif: Georgia, "Times New Roman", serif;
-    --clinic-shadow: 0 18px 48px rgba(71, 55, 34, 0.08);
-
-    /* Compatibility aliases for the small set of shared palette references below. */
-    --public-bg: var(--clinic-bg);
-    --public-surface: var(--clinic-surface);
-    --public-surface-soft: var(--clinic-panel);
-    --public-text: var(--clinic-text);
-    --public-muted: var(--clinic-muted);
-    --public-border: var(--clinic-border);
-    --public-gold: var(--clinic-gold);
-    --public-gold-dark: var(--clinic-gold-dark);
-    --public-gold-soft: var(--clinic-gold-soft);
-    --public-green: var(--clinic-green);
-    --public-green-soft: var(--clinic-green-soft);
-    --public-danger: #a33f3f;
-    --public-shadow: var(--clinic-shadow);
-
     min-width: 320px;
     min-height: 100vh;
-    background: #fbfaf7;
-    color: var(--clinic-text);
+    background: var(--bg);
+    color: var(--text);
 }
 
 .internal-login-body .internal-login-topbar {
     min-height: 96px;
     display: flex;
     align-items: center;
-    border-bottom: 1px solid rgba(207, 192, 169, 0.42);
-    background: rgba(255, 254, 250, 0.96);
+    border-bottom: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.96);
 }
 
 .internal-login-body .internal-login-topbar-inner {
@@ -62,7 +27,7 @@
     display: inline-flex;
     align-items: center;
     gap: 1rem;
-    color: var(--clinic-text);
+    color: var(--text);
     text-decoration: none;
 }
 
@@ -73,8 +38,7 @@
     place-items: center;
     flex: 0 0 auto;
     overflow: hidden;
-    color: var(--clinic-gold-dark);
-    font-family: var(--clinic-serif);
+    color: var(--primary);
     font-size: 1.25rem;
 }
 
@@ -89,8 +53,8 @@
 .internal-login-body .internal-login-brand strong {
     min-width: 0;
     overflow: hidden;
-    color: #2f2923;
-    font-family: var(--clinic-serif);
+    color: var(--text);
+    font-family: var(--public-font-serif);
     font-size: clamp(1.25rem, 1.8vw, 1.7rem);
     font-weight: 500;
     text-overflow: ellipsis;
@@ -103,7 +67,7 @@
     align-items: center;
     gap: 0.65rem;
     padding: 0.55rem 0.75rem;
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
     font-size: 0.94rem;
     font-weight: 700;
     text-decoration: none;
@@ -111,7 +75,7 @@
 
 .internal-login-body .internal-login-back:hover,
 .internal-login-body .internal-login-back:focus-visible {
-    color: var(--public-text);
+    color: var(--text);
 }
 
 .internal-login-body .internal-login-back .ui-icon {
@@ -136,10 +100,10 @@
     display: grid;
     grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
     overflow: hidden;
-    border: 1px solid rgba(218, 207, 190, 0.8);
+    border: 1px solid var(--line);
     border-radius: 24px;
-    background: var(--clinic-surface);
-    box-shadow: 0 22px 56px rgba(72, 58, 40, 0.11);
+    background: var(--surface);
+    box-shadow: 0 22px 56px rgba(22, 41, 31, 0.11);
 }
 
 .internal-login-body .internal-login-visual {
@@ -151,8 +115,8 @@
     gap: 1.5rem;
     overflow: hidden;
     padding: clamp(2rem, 4vw, 3.5rem);
-    background: var(--clinic-panel);
-    color: var(--clinic-text);
+    background: var(--surface-subtle);
+    color: var(--text);
 }
 
 .internal-login-body .internal-login-visual::before {
@@ -163,7 +127,7 @@
     right: -18%;
     content: "";
     border-radius: 50%;
-    background: rgba(255, 253, 248, 0.56);
+    background: rgba(255, 255, 255, 0.56);
     pointer-events: none;
 }
 
@@ -198,8 +162,7 @@
     place-items: center;
     margin: 0 auto 1.1rem;
     overflow: hidden;
-    color: var(--clinic-gold-dark);
-    font-family: var(--clinic-serif);
+    color: var(--primary);
     font-size: 2rem;
 }
 
@@ -213,7 +176,7 @@
 
 .internal-login-body .internal-login-eyebrow {
     margin: 0;
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
     font-size: 0.76rem;
     font-weight: 800;
     letter-spacing: 0;
@@ -222,8 +185,8 @@
 
 .internal-login-body .internal-login-visual h2,
 .internal-login-body .internal-login-heading h1 {
-    color: var(--clinic-text);
-    font-family: var(--clinic-serif);
+    color: var(--text);
+    font-family: var(--public-font-serif);
     font-weight: 500;
     letter-spacing: 0;
 }
@@ -239,7 +202,7 @@
     width: 38px;
     height: 1px;
     display: block;
-    background: var(--clinic-gold-dark);
+    background: var(--primary-dark);
 }
 
 .internal-login-body .internal-login-title-rule {
@@ -249,7 +212,7 @@
 .internal-login-body .internal-login-lead {
     max-width: 440px;
     margin: 0 auto;
-    color: #676159;
+    color: var(--muted);
     font-size: 0.98rem;
     line-height: 1.65;
 }
@@ -279,8 +242,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: rgba(255, 250, 241, 0.88);
-    color: var(--clinic-gold-dark);
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--primary);
 }
 
 .internal-login-body .internal-login-benefits li > span .ui-icon {
@@ -299,43 +262,17 @@
 }
 
 .internal-login-body .internal-login-benefits small {
-    color: #6d675f;
+    color: var(--muted);
     font-size: 0.68rem;
     line-height: 1.45;
 }
-
-.internal-login-body .internal-login-botanical {
-    width: 180px;
-    height: 210px;
-    position: absolute;
-    top: -26px;
-    left: -28px;
-    z-index: 1;
-    border-left: 1px solid rgba(190, 145, 66, 0.2);
-    border-radius: 50%;
-    transform: rotate(24deg);
-    pointer-events: none;
-}
-
-.internal-login-body .internal-login-botanical i {
-    width: 54px;
-    height: 24px;
-    position: absolute;
-    border: 1px solid rgba(190, 145, 66, 0.18);
-    border-left: 0;
-    border-radius: 0 100% 0 100%;
-}
-
-.internal-login-body .internal-login-botanical i:nth-child(1) { top: 46px; left: 6px; transform: rotate(-24deg); }
-.internal-login-body .internal-login-botanical i:nth-child(2) { top: 94px; left: 22px; transform: rotate(6deg); }
-.internal-login-body .internal-login-botanical i:nth-child(3) { top: 142px; left: 5px; transform: rotate(-18deg); }
 
 .internal-login-body .internal-login-panel {
     min-width: 0;
     display: grid;
     place-items: center;
     padding: clamp(2rem, 5vw, 4.5rem);
-    background: var(--clinic-surface);
+    background: var(--surface);
 }
 
 .internal-login-body .internal-login-form {
@@ -361,7 +298,7 @@
 
 .internal-login-body .internal-login-heading > p:last-child {
     margin: 0.25rem 0 0;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.95rem;
     line-height: 1.55;
 }
@@ -373,12 +310,12 @@
 
 .internal-login-body .internal-login-field label {
     margin-bottom: 0.55rem;
-    color: var(--clinic-text);
+    color: var(--text);
     font-size: 0.86rem;
 }
 
 .internal-login-body .internal-login-field:focus-within label {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-login-body .internal-login-control {
@@ -393,7 +330,7 @@
     position: absolute;
     left: 1rem;
     z-index: 1;
-    color: #8b8a88;
+    color: var(--muted);
     pointer-events: none;
 }
 
@@ -405,34 +342,34 @@
 .internal-login-body .internal-login-field input {
     width: 100%;
     min-height: 52px;
-    border: 1px solid #d7d3cc;
+    border: 1px solid var(--line-strong);
     border-radius: 10px;
     padding: 0.7rem 3rem;
-    background: #ffffff;
-    color: var(--clinic-text);
+    background: var(--surface);
+    color: var(--text);
 }
 
 .internal-login-body .internal-login-field input:-webkit-autofill,
 .internal-login-body .internal-login-field input:-webkit-autofill:hover,
 .internal-login-body .internal-login-field input:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--clinic-text);
-    -webkit-box-shadow: 0 0 0 1000px var(--clinic-surface) inset;
-    caret-color: var(--clinic-text);
+    -webkit-text-fill-color: var(--text);
+    -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+    caret-color: var(--text);
 }
 
 .internal-login-body .internal-login-field input:focus {
-    border-color: var(--public-gold);
-    outline: 3px solid color-mix(in srgb, var(--public-gold) 24%, transparent);
+    border-color: var(--primary);
+    outline: 3px solid var(--public-trazo);
     outline-offset: 0;
 }
 
 .internal-login-body .internal-login-field.has-error input {
-    border-color: #bf5847;
+    border-color: var(--danger);
 }
 
 .internal-login-body .internal-login-field .field-error {
     margin-top: 0.45rem;
-    color: #a53f31;
+    color: var(--danger);
     font-size: 0.78rem;
 }
 
@@ -449,14 +386,14 @@
     border-radius: 8px;
     padding: 0;
     background: transparent;
-    color: #77746f;
+    color: var(--muted);
     box-shadow: none;
 }
 
 .internal-login-body .internal-login-password-toggle:hover,
 .internal-login-body .internal-login-password-toggle:focus-visible {
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-login-body .internal-login-password-toggle span {
@@ -472,35 +409,35 @@
     width: 100%;
     min-height: 52px;
     gap: 0.65rem;
-    border-color: var(--public-gold);
+    border-color: var(--primary);
     border-radius: 9px;
-    background: var(--public-gold);
+    background: var(--primary);
     color: #ffffff;
-    box-shadow: 0 8px 20px rgba(149, 107, 41, 0.16);
+    box-shadow: 0 8px 20px rgba(31, 74, 59, 0.16);
 }
 
 .internal-login-body .internal-login-submit:hover,
 .internal-login-body .internal-login-submit:focus-visible {
-    border-color: var(--public-gold-dark);
-    background: var(--public-gold-dark);
+    border-color: var(--primary-dark);
+    background: var(--primary-dark);
     color: #ffffff;
 }
 
 .internal-login-body .internal-login-submit:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--public-gold) 38%, transparent);
+    outline: 3px solid var(--public-trazo);
     outline-offset: 2px;
 }
 
 .internal-login-body .internal-login-submit:active {
-    border-color: color-mix(in srgb, var(--public-gold-dark) 88%, var(--public-text));
-    background: color-mix(in srgb, var(--public-gold-dark) 88%, var(--public-text));
+    border-color: color-mix(in srgb, var(--primary-dark) 88%, var(--text));
+    background: color-mix(in srgb, var(--primary-dark) 88%, var(--text));
     transform: translateY(1px);
 }
 
 .internal-login-body .internal-login-submit:disabled {
-    border-color: var(--public-border);
-    background: #ddd6cc;
-    color: #827b72;
+    border-color: var(--line);
+    background: var(--public-accent-soft);
+    color: var(--muted);
     box-shadow: none;
     cursor: wait;
     opacity: 1;
@@ -513,7 +450,7 @@
     align-items: center;
     border-radius: 10px;
     padding: 0.85rem 1rem;
-    background: var(--public-surface-soft);
+    background: var(--surface-subtle);
 }
 
 .internal-login-body .internal-login-security > span {
@@ -522,8 +459,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--clinic-green-soft);
-    color: var(--clinic-green);
+    background: var(--success-bg);
+    color: var(--success-text);
 }
 
 .internal-login-body .internal-login-security div {
@@ -536,16 +473,16 @@
 }
 
 .internal-login-body .internal-login-security small {
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.68rem;
     line-height: 1.4;
 }
 
 .internal-login-body .internal-login-error {
-    border-color: #ead0ca;
+    border-color: var(--danger-line);
     border-radius: 10px;
-    background: #fff6f3;
-    color: #9c3c2f;
+    background: var(--danger-bg);
+    color: var(--danger);
 }
 
 .internal-login-body .internal-login-footer {
@@ -555,7 +492,7 @@
     justify-content: center;
     gap: 0.6rem;
     margin-top: 0.65rem;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.82rem;
 }
 
@@ -563,7 +500,7 @@
     width: 20px;
     height: 20px;
     display: inline-flex;
-    color: #9a8970;
+    color: var(--muted);
 }
 
 .internal-login-body .brand-footer-security-icon .ui-icon {
@@ -572,7 +509,7 @@
 }
 
 .internal-login-body .internal-login-footer i {
-    color: var(--clinic-gold);
+    color: var(--primary);
     font-style: normal;
 }
 

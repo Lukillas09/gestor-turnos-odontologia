@@ -1,7 +1,6 @@
 import logging
 from dataclasses import dataclass
 from datetime import timedelta
-from uuid import UUID
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
@@ -9,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, transaction
 from django.db.models import F
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 
 from historias.access_policy import registrar_evento_acceso_clinico
 from historias.models import AccesoClinicoAuditoria
@@ -20,11 +20,9 @@ from turnos.excepciones import (
 from turnos.models import bloquear_agendas_de_turnos
 from turnos.notifications import notificar_codigo_acceso_publico_turnos
 from turnos.services import cancelar_turno, reprogramar_turno
-from turnos.smart_scheduling import buscar_candidato, calcular_horarios_inteligentes
 
 from ..models import (
     AccionPublicaTurno,
-    ConfiguracionAgendaInteligente,
     DesafioAccesoPublicoTurnos,
     SolicitudTurnoPublica,
     Turno,
@@ -37,6 +35,7 @@ from .tokens import (
     PUBLIC_ACTION_TOKENS_SESSION_KEY,
     generar_codigo_otp,
     generar_token_accion,
+    hash_token_accion,
     hash_valor_publico,
     normalizar_documento,
     obtener_ip_cliente,
@@ -215,7 +214,7 @@ def _regenerar_y_programar_codigo(desafio_id):
     try:
         with transaction.atomic():
             desafio = (
-                DesafioAccesoPublicoTurnos.objects.select_for_update()
+                DesafioAccesoPublicoTurnos.objects.select_for_update(of=("self",))
                 .select_related("paciente")
                 .get(pk=desafio_id)
             )
@@ -389,7 +388,7 @@ def _generar_permisos_persistentes(paciente_id, turnos):
                 paciente_id=paciente_id,
                 turno=turno,
                 tipo_accion=tipo_accion,
-                token_hash=make_password(token),
+                token_hash=hash_token_accion(token),
                 version_turno=turno.version_publica,
                 expira_en=ahora + timedelta(seconds=settings.TURNOS_PUBLIC_ACTION_TOKEN_SECONDS),
             )
@@ -399,8 +398,13 @@ def _generar_permisos_persistentes(paciente_id, turnos):
     return acciones_por_turno, tokens_session
 
 
+def turno_ya_comenzo(turno):
+    ahora = timezone.localtime()
+    return (turno.fecha, turno.hora_inicio) < (ahora.date(), ahora.time())
+
+
 def _tipos_accion_para_turno(turno):
-    acciones = [AccionPublicaTurno.TipoAccion.CANCELAR]
+    acciones = [] if turno_ya_comenzo(turno) else [AccionPublicaTurno.TipoAccion.CANCELAR]
 
     if turno.estado == Turno.Estado.PENDIENTE:
         acciones.append(AccionPublicaTurno.TipoAccion.REPROGRAMAR)
@@ -461,6 +465,9 @@ def cancelar_turno_publico_seguro(accion_id, token, paciente_id, motivo_cancelac
             if turno.estado not in [Turno.Estado.PENDIENTE, Turno.Estado.CONFIRMADO]:
                 return False
 
+            if turno_ya_comenzo(turno):
+                return False
+
             cancelar_turno(
                 turno,
                 motivo_cancelacion_paciente=motivo_cancelacion,
@@ -487,16 +494,6 @@ def reprogramar_turno_publico_seguro(accion_id, token, paciente_id, datos):
                     (referencia.odontologo_id, datos["fecha"]),
                 ]
             )
-            configuracion_agenda = None
-            if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED:
-                configuracion_agenda, _ = ConfiguracionAgendaInteligente.objects.get_or_create(
-                    odontologo_id=referencia.odontologo_id
-                )
-                configuracion_agenda = (
-                    ConfiguracionAgendaInteligente.objects.select_for_update().get(
-                        pk=configuracion_agenda.pk
-                    )
-                )
 
             turno = (
                 Turno.objects.select_for_update()
@@ -522,43 +519,7 @@ def reprogramar_turno_publico_seguro(accion_id, token, paciente_id, datos):
             if turno.estado != Turno.Estado.PENDIENTE:
                 return False, None
 
-            datos = {**datos, "duracion_minutos": turno.duracion_minutos}
-            validar_intervalo_reserva_publica(
-                datos["fecha"],
-                datos["hora_inicio"],
-                turno.duracion_minutos,
-            )
-            if settings.TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED and turno.tipo_turno_id:
-                resultado = calcular_horarios_inteligentes(
-                    odontologo=turno.odontologo,
-                    fecha=datos["fecha"],
-                    duracion_atencion_minutos=(
-                        turno.duracion_atencion_minutos or turno.duracion_minutos
-                    ),
-                    margen_posterior_minutos=turno.margen_posterior_minutos_snapshot,
-                    turno_excluido=turno,
-                    configuracion=configuracion_agenda,
-                )
-                candidato = buscar_candidato(resultado, datos["hora_inicio"])
-                if not candidato:
-                    raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
-                datos.update(
-                    {
-                        "algoritmo_horario_version": resultado.algoritmo_version,
-                        "clasificacion_horario": candidato.clasificacion,
-                        "puntaje_horario": candidato.puntaje,
-                    }
-                )
-            else:
-                horarios = obtener_horarios_publicos_disponibles(
-                    odontologo=turno.odontologo,
-                    fecha=datos["fecha"],
-                    duracion_minutos=turno.duracion_minutos,
-                    turno_excluido=turno,
-                )
-                if datos["hora_inicio"] not in horarios:
-                    raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
-
+            datos = _validar_nuevo_horario_publico(turno, datos)
             turno = reprogramar_turno(turno, datos, agenda_ya_bloqueada=True)
             _consumir_accion(accion)
             revocar_acciones_publicas_de_turno(turno)
@@ -566,6 +527,26 @@ def reprogramar_turno_publico_seguro(accion_id, token, paciente_id, datos):
     except DatabaseError as error:
         _registrar_fallo_db("public_reschedule", error)
         raise ProteccionPublicaNoDisponible() from error
+
+
+def _validar_nuevo_horario_publico(turno, datos):
+    """Valida el horario elegido con la agenda ya bloqueada y devuelve los datos a guardar."""
+    datos = {**datos, "duracion_minutos": turno.duracion_minutos}
+    validar_intervalo_reserva_publica(
+        datos["fecha"],
+        datos["hora_inicio"],
+        turno.duracion_minutos,
+    )
+    horarios = obtener_horarios_publicos_disponibles(
+        odontologo=turno.odontologo,
+        fecha=datos["fecha"],
+        duracion_minutos=turno.duracion_minutos,
+        turno_excluido=turno,
+    )
+    if datos["hora_inicio"] not in horarios:
+        raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
+
+    return datos
 
 
 def _obtener_accion_bloqueada(accion_id):
@@ -600,7 +581,7 @@ def _accion_publica_valida(accion, token, paciente_id, tipo_accion, *, turno=Non
     if turno.version_publica != accion.version_turno:
         return False
 
-    return check_password(token, accion.token_hash)
+    return constant_time_compare(hash_token_accion(token), accion.token_hash)
 
 
 def _consumir_accion(accion):
@@ -645,10 +626,3 @@ def _registrar_fallo_db(operacion, error):
         operacion,
         error.__class__.__name__,
     )
-
-
-def obtener_uuid(valor):
-    try:
-        return UUID(str(valor))
-    except (TypeError, ValueError):
-        return None

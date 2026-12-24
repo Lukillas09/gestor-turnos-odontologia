@@ -1,0 +1,7 @@
+{% extends "error_base.html" %}
+
+{% block title %}La página venció | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
+
+{% block content %}
+    {% include "includes/error_page.html" with title="La página venció" description="Por seguridad no guardamos lo que enviaste. Volvé atrás, actualizá la página y probá de nuevo." %}
+{% endblock %}

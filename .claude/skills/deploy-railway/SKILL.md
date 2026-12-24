@@ -37,7 +37,7 @@ La base es Supabase: **no** agregar PostgreSQL de Railway. WhiteNoise sirve `app
 - [ ] Variables nuevas: documentadas en `.env.example`, `.env.railway-supabase.example` y
       `docs/configuracion.md`, y **cargadas en Railway antes** del deploy. Los valores secretos
       los carga el usuario; nunca pedirlos ni mostrarlos en el chat.
-- [ ] Feature flags (odontograma, agenda inteligente, indicaciones, acceso clínico compartido)
+- [ ] Feature flags (odontograma, indicaciones, acceso clínico compartido)
       sin cambios de default salvo pedido explícito.
 - [ ] Si cambió el dominio: `DJANGO_ALLOWED_HOSTS` (sin `https://`),
       `DJANGO_CSRF_TRUSTED_ORIGINS` (con `https://`) y redirect URI de Google OAuth.

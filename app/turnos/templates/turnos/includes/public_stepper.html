@@ -1,4 +1,5 @@
-<nav class="public-progress" aria-label="Progreso de la solicitud">
+{# La línea avanza al entrar a cada paso, no al volver con errores. #}
+<nav class="public-progress{% if not form.errors %} is-advancing{% endif %}" aria-label="Progreso de la solicitud">
     <p class="public-progress-mobile">
         <span>Paso {{ current_step }} de 3</span>
         <strong>{{ current_label }}</strong>

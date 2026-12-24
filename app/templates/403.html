@@ -1,0 +1,7 @@
+{% extends "error_base.html" %}
+
+{% block title %}No tenés acceso a esta página | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
+
+{% block content %}
+    {% include "includes/error_page.html" with title="No tenés acceso a esta página" description="Si necesitás entrar, pedile acceso a quien administra el sistema." %}
+{% endblock %}

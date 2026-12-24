@@ -1,0 +1,6 @@
+{# Cambia de vista sin perder la fecha, el odontólogo ni la búsqueda. #}
+<nav class="segmented-control" aria-label="Vista de la agenda">
+    <a{% if vista == "dia" %} class="is-active" aria-current="page"{% endif %} href="{% url 'turnos:agenda_dia' %}{% if fecha_vista %}?fecha={{ fecha_vista|date:'Y-m-d' }}{% if odontologo_vista %}&amp;odontologo={{ odontologo_vista.pk }}{% endif %}{% if busqueda %}&amp;buscar={{ busqueda|urlencode }}{% endif %}{% elif odontologo_vista %}?odontologo={{ odontologo_vista.pk }}{% endif %}">Día</a>
+    <a{% if vista == "semana" %} class="is-active" aria-current="page"{% endif %} href="{% url 'turnos:agenda_semana' %}{% if fecha_vista %}?fecha={{ fecha_vista|date:'Y-m-d' }}{% if odontologo_vista %}&amp;odontologo={{ odontologo_vista.pk }}{% endif %}{% if busqueda %}&amp;buscar={{ busqueda|urlencode }}{% endif %}{% elif odontologo_vista %}?odontologo={{ odontologo_vista.pk }}{% endif %}">Semana</a>
+    <a{% if vista == "lista" %} class="is-active" aria-current="page"{% endif %} href="{% url 'turnos:lista' %}{% if odontologo_vista %}?odontologo={{ odontologo_vista.pk }}{% endif %}">Lista</a>
+</nav>

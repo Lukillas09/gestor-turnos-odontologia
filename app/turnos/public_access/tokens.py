@@ -32,3 +32,12 @@ def generar_codigo_otp():
 
 def generar_token_accion():
     return token_urlsafe(32)
+
+
+def hash_token_accion(token):
+    # Alcanza un hash rápido porque el token tiene 256 bits al azar; el OTP sigue con PBKDF2.
+    return salted_hmac(
+        "turnos.public_access.accion",
+        token,
+        algorithm="sha256",
+    ).hexdigest()

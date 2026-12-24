@@ -4,11 +4,11 @@
 
 {% block content %}
     <div class="review-shell">
-        <div class="patient-backline animate-fade-up">
+        <div class="patient-backline">
             <a class="button button-secondary button-small button-subtle" href="{% url 'turnos:detalle' turno.pk %}">&larr; Volver al turno</a>
         </div>
 
-        <section class="review-hero animate-fade-up">
+        <section class="review-hero">
             <div class="review-hero-copy">
                 <p class="eyebrow">Solicitud web</p>
                 <h1>Rechazar solicitud</h1>
@@ -20,7 +20,7 @@
             </div>
         </section>
 
-        <section class="review-summary-grid animate-fade-up" aria-label="Resumen del rechazo">
+        <section class="review-summary-grid" aria-label="Resumen del rechazo">
             <article class="review-info-card">
                 <div class="review-card-header">
                     <h2>Turno</h2>
@@ -70,7 +70,7 @@
             </article>
         </section>
 
-        <section class="review-comparison-card animate-fade-up" aria-labelledby="comparacion-rechazo-title">
+        <section class="review-comparison-card" aria-labelledby="comparacion-rechazo-title">
             <div class="review-card-header">
                 <div>
                     <h2 id="comparacion-rechazo-title">Comparación de datos</h2>
@@ -80,7 +80,7 @@
             {% include "turnos/includes/revision_publica_comparacion.html" with filas_revision=filas_revision %}
         </section>
 
-        <form class="review-form animate-fade-up" method="post" novalidate>
+        <form class="review-form" method="post" novalidate>
             {% csrf_token %}
 
             {% if form.non_field_errors %}

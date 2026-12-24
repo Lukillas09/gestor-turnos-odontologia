@@ -21,6 +21,8 @@ from turnos.models import (
     IdempotenciaSolicitudPublica,
     Odontologo,
     SolicitudTurnoPublica,
+    TipoTurno,
+    TipoTurnoOdontologo,
     Turno,
     bloquear_agendas_de_turnos,
 )
@@ -30,8 +32,13 @@ from turnos.public_access.services import (
     cancelar_turno_publico_seguro,
     reprogramar_turno_publico_seguro,
 )
+from turnos.public_access.tokens import hash_token_accion
 from turnos.services import confirmar_turno_con_duracion
-from turnos.solicitudes_publicas.services import crear_solicitud_publica_de_turno
+from turnos.solicitudes_publicas.services import (
+    crear_solicitud_publica_de_turno,
+    rechazar_solicitud_publica_y_cancelar_turno,
+    revisar_y_confirmar_solicitud_publica,
+)
 from turnos.tests import crear_idempotency_token_para_cliente
 
 
@@ -40,7 +47,6 @@ from turnos.tests import crear_idempotency_token_para_cliente
     "La concurrencia de agenda requiere PostgreSQL real; SQLite no implementa row locks.",
 )
 @override_settings(
-    TURNOS_PUBLIC_SMART_SCHEDULING_ENABLED=False,
     TURNOS_PUBLIC_BOOKING_MAX_PENDING_PER_DNI=10,
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
@@ -81,6 +87,43 @@ class AgendaConcurrentePostgreSQLTests(TransactionTestCase):
         self.assertEqual(self._turnos_en(self.odontologo_a, time(10, 0)).count(), 1)
         self.assertEqual(SolicitudTurnoPublica.objects.count(), 1)
         notificar.assert_called_once()
+        self._assert_sin_solapamientos(self.odontologo_a)
+
+    def test_motivos_que_comparten_un_modulo_tienen_un_solo_ganador(self):
+        horas = {}
+        for nombre, minutos, hora in (("Limpieza", 60, time(10, 0)), ("Control", 30, time(10, 30))):
+            tipo = TipoTurno.objects.create(
+                nombre=nombre, slug=nombre.lower(), visible_publicamente=True
+            )
+            TipoTurnoOdontologo.objects.create(
+                odontologo=self.odontologo_a,
+                tipo_turno=tipo,
+                duracion_atencion_minutos=minutos,
+                reserva_publica=True,
+            )
+            horas[tipo.pk] = hora
+        barrera = Barrier(2)
+
+        def reservar(tipo_id):
+            datos = self._datos_publicos(
+                tipo_id, Odontologo.objects.get(pk=self.odontologo_a.pk), horas[tipo_id]
+            )
+            barrera.wait(timeout=10)
+            try:
+                crear_solicitud_publica_de_turno({**datos, "tipo_turno": tipo_id})
+                return "creada"
+            except ValidationError:
+                return "conflicto"
+
+        with (
+            patch("turnos.solicitudes_publicas.services._notificar_solicitud"),
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            resultados = list(
+                executor.map(lambda tipo_id: self._en_worker(reservar, tipo_id), horas)
+            )
+
+        self.assertCountEqual(resultados, ["creada", "conflicto"])
         self._assert_sin_solapamientos(self.odontologo_a)
 
     def test_paciente_y_recepcion_mismo_horario_tienen_un_solo_ganador(self):
@@ -255,6 +298,49 @@ class AgendaConcurrentePostgreSQLTests(TransactionTestCase):
         self.assertEqual(sum(resultados), 1)
         self.assertIn(turno.estado, {Turno.Estado.CANCELADO, Turno.Estado.CONFIRMADO})
         self.assertEqual(bool(accion.utilizado_en), turno.estado == Turno.Estado.CANCELADO)
+
+    def test_dos_recepcionistas_confirman_la_misma_solicitud_publica_una_sola_vez(self):
+        solicitud = self._crear_solicitud_publica()
+        usuario = self.odontologo_a.usuario
+        barrera = Barrier(2)
+
+        def confirmar(_indice):
+            barrera.wait(timeout=10)
+            try:
+                revisar_y_confirmar_solicitud_publica(
+                    solicitud.pk, usuario, "validar_paciente", duracion_minutos=30
+                )
+                return "confirmada"
+            except ValidationError:
+                return "ya revisada"
+
+        with (
+            patch("turnos.solicitudes_publicas.services.programar_integraciones_turno") as avisar,
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            resultados = list(
+                executor.map(lambda indice: self._en_worker(confirmar, indice), range(2))
+            )
+
+        solicitud.refresh_from_db()
+        self.assertCountEqual(resultados, ["confirmada", "ya revisada"])
+        self.assertEqual(solicitud.turno.estado, Turno.Estado.CONFIRMADO)
+        self.assertNotEqual(
+            solicitud.estado_revision, SolicitudTurnoPublica.EstadoRevision.PENDIENTE
+        )
+        avisar.assert_called_once()
+
+    def test_rechazar_solicitud_publica_cancela_el_turno(self):
+        solicitud = self._crear_solicitud_publica()
+
+        with patch("turnos.solicitudes_publicas.services.programar_integraciones_turno"):
+            rechazar_solicitud_publica_y_cancelar_turno(
+                solicitud.pk, self.odontologo_a.usuario, "Datos falsos"
+            )
+
+        solicitud.refresh_from_db()
+        self.assertEqual(solicitud.turno.estado, Turno.Estado.CANCELADO)
+        self.assertEqual(solicitud.estado_revision, SolicitudTurnoPublica.EstadoRevision.RECHAZADA)
 
     def test_doble_click_crea_una_solicitud_y_reutiliza_la_misma(self):
         barrera = Barrier(2)
@@ -456,6 +542,78 @@ class AgendaConcurrentePostgreSQLTests(TransactionTestCase):
         self.assertEqual(reenvio.status_code, 302)
         self.assertEqual(self._turnos_en(odontologo, time(11, 0)).count(), 1)
 
+    def test_permiso_invalido_vencido_ajeno_o_con_hash_anterior_no_modifica_el_turno(self):
+        turno = self._crear_turno(self.odontologo_a, time(9, 0), "permiso")
+        otro_paciente = self._crear_paciente("ajeno", "72000001")
+        datos = {"fecha": self.fecha, "hora_inicio": time(12, 0)}
+        casos = {
+            "token inválido": ({}, {"token": "otro-token"}),
+            "vencido": ({"expira_en": timezone.now() - timedelta(seconds=1)}, {}),
+            "de otro paciente": ({}, {"paciente_id": otro_paciente.pk}),
+            "hash anterior": ({"token_hash": make_password("viejo")}, {"token": "viejo"}),
+        }
+
+        for nombre, (cambios, argumentos) in casos.items():
+            with self.subTest(caso=nombre):
+                cancelar, token_cancelar = self._crear_accion(
+                    turno, AccionPublicaTurno.TipoAccion.CANCELAR
+                )
+                reprogramar, token_reprogramar = self._crear_accion(
+                    turno, AccionPublicaTurno.TipoAccion.REPROGRAMAR
+                )
+                if cambios:
+                    AccionPublicaTurno.objects.update(**cambios)
+                base = {"paciente_id": turno.paciente_id}
+
+                self.assertFalse(
+                    cancelar_turno_publico_seguro(
+                        cancelar.pk,
+                        motivo_cancelacion="",
+                        **{**base, "token": token_cancelar, **argumentos},
+                    )
+                )
+                self.assertEqual(
+                    reprogramar_turno_publico_seguro(
+                        reprogramar.pk,
+                        datos=datos,
+                        **{**base, "token": token_reprogramar, **argumentos},
+                    ),
+                    (False, None),
+                )
+
+        turno.refresh_from_db()
+        self.assertEqual((turno.estado, turno.hora_inicio), (Turno.Estado.PENDIENTE, time(9, 0)))
+        self.assertFalse(AccionPublicaTurno.objects.filter(utilizado_en__isnull=False).exists())
+
+    def test_un_permiso_usado_dos_veces_a_la_vez_reprograma_una_sola(self):
+        turno = self._crear_turno(self.odontologo_a, time(9, 0), "doble-uso")
+        accion, token = self._crear_accion(turno, AccionPublicaTurno.TipoAccion.REPROGRAMAR)
+        barrera = Barrier(2)
+
+        def reprogramar(hora):
+            barrera.wait(timeout=10)
+            ok, _turno = reprogramar_turno_publico_seguro(
+                accion.pk,
+                token,
+                turno.paciente_id,
+                {"fecha": self.fecha, "hora_inicio": hora},
+            )
+            return ok
+
+        horas = [time(12, 0), time(13, 0)]
+        with (
+            patch("turnos.services.programar_integraciones_turno"),
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            futuros = [executor.submit(self._en_worker, reprogramar, hora) for hora in horas]
+            resultados = [futuro.result(timeout=20) for futuro in futuros]
+
+        self.assertEqual(sorted(resultados), [False, True])
+        turno.refresh_from_db()
+        accion.refresh_from_db()
+        self.assertEqual(turno.hora_inicio, horas[resultados.index(True)])
+        self.assertIsNotNone(accion.utilizado_en)
+
     def test_lock_agotado_en_reprogramacion_publica_es_proteccion_no_disponible(self):
         turno = self._crear_turno(self.odontologo_a, time(9, 0), "reprogramar-lock")
         accion, token = self._crear_accion(turno, AccionPublicaTurno.TipoAccion.REPROGRAMAR)
@@ -574,13 +732,20 @@ class AgendaConcurrentePostgreSQLTests(TransactionTestCase):
             estado=Turno.Estado.PENDIENTE,
         )
 
+    def _crear_solicitud_publica(self):
+        with patch("turnos.solicitudes_publicas.services._notificar_solicitud"):
+            crear_solicitud_publica_de_turno(
+                self._datos_publicos(1, self.odontologo_a, time(10, 0))
+            )
+        return SolicitudTurnoPublica.objects.get()
+
     def _crear_accion(self, turno, tipo_accion):
         token = f"token-concurrente-{turno.pk}-{tipo_accion}"
         accion = AccionPublicaTurno.objects.create(
             turno=turno,
             paciente=turno.paciente,
             tipo_accion=tipo_accion,
-            token_hash=make_password(token),
+            token_hash=hash_token_accion(token),
             version_turno=turno.version_publica,
             expira_en=timezone.now() + timedelta(minutes=10),
         )

@@ -5,13 +5,16 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.contrib.messages import constants
 from django.contrib.messages.storage.base import Message
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
 from django.db import OperationalError
 from django.template.loader import render_to_string
-from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
+from django.views.defaults import server_error
 
 from .database import (
     AjustesConexionPostgres,
@@ -307,6 +310,43 @@ class ErrorEsperaBaseIntegracionTests(TestCase):
 
         self.assertEqual(response.status_code, 503)
         self.assertNotContains(response, "secreto", status_code=503)
+
+
+class PaginasDeErrorTests(TestCase):
+    def test_404_ofrece_una_salida_sin_repetir_la_ruta(self):
+        response = self.client.get("/no-existe-dato-privado/")
+
+        self.assertContains(response, "No encontramos esta página", status_code=404)
+        self.assertContains(response, reverse("turnos:solicitud_publica"), status_code=404)
+        self.assertNotContains(response, "dato-privado", status_code=404)
+
+    def test_personal_ve_los_errores_dentro_del_panel(self):
+        usuario = get_user_model().objects.create_user(username="sin.rol")
+        self.client.force_login(usuario)
+
+        for url, estado, titulo in (
+            ("/no-existe/", 404, "No encontramos esta página"),
+            (reverse("pacientes:lista"), 403, "No tenés acceso a esta página"),
+        ):
+            with self.subTest(estado=estado):
+                response = self.client.get(url)
+                self.assertContains(response, titulo, status_code=estado)
+                self.assertContains(response, 'class="app-sidebar"', status_code=estado)
+
+    def test_formulario_vencido_explica_como_seguir(self):
+        response = Client(enforce_csrf_checks=True).post(reverse("login"), {})
+
+        self.assertContains(response, "La página venció", status_code=403)
+
+    def test_500_no_depende_de_la_base_ni_de_los_estaticos(self):
+        with (
+            self.assertNumQueries(0),
+            patch("django.templatetags.static.static", side_effect=ValueError),
+        ):
+            response = server_error(RequestFactory().get("/"))
+
+        self.assertEqual(response.status_code, 500)
+        self.assertIn("Algo falló de nuestro lado", response.content.decode())
 
 
 class StaticFilesConfigTests(SimpleTestCase):

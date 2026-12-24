@@ -22,7 +22,6 @@ EXTENSIONES_ADJUNTOS_PERMITIDAS = {
     ".tiff",
     ".webp",
 }
-EXTENSIONES_IMAGEN = {".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff", ".webp"}
 FIRMAS_BINARIAS_PELIGROSAS = (
     b"MZ",
     b"\x7fELF",
@@ -307,6 +306,13 @@ class HistoriaClinica(models.Model):
 
     def clean(self):
         errors = {}
+        self._validar_fechas(errors)
+        self._validar_estado_de_finalizacion(errors)
+
+        if errors:
+            raise ValidationError(errors)
+
+    def _validar_fechas(self, errors):
         ahora = timezone.now()
 
         if self.fecha_hora_atencion:
@@ -324,6 +330,7 @@ class HistoriaClinica(models.Model):
                 "El próximo control no puede ser anterior a la fecha de atención."
             )
 
+    def _validar_estado_de_finalizacion(self, errors):
         if self.borrador:
             if self.bloqueada_para_edicion:
                 errors["bloqueada_para_edicion"] = "Un borrador no puede estar bloqueado."
@@ -340,9 +347,6 @@ class HistoriaClinica(models.Model):
                 errors["numero_asiento"] = "Una entrada finalizada requiere número de asiento."
             if not self.migrada_desde_legacy and not self.finalizada_por_id:
                 errors["finalizada_por"] = "Una entrada finalizada requiere un autor."
-
-        if errors:
-            raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
         if self.pk:
@@ -414,10 +418,6 @@ class HistoriaClinicaAdjunto(models.Model):
     @property
     def extension(self):
         return Path(self.archivo.name).suffix.lower()
-
-    @property
-    def es_imagen(self):
-        return self.extension in EXTENSIONES_IMAGEN
 
     @property
     def tamano_legible(self):

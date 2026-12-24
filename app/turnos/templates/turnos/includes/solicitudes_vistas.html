@@ -1,0 +1,4 @@
+<nav class="segmented-control" aria-label="Tipo de solicitud">
+    <a{% if vista == "revisar" %} class="is-active" aria-current="page"{% endif %} href="{% url 'turnos:lista' %}?datos_por_revisar=on">Datos por revisar</a>
+    <a{% if vista == "alertas" %} class="is-active" aria-current="page"{% endif %} href="{% url 'turnos:alertas_administrativas' %}">Alertas administrativas</a>
+</nav>

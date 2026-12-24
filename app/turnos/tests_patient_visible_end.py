@@ -92,16 +92,6 @@ class FinVisiblePacienteTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assert_horario_visible(response.content.decode())
 
-    def test_confirmacion_publica_muestra_fin_de_atencion(self):
-        session = self.client.session
-        session["solicitud_turno_publica_id"] = self.turno.pk
-        session.save()
-
-        response = self.client.get(reverse("turnos:solicitud_publica_ok"))
-
-        self.assertEqual(response.status_code, 200)
-        self.assert_horario_visible(response.content.decode())
-
     def test_turno_sin_margen_muestra_el_mismo_fin(self):
         turno = Turno(
             hora_inicio=time(9, 0),

@@ -1,0 +1,12 @@
+<section class="empty-state error-page" aria-labelledby="error-title">
+    <h1 id="error-title">{{ title }}</h1>
+    <p>{{ description }}</p>
+    <div class="empty-state-actions">
+        {% if request.user.is_authenticated %}
+            <a class="button" href="{% url 'inicio' %}">Ir al inicio</a>
+        {% else %}
+            <a class="button public-primary-button" href="{% url 'turnos:solicitud_publica' %}">Reservar turno</a>
+            <a class="button public-outline-button" href="{% url 'landing_publica' %}">Ir al inicio</a>
+        {% endif %}
+    </div>
+</section>

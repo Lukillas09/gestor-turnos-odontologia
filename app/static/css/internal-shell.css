@@ -1,54 +1,21 @@
 .internal-shell {
-    /* Keep the internal palette local so public CSS changes cannot invalidate the shell. */
-    --clinic-bg: #fbfaf7;
-    --clinic-surface: #fffefa;
-    --clinic-panel: #f7f1e7;
-    --clinic-charcoal: #2d2823;
-    --clinic-charcoal-soft: #514b45;
-    --clinic-gold: #be9142;
-    --clinic-gold-dark: #956b29;
-    --clinic-gold-soft: #f6eddd;
-    --clinic-text: #2d2823;
-    --clinic-muted: #746d65;
-    --clinic-border: #e6ded2;
-    --clinic-green: #3f7d60;
-    --clinic-green-soft: #eaf3ed;
-    --clinic-blue-soft: #eef2f0;
-    --clinic-amber-soft: #f6eddd;
-    --clinic-red-soft: #f8ece7;
-    --clinic-serif: Georgia, "Times New Roman", serif;
-    --clinic-shadow: 0 18px 48px rgba(71, 55, 34, 0.08);
-
-    /* Compatibility aliases for existing internal rules that use the public palette names. */
-    --public-bg: var(--clinic-bg);
-    --public-surface: var(--clinic-surface);
-    --public-surface-soft: var(--clinic-panel);
-    --public-text: var(--clinic-text);
-    --public-muted: var(--clinic-muted);
-    --public-border: var(--clinic-border);
-    --public-gold: var(--clinic-gold);
-    --public-gold-dark: var(--clinic-gold-dark);
-    --public-gold-soft: var(--clinic-gold-soft);
-    --public-green: var(--clinic-green);
-    --public-green-soft: var(--clinic-green-soft);
-    --public-danger: #a33f3f;
-    --public-shadow: var(--clinic-shadow);
-
     --sidebar-width: 272px;
     --topbar-height: 96px;
     --internal-content-gutter: clamp(2rem, 3vw, 3.1rem);
     --internal-card-padding: clamp(1.25rem, 1.6vw, 1.5rem);
     min-width: 320px;
-    background: var(--clinic-bg);
-    color: var(--clinic-text);
+    background: var(--bg);
+    color: var(--text);
 }
 
 .internal-shell .app-sidebar {
     gap: 0;
     overflow: hidden;
-    border-right-color: rgba(223, 196, 146, 0.1);
-    background: var(--clinic-charcoal);
-    color: #fbf6ed;
+    border-right-color: rgba(255, 255, 255, 0.1);
+    background: var(--primary-dark);
+    color: #ffffff;
+    /* El trazo de marca no se ve sobre verde profundo: acá va más claro. */
+    --public-trazo: #d9b26a;
 }
 
 .internal-shell .app-sidebar-header {
@@ -56,13 +23,13 @@
     position: relative;
     z-index: 2;
     padding: 1rem 1.5rem;
-    border-bottom-color: rgba(236, 218, 185, 0.09);
+    border-bottom-color: rgba(255, 255, 255, 0.09);
 }
 
 .internal-shell .app-sidebar-header .brand {
     width: 100%;
     gap: 0.85rem;
-    color: #fffaf1;
+    color: #ffffff;
     white-space: normal;
 }
 
@@ -76,8 +43,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    color: var(--clinic-gold);
-    font-family: var(--clinic-serif);
+    color: var(--primary);
     font-size: 1.3rem;
 }
 
@@ -95,8 +61,8 @@
 
 .internal-shell .app-sidebar-header .brand-text {
     max-width: 128px;
-    color: #fffaf1;
-    font-family: var(--clinic-serif);
+    color: #ffffff;
+    font-family: var(--public-font-serif);
     font-size: 1.18rem;
     font-weight: 500;
     line-height: 1.1;
@@ -104,7 +70,7 @@
 }
 
 .internal-shell .app-sidebar-header .brand-copy small {
-    color: rgba(247, 238, 222, 0.58);
+    color: rgba(255, 255, 255, 0.72);
     font-size: 0.68rem;
 }
 
@@ -113,12 +79,12 @@
     z-index: 2;
     gap: 0.3rem;
     padding: 0.65rem 1.15rem 1.5rem;
-    scrollbar-color: rgba(190, 145, 66, 0.35) transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
 }
 
 .internal-shell .app-sidebar-label {
     margin: 1.05rem 0.8rem 0.45rem;
-    color: var(--public-gold);
+    color: rgba(255, 255, 255, 0.68);
     font-size: 0.68rem;
     letter-spacing: 0;
 }
@@ -128,24 +94,24 @@
     gap: 0.8rem;
     border-radius: 9px;
     padding: 0.65rem 0.85rem;
-    color: rgba(255, 249, 239, 0.76);
+    color: rgba(255, 255, 255, 0.76);
     font-weight: 600;
 }
 
 .internal-shell .app-sidebar-link:hover,
 .internal-shell .app-sidebar-link:focus-visible {
-    background: rgba(246, 237, 221, 0.1);
+    background: rgba(255, 255, 255, 0.1);
     color: #ffffff;
 }
 
 .internal-shell .app-sidebar-link.is-active {
-    background: var(--public-gold);
-    color: #fffdf8;
-    box-shadow: 0 8px 18px rgba(15, 12, 8, 0.18);
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    box-shadow: none;
 }
 
 .internal-shell .app-sidebar-link:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--public-gold) 42%, transparent);
+    outline: 3px solid #ffffff;
     outline-offset: 2px;
 }
 
@@ -158,67 +124,35 @@
     height: 1.2rem;
 }
 
-.internal-shell .app-sidebar-ornament {
-    width: 112px;
-    height: 220px;
-    position: absolute;
-    right: -18px;
-    bottom: 48px;
-    z-index: 1;
-    border-left: 1px solid rgba(190, 145, 66, 0.2);
-    border-radius: 50%;
-    transform: rotate(28deg);
-    pointer-events: none;
-}
-
-.internal-shell .app-sidebar-ornament i,
-.internal-shell .dashboard-panel-ornament i {
-    position: absolute;
-    border: 1px solid rgba(190, 145, 66, 0.2);
-    border-left: 0;
-    border-radius: 0 100% 0 100%;
-}
-
-.internal-shell .app-sidebar-ornament i { width: 46px; height: 19px; }
-.internal-shell .app-sidebar-ornament i:nth-child(1) { top: 38px; left: 4px; transform: rotate(-28deg); }
-.internal-shell .app-sidebar-ornament i:nth-child(2) { top: 82px; left: 14px; transform: rotate(12deg); }
-.internal-shell .app-sidebar-ornament i:nth-child(3) { top: 126px; left: 1px; transform: rotate(-18deg); }
-.internal-shell .app-sidebar-ornament i:nth-child(4) { top: 168px; left: 12px; transform: rotate(14deg); }
-
 .internal-shell .app-sidebar-footer {
     position: relative;
     z-index: 2;
-    border-top-color: rgba(236, 218, 185, 0.1);
-    color: rgba(255, 249, 239, 0.68);
+    border-top-color: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.68);
 }
 
 .internal-shell .app-sidebar-footer-dot {
-    background: var(--public-green);
-    box-shadow: 0 0 0 4px rgba(63, 125, 96, 0.14);
+    background: #8fc7a6;
+    box-shadow: 0 0 0 4px rgba(31, 74, 59, 0.14);
 }
 
 .internal-shell .app-topbar {
     min-height: var(--topbar-height);
     padding: 0 var(--internal-content-gutter);
-    border-bottom-color: var(--clinic-border);
-    background: rgba(255, 254, 250, 0.95);
+    border-bottom-color: var(--line);
+    background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(14px);
 }
 
-.internal-shell .app-topbar-title {
-    gap: 0.35rem;
-}
-
+/* El menú lateral ya muestra el nombre del consultorio; en celular lo muestra esta barra. */
 .internal-shell .app-topbar-title strong {
-    color: var(--clinic-text);
-    font-family: var(--clinic-serif);
-    font-size: 1.5rem;
-    font-weight: 500;
-}
-
-.internal-shell .app-topbar-kicker {
-    color: var(--public-gold-dark);
-    letter-spacing: 0;
+    display: none;
+    overflow: hidden;
+    color: var(--text);
+    font-size: 1.05rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .internal-shell .app-topbar-actions {
@@ -229,19 +163,13 @@
     display: inline-flex;
     align-items: center;
     gap: 0.7rem;
-    color: var(--clinic-muted);
+    color: var(--muted);
     text-transform: none;
 }
 
 .internal-shell .app-topbar-date .ui-icon {
     width: 1.15rem;
-    color: var(--clinic-gold-dark);
-}
-
-.internal-shell .app-topbar-divider {
-    width: 1px;
-    height: 38px;
-    background: var(--clinic-border);
+    color: var(--primary);
 }
 
 .internal-shell .app-user-profile-link {
@@ -252,32 +180,31 @@
 
 .internal-shell .app-user-profile-link:hover,
 .internal-shell .app-user-profile-link:focus-visible {
-    border-color: var(--clinic-border);
-    background: var(--public-gold-soft);
+    border-color: var(--line);
+    background: var(--primary-soft);
 }
 
 .internal-shell .app-user-text strong {
-    color: var(--clinic-text);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 0.94rem;
     font-weight: 600;
 }
 
 .internal-shell .app-user-text span {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .app-avatar {
     width: 48px;
     height: 48px;
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .app-user-chevron {
     width: 18px;
     display: inline-flex;
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .app-user-chevron .ui-icon {
@@ -290,7 +217,7 @@
     min-height: calc(100vh - var(--topbar-height));
     margin-left: var(--sidebar-width);
     padding: clamp(1.75rem, 3vw, 2.7rem) var(--internal-content-gutter) 1rem;
-    background: var(--clinic-bg);
+    background: var(--bg);
 }
 
 .internal-shell .internal-dashboard {
@@ -310,25 +237,21 @@
 
 .internal-shell .internal-dashboard .dashboard-greeting {
     margin-bottom: 0.45rem;
-    color: var(--clinic-gold-dark);
-    font-family: var(--clinic-serif);
+    color: var(--primary);
     font-size: 1.12rem;
     font-weight: 500;
 }
 
 .internal-shell .internal-dashboard .dashboard-heading h1,
 .internal-shell .internal-dashboard .dashboard-agenda-section h2,
-.internal-shell .internal-dashboard .dashboard-side-panel h2,
-.internal-shell .internal-dashboard .dashboard-timeline-content h3,
-.internal-shell .internal-dashboard .dashboard-metric-copy strong,
-.internal-shell .internal-dashboard .dashboard-week-summary strong {
-    font-family: var(--clinic-serif);
+.internal-shell .internal-dashboard .dashboard-side-panel h2 {
+    font-family: var(--public-font-serif);
     letter-spacing: 0;
 }
 
 .internal-shell .internal-dashboard .dashboard-heading h1 {
     margin: 0;
-    color: var(--clinic-text);
+    color: var(--text);
     font-size: clamp(2.65rem, 2.75vw, 2.9rem);
     font-weight: 500;
     line-height: 1.08;
@@ -336,7 +259,7 @@
 
 .internal-shell .internal-dashboard .dashboard-heading .subtitle {
     margin-top: 0.65rem;
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .internal-dashboard .dashboard-shortcuts {
@@ -347,47 +270,46 @@
 .internal-shell .internal-dashboard .dashboard-shortcuts .button {
     min-height: 50px;
     gap: 0.65rem;
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 9px;
     padding-inline: 1.3rem;
-    background: var(--clinic-surface);
-    color: var(--clinic-text);
-    box-shadow: 0 5px 14px rgba(75, 61, 41, 0.05);
-    font-family: var(--clinic-serif);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 5px 14px rgba(22, 41, 31, 0.05);
     font-size: 0.95rem;
     font-weight: 500;
     white-space: nowrap;
 }
 
-.internal-shell .internal-dashboard .dashboard-shortcuts .button:first-child {
-    border-color: var(--public-gold);
-    background: var(--public-gold);
+.internal-shell .internal-dashboard .dashboard-shortcuts .dashboard-primary-action {
+    border-color: var(--primary);
+    background: var(--primary);
     color: #ffffff;
-    box-shadow: 0 8px 20px rgba(149, 107, 41, 0.16);
+    box-shadow: 0 8px 20px rgba(31, 74, 59, 0.16);
 }
 
 .internal-shell .internal-dashboard .dashboard-shortcuts .button:hover,
 .internal-shell .internal-dashboard .dashboard-shortcuts .button:focus-visible {
-    border-color: var(--clinic-gold);
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
-.internal-shell .internal-dashboard .dashboard-shortcuts .button:first-child:hover,
-.internal-shell .internal-dashboard .dashboard-shortcuts .button:first-child:focus-visible {
-    border-color: var(--public-gold-dark);
-    background: var(--public-gold-dark);
+.internal-shell .internal-dashboard .dashboard-shortcuts .dashboard-primary-action:hover,
+.internal-shell .internal-dashboard .dashboard-shortcuts .dashboard-primary-action:focus-visible {
+    border-color: var(--primary-dark);
+    background: var(--primary-dark);
     color: #ffffff;
 }
 
-.internal-shell .internal-dashboard .dashboard-shortcuts .button:first-child:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--public-gold) 38%, transparent);
+.internal-shell .internal-dashboard .dashboard-shortcuts .dashboard-primary-action:focus-visible {
+    outline: 3px solid var(--public-trazo);
     outline-offset: 2px;
 }
 
-.internal-shell .internal-dashboard .dashboard-shortcuts .button:first-child:active {
-    border-color: color-mix(in srgb, var(--public-gold-dark) 88%, var(--public-text));
-    background: color-mix(in srgb, var(--public-gold-dark) 88%, var(--public-text));
+.internal-shell .internal-dashboard .dashboard-shortcuts .dashboard-primary-action:active {
+    border-color: color-mix(in srgb, var(--primary-dark) 88%, var(--text));
+    background: color-mix(in srgb, var(--primary-dark) 88%, var(--text));
     transform: translateY(1px);
 }
 
@@ -399,18 +321,18 @@
 .internal-shell .internal-dashboard .dashboard-metric {
     min-height: 150px;
     gap: 1rem;
-    border: 1px solid var(--public-border);
+    border: 1px solid var(--line);
     border-radius: 12px;
     padding: var(--internal-card-padding);
-    background: var(--clinic-surface);
-    color: var(--clinic-text);
-    box-shadow: 0 7px 18px rgba(72, 58, 40, 0.045);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 7px 18px rgba(22, 41, 31, 0.045);
 }
 
 .internal-shell .internal-dashboard .dashboard-metric:hover,
 .internal-shell .internal-dashboard .dashboard-metric:focus-visible {
-    border-color: color-mix(in srgb, var(--public-gold) 45%, var(--public-border));
-    box-shadow: var(--clinic-shadow);
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
+    box-shadow: var(--public-shadow);
 }
 
 .internal-shell .internal-dashboard .dashboard-metric-icon {
@@ -425,40 +347,44 @@
 }
 
 .internal-shell .internal-dashboard .dashboard-metric-copy > span {
-    color: var(--public-muted);
+    color: var(--muted);
     font-weight: 600;
 }
 
 .internal-shell .internal-dashboard .dashboard-metric-copy strong {
-    color: var(--clinic-text);
+    color: var(--text);
     font-size: 2.25rem;
     font-weight: 500;
 }
 
 .internal-shell .internal-dashboard .dashboard-metric-copy small {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .internal-dashboard .dashboard-metric > .ui-icon {
-    color: #8c847b;
+    color: var(--muted);
 }
 
-.internal-shell .internal-dashboard .dashboard-metric-blue .dashboard-metric-icon { background: var(--clinic-blue-soft); color: #60766e; }
-.internal-shell .internal-dashboard .dashboard-metric-teal .dashboard-metric-icon { background: var(--clinic-green-soft); color: var(--clinic-green); }
-.internal-shell .internal-dashboard .dashboard-metric-amber .dashboard-metric-icon { background: var(--clinic-amber-soft); color: var(--public-gold-dark); }
-.internal-shell .internal-dashboard .dashboard-metric-red .dashboard-metric-icon { background: var(--clinic-red-soft); color: var(--public-danger); }
+.internal-shell .internal-dashboard .dashboard-metric-blue .dashboard-metric-icon { background: var(--primary-soft); color: var(--primary); }
+.internal-shell .internal-dashboard .dashboard-metric-teal .dashboard-metric-icon { background: var(--success-bg); color: var(--success-text); }
+.internal-shell .internal-dashboard .dashboard-metric-amber .dashboard-metric-icon { background: var(--warning-bg); color: var(--warning-text); }
+.internal-shell .internal-dashboard .dashboard-metric-red .dashboard-metric-icon { background: var(--danger-bg); color: var(--danger); }
 
 .internal-shell .internal-dashboard .dashboard-workspace {
     grid-template-columns: minmax(0, 1.9fr) minmax(380px, 1fr);
     gap: 1.8rem;
 }
 
+.internal-shell .internal-dashboard .dashboard-workspace.is-single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .internal-shell .internal-dashboard .dashboard-agenda-section,
 .internal-shell .internal-dashboard .dashboard-side-panel {
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 13px;
-    background: var(--clinic-surface);
-    box-shadow: 0 8px 22px rgba(72, 58, 40, 0.045);
+    background: var(--surface);
+    box-shadow: 0 8px 22px rgba(22, 41, 31, 0.045);
 }
 
 .internal-shell .internal-dashboard .dashboard-agenda-section {
@@ -472,33 +398,33 @@
 }
 
 .internal-shell .internal-dashboard .eyebrow {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
     letter-spacing: 0;
 }
 
 .internal-shell .internal-dashboard .dashboard-agenda-section h2,
 .internal-shell .internal-dashboard .dashboard-side-panel h2 {
-    color: var(--clinic-text);
+    color: var(--text);
     font-size: 1.8rem;
     font-weight: 500;
 }
 
 .internal-shell .internal-dashboard .dashboard-agenda-section .subtitle {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .internal-dashboard .section-header .button {
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 8px;
-    background: var(--clinic-surface);
-    color: var(--clinic-text);
+    background: var(--surface);
+    color: var(--text);
 }
 
 .internal-shell .internal-dashboard .section-header .button:hover,
 .internal-shell .internal-dashboard .section-header .button:focus-visible {
-    border-color: var(--clinic-gold);
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .internal-dashboard .dashboard-timeline {
@@ -509,17 +435,16 @@
     min-height: 86px;
     grid-template-columns: 68px 20px minmax(0, 1fr);
     align-items: center;
-    border: 1px solid var(--public-border);
+    border: 1px solid var(--line);
     border-radius: 10px;
     padding: 0.65rem 0.9rem;
-    background: var(--public-surface-soft);
+    background: var(--surface-subtle);
 }
 
 .internal-shell .internal-dashboard .dashboard-timeline-row > time {
     align-self: center;
     padding: 0;
-    color: var(--clinic-text);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 1.25rem;
     font-weight: 600;
 }
@@ -527,7 +452,7 @@
 .internal-shell .internal-dashboard .dashboard-timeline-marker {
     top: auto;
     align-self: center;
-    border-color: var(--public-surface-soft);
+    border-color: var(--surface-subtle);
 }
 
 .internal-shell .internal-dashboard .dashboard-timeline-marker::after {
@@ -535,8 +460,8 @@
 }
 
 .internal-shell .internal-dashboard .dashboard-timeline-marker.status-pendiente {
-    background: var(--public-gold);
-    box-shadow: 0 0 0 3px var(--public-gold-soft);
+    background: var(--public-trazo);
+    box-shadow: 0 0 0 3px var(--warning-bg);
 }
 
 .internal-shell .internal-dashboard .dashboard-timeline-content {
@@ -547,53 +472,46 @@
 }
 
 .internal-shell .internal-dashboard .dashboard-timeline-content h3 {
-    color: var(--clinic-text);
+    color: var(--text);
     font-size: 1.12rem;
     font-weight: 600;
 }
 
 .internal-shell .internal-dashboard .dashboard-timeline-content p {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .internal-dashboard .dashboard-actions .button-icon {
     width: 42px;
     min-width: 42px;
     height: 42px;
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 8px;
-    background: var(--clinic-surface);
-    color: var(--clinic-gold-dark);
-}
-
-.internal-shell .internal-dashboard .status-badge {
-    border-color: color-mix(in srgb, var(--public-gold) 58%, var(--public-border));
-    background: var(--public-gold-soft);
-    color: var(--public-gold-dark);
+    background: var(--surface);
+    color: var(--primary);
 }
 
 .internal-shell .internal-dashboard .dashboard-empty-state {
     min-height: 110px;
     gap: 0.5rem;
-    border-color: var(--public-border);
+    border-color: var(--line);
     border-style: solid;
     border-radius: 10px;
     padding: 1rem;
-    background: var(--public-surface);
+    background: var(--surface);
 }
 
 .internal-shell .internal-dashboard .dashboard-empty-state .empty-state-icon {
-    background: var(--clinic-green-soft);
-    color: var(--clinic-green);
+    background: var(--success-bg);
+    color: var(--success-text);
 }
 
 .internal-shell .internal-dashboard .dashboard-empty-state h2 {
-    font-family: var(--clinic-serif);
     font-weight: 500;
 }
 
 .internal-shell .internal-dashboard .dashboard-side-panel {
-    min-height: 320px;
+    align-content: start;
     position: relative;
     gap: 0.65rem;
     overflow: hidden;
@@ -602,8 +520,7 @@
 
 .internal-shell .internal-dashboard .dashboard-side-header,
 .internal-shell .internal-dashboard .dashboard-review-list,
-.internal-shell .internal-dashboard .dashboard-calendar-status,
-.internal-shell .internal-dashboard .dashboard-week-summary {
+.internal-shell .internal-dashboard .dashboard-calendar-status {
     position: relative;
     z-index: 2;
 }
@@ -612,75 +529,45 @@
     width: 48px;
     height: 48px;
     border-radius: 9px;
-    background: var(--clinic-amber-soft);
-    color: var(--public-gold-dark);
+    background: var(--warning-bg);
+    color: var(--warning-text);
 }
 
 .internal-shell .internal-dashboard .dashboard-review-list {
-    border-top-color: var(--clinic-border);
+    border-top-color: var(--line);
 }
 
 .internal-shell .internal-dashboard .dashboard-review-list a {
-    border-bottom-color: var(--clinic-border);
-    color: var(--clinic-text);
+    border-bottom-color: var(--line);
+    color: var(--text);
 }
 
 .internal-shell .internal-dashboard .dashboard-review-list a:hover strong,
 .internal-shell .internal-dashboard .dashboard-review-list a:focus-visible strong {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .internal-dashboard .dashboard-review-list a strong {
-    font-family: var(--clinic-serif);
     font-size: 1rem;
     font-weight: 600;
 }
 
 .internal-shell .internal-dashboard .dashboard-review-list a b {
-    background: var(--public-surface-soft);
-    color: var(--clinic-text);
-    font-family: var(--clinic-serif);
+    background: var(--surface-subtle);
+    color: var(--text);
     font-size: 1rem;
     font-weight: 500;
 }
 
 .internal-shell .internal-dashboard .dashboard-calendar-status {
-    border-color: color-mix(in srgb, var(--public-gold) 35%, var(--public-border));
-    background: var(--public-gold-soft);
-    color: var(--clinic-gold-dark);
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--line));
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .internal-dashboard .dashboard-calendar-status small {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
-
-.internal-shell .internal-dashboard .dashboard-week-summary {
-    border-top-color: var(--clinic-border);
-}
-
-.internal-shell .internal-dashboard .dashboard-week-summary strong {
-    color: var(--clinic-gold-dark);
-    font-size: 1.4rem;
-    font-weight: 500;
-}
-
-.internal-shell .dashboard-panel-ornament {
-    width: 112px;
-    height: 145px;
-    position: absolute;
-    right: -20px;
-    bottom: -30px;
-    z-index: 1;
-    border-left: 1px solid rgba(190, 145, 66, 0.2);
-    border-radius: 50%;
-    transform: rotate(28deg);
-    pointer-events: none;
-}
-
-.internal-shell .dashboard-panel-ornament i { width: 44px; height: 18px; }
-.internal-shell .dashboard-panel-ornament i:nth-child(1) { top: 25px; left: 3px; transform: rotate(-24deg); }
-.internal-shell .dashboard-panel-ornament i:nth-child(2) { top: 65px; left: 14px; transform: rotate(9deg); }
-.internal-shell .dashboard-panel-ornament i:nth-child(3) { top: 104px; left: 1px; transform: rotate(-18deg); }
 
 .internal-shell .internal-dashboard-footer {
     width: min(65.5%, calc(100% - 380px - 1.8rem));
@@ -690,8 +577,12 @@
     justify-content: center;
     gap: 0.65rem;
     margin-top: auto;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.82rem;
+}
+
+.internal-shell .dashboard-workspace.is-single ~ .internal-dashboard-footer {
+    width: 100%;
 }
 
 .internal-shell .internal-dashboard-footer .brand-footer-logo {
@@ -701,8 +592,7 @@
     place-items: center;
     flex: 0 0 auto;
     overflow: hidden;
-    color: var(--clinic-gold-dark);
-    font-family: var(--clinic-serif);
+    color: var(--primary);
     font-size: 0.85rem;
 }
 
@@ -715,7 +605,7 @@
 }
 
 .internal-shell .internal-dashboard-footer i {
-    color: var(--clinic-gold);
+    color: var(--primary);
     font-style: normal;
 }
 
@@ -731,10 +621,6 @@
 
     .internal-shell .internal-dashboard .dashboard-calendar-status {
         padding: 0.6rem;
-    }
-
-    .internal-shell .internal-dashboard .dashboard-week-summary {
-        padding-top: 0.65rem;
     }
 }
 
@@ -799,10 +685,6 @@
         padding-inline: 0.5rem;
     }
 
-    .internal-shell .app-sidebar-ornament {
-        display: none;
-    }
-
     .internal-shell .app-topbar,
     .internal-shell .app-page {
         margin-left: var(--sidebar-width);
@@ -854,10 +736,6 @@
         gap: 1rem;
     }
 
-    .internal-shell .internal-dashboard .dashboard-heading h1 {
-        font-size: 2.4rem;
-    }
-
     .internal-shell .internal-dashboard .dashboard-shortcuts {
         gap: 0.55rem;
     }
@@ -881,16 +759,21 @@
         padding: 0 1rem;
     }
 
-    .internal-shell .app-topbar-title {
-        gap: 0;
-    }
-
     .internal-shell .app-topbar-title strong {
-        font-size: 1.15rem;
+        display: block;
     }
 
-    .internal-shell .app-topbar-kicker {
-        font-size: 0.62rem;
+    .internal-shell .internal-page-heading > .button {
+        width: 100%;
+    }
+
+    .internal-shell .internal-dashboard .dashboard-shortcuts .button:last-child:nth-child(even),
+    .internal-shell .internal-dashboard .dashboard-shortcuts .dashboard-primary-action {
+        grid-column: 1 / -1;
+    }
+
+    .internal-shell .app-topbar-date {
+        display: none;
     }
 
     .internal-shell .app-avatar {
@@ -898,7 +781,6 @@
         height: 40px;
     }
 
-    .internal-shell .app-topbar-divider,
     .internal-shell .app-user-chevron {
         display: none;
     }
@@ -1007,21 +889,21 @@
     }
 
     .internal-shell .mobile-navigation {
-        border-top-color: var(--clinic-border);
-        background: rgba(255, 254, 250, 0.97);
-        box-shadow: 0 -8px 24px rgba(72, 58, 40, 0.08);
+        border-top-color: var(--line);
+        background: rgba(255, 255, 255, 0.97);
+        box-shadow: 0 -8px 24px rgba(22, 41, 31, 0.08);
     }
 
     .internal-shell .mobile-nav-link.is-active,
     .internal-shell .mobile-nav-link[aria-current="page"],
     .internal-shell .mobile-more[open] > summary {
-        background: var(--clinic-gold-soft);
-        color: var(--clinic-gold-dark);
+        background: var(--primary-soft);
+        color: var(--primary);
     }
 
     .internal-shell .mobile-more-panel {
-        border-color: var(--clinic-border);
-        background: var(--clinic-surface);
+        border-color: var(--line);
+        background: var(--surface);
     }
 }
 
@@ -1070,10 +952,6 @@
     .internal-shell .internal-dashboard .dashboard-metric > .ui-icon {
         display: block;
     }
-
-    .internal-shell .app-topbar-date {
-        display: none;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1091,58 +969,7 @@
     position: relative;
     isolation: isolate;
     padding-bottom: 1.5rem;
-    color: var(--clinic-text);
-}
-
-.internal-shell .patient-directory-ornament {
-    width: 150px;
-    height: 130px;
-    position: absolute;
-    z-index: -1;
-    top: -1.75rem;
-    right: 0;
-    overflow: hidden;
-    pointer-events: none;
-    opacity: 0.34;
-}
-
-.internal-shell .patient-directory-ornament::before {
-    width: 1px;
-    height: 145px;
-    position: absolute;
-    top: -16px;
-    right: 40px;
-    content: "";
-    transform: rotate(-31deg);
-    transform-origin: bottom;
-    background: rgba(190, 145, 66, 0.75);
-}
-
-.internal-shell .patient-directory-ornament i {
-    width: 54px;
-    height: 22px;
-    position: absolute;
-    right: 15px;
-    display: block;
-    border-top: 1px solid rgba(190, 145, 66, 0.82);
-    border-radius: 50%;
-}
-
-.internal-shell .patient-directory-ornament i:nth-child(1) {
-    top: 16px;
-    transform: rotate(28deg);
-}
-
-.internal-shell .patient-directory-ornament i:nth-child(2) {
-    top: 55px;
-    right: 45px;
-    transform: rotate(-14deg);
-}
-
-.internal-shell .patient-directory-ornament i:nth-child(3) {
-    top: 91px;
-    right: 3px;
-    transform: rotate(19deg);
+    color: var(--text);
 }
 
 .internal-shell .patient-directory-heading {
@@ -1160,19 +987,10 @@
     min-width: 0;
 }
 
-.internal-shell .patient-directory-eyebrow {
-    margin: 0 0 0.28rem;
-    color: var(--clinic-gold-dark);
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0;
-    text-transform: uppercase;
-}
-
 .internal-shell .patient-directory-heading h1 {
     margin: 0;
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
+    font-family: var(--public-font-serif);
     font-size: clamp(2.5rem, 3.1vw, 3rem);
     font-weight: 500;
     line-height: 1.02;
@@ -1181,7 +999,7 @@
 
 .internal-shell .patient-directory-heading-copy > p:last-child {
     margin: 0.55rem 0 0;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.96rem;
     line-height: 1.5;
 }
@@ -1194,17 +1012,16 @@
     gap: 0.65rem;
     flex: 0 0 auto;
     padding: 0.75rem 1.4rem;
-    border: 1px solid var(--clinic-gold);
+    border: 1px solid var(--primary);
     border-radius: 7px;
-    background: var(--clinic-gold);
-    box-shadow: 0 10px 24px rgba(149, 107, 41, 0.16);
-    color: #fffefa;
-    font-family: var(--clinic-serif);
+    background: var(--primary);
+    box-shadow: 0 10px 24px rgba(31, 74, 59, 0.16);
+    color: #ffffff;
     font-size: 1rem;
     font-weight: 600;
     text-decoration: none;
-    transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease,
-        transform 160ms ease;
+    transition: border-color var(--motion-fast) ease, background var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+        transform var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-primary-action .ui-icon {
@@ -1213,10 +1030,10 @@
 
 .internal-shell .patient-directory-primary-action:hover,
 .internal-shell .patient-directory-primary-action:focus-visible {
-    border-color: var(--clinic-gold-dark);
-    background: var(--clinic-gold-dark);
-    box-shadow: 0 12px 26px rgba(149, 107, 41, 0.22);
-    color: #fffefa;
+    border-color: var(--primary-dark);
+    background: var(--primary-dark);
+    box-shadow: 0 12px 26px rgba(31, 74, 59, 0.22);
+    color: #ffffff;
     transform: translateY(-1px);
 }
 
@@ -1228,7 +1045,7 @@
 .internal-shell .patient-directory-filter-actions a:focus-visible,
 .internal-shell .patient-directory-filter-actions button:focus-visible,
 .internal-shell .patient-directory-filters summary:focus-visible {
-    outline: 3px solid rgba(190, 145, 66, 0.25);
+    outline: 3px solid var(--public-trazo);
     outline-offset: 2px;
 }
 
@@ -1247,20 +1064,20 @@
     align-items: center;
     gap: 1rem;
     padding: 1rem 1.15rem;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: rgba(255, 254, 250, 0.96);
-    box-shadow: 0 8px 22px rgba(71, 55, 34, 0.045);
-    color: var(--clinic-text);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 8px 22px rgba(22, 41, 31, 0.045);
+    color: var(--text);
     text-decoration: none;
-    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 
 .internal-shell .patient-metric-card:hover,
 .internal-shell .patient-metric-card:focus-visible {
-    border-color: rgba(190, 145, 66, 0.5);
-    box-shadow: 0 12px 28px rgba(71, 55, 34, 0.08);
-    color: var(--clinic-text);
+    border-color: var(--line-strong);
+    box-shadow: 0 12px 28px rgba(22, 41, 31, 0.08);
+    color: var(--text);
     transform: translateY(-2px);
 }
 
@@ -1270,8 +1087,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .patient-metric-icon .ui-icon {
@@ -1279,12 +1096,12 @@
 }
 
 .internal-shell .patient-metric-card-upcoming .patient-metric-icon {
-    background: #f7efdf;
+    background: var(--surface-subtle);
 }
 
 .internal-shell .patient-metric-card-coverage .patient-metric-icon {
-    background: var(--clinic-red-soft);
-    color: #a85e46;
+    background: var(--danger-bg);
+    color: var(--warning-text);
 }
 
 .internal-shell .patient-metric-copy {
@@ -1294,14 +1111,13 @@
 }
 
 .internal-shell .patient-metric-copy > span {
-    color: var(--clinic-charcoal-soft);
+    color: var(--muted);
     font-size: 0.82rem;
     line-height: 1.2;
 }
 
 .internal-shell .patient-metric-copy strong {
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 2rem;
     font-weight: 500;
     line-height: 1;
@@ -1309,7 +1125,7 @@
 
 .internal-shell .patient-metric-copy small {
     overflow: hidden;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.72rem;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1317,7 +1133,7 @@
 
 .internal-shell .patient-metric-card > .ui-icon {
     width: 1rem;
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .patient-directory-tools {
@@ -1325,10 +1141,10 @@
     z-index: 5;
     margin-bottom: 1rem;
     padding: 0.9rem 1rem 0;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: rgba(255, 254, 250, 0.97);
-    box-shadow: 0 8px 22px rgba(71, 55, 34, 0.045);
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 8px 22px rgba(22, 41, 31, 0.045);
 }
 
 .internal-shell .patient-directory-search-row {
@@ -1346,16 +1162,16 @@
     align-items: center;
     gap: 0.7rem;
     padding: 0 0.85rem;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 7px;
-    background: var(--clinic-surface);
-    color: var(--clinic-muted);
-    transition: border-color 160ms ease, box-shadow 160ms ease;
+    background: var(--surface);
+    color: var(--muted);
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-search:focus-within {
-    border-color: var(--clinic-gold);
-    box-shadow: 0 0 0 3px rgba(190, 145, 66, 0.13);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--public-trazo);
 }
 
 .internal-shell .patient-directory-search .ui-icon {
@@ -1370,13 +1186,13 @@
     border: 0;
     outline: 0;
     background: transparent;
-    color: var(--clinic-text);
+    color: var(--text);
     font: inherit;
     font-size: 0.88rem;
 }
 
 .internal-shell .patient-directory-search input::placeholder {
-    color: #968f87;
+    color: var(--muted);
     opacity: 1;
 }
 
@@ -1393,10 +1209,10 @@
     justify-content: center;
     gap: 0.45rem;
     padding: 0.65rem 0.8rem;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 7px;
-    background: var(--clinic-surface);
-    color: var(--clinic-charcoal-soft);
+    background: var(--surface);
+    color: var(--muted);
     cursor: pointer;
     font-size: 0.84rem;
     font-weight: 700;
@@ -1410,12 +1226,12 @@
 
 .internal-shell .patient-directory-filters summary .ui-icon {
     width: 1rem;
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .patient-directory-filters summary .ui-icon:last-child {
     width: 0.85rem;
-    transition: transform 160ms ease;
+    transition: transform var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-filters[open] summary .ui-icon:last-child {
@@ -1428,8 +1244,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    background: var(--primary-soft);
+    color: var(--primary);
     font-size: 0.66rem;
 }
 
@@ -1440,10 +1256,10 @@
     top: calc(100% + 0.5rem);
     right: 0;
     padding: 1rem;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: var(--clinic-surface);
-    box-shadow: 0 18px 42px rgba(71, 55, 34, 0.14);
+    background: var(--surface);
+    box-shadow: 0 18px 42px rgba(22, 41, 31, 0.14);
 }
 
 .internal-shell .patient-directory-filter-panel fieldset {
@@ -1456,8 +1272,7 @@
 
 .internal-shell .patient-directory-filter-panel legend {
     margin-bottom: 0.7rem;
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 1rem;
     font-weight: 600;
 }
@@ -1474,15 +1289,15 @@
 }
 
 .internal-shell .patient-directory-filter-panel label:hover {
-    border-color: var(--clinic-border);
-    background: var(--clinic-bg);
+    border-color: var(--line);
+    background: var(--bg);
 }
 
 .internal-shell .patient-directory-filter-panel input {
     width: 16px;
     height: 16px;
     margin: 0.12rem 0 0;
-    accent-color: var(--clinic-gold-dark);
+    accent-color: var(--primary);
 }
 
 .internal-shell .patient-directory-filter-panel label span {
@@ -1492,12 +1307,12 @@
 }
 
 .internal-shell .patient-directory-filter-panel label strong {
-    color: var(--clinic-charcoal);
+    color: var(--text);
     font-size: 0.8rem;
 }
 
 .internal-shell .patient-directory-filter-panel label small {
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.7rem;
 }
 
@@ -1508,11 +1323,11 @@
     gap: 0.75rem;
     margin-top: 0.8rem;
     padding-top: 0.8rem;
-    border-top: 1px solid var(--clinic-border);
+    border-top: 1px solid var(--line);
 }
 
 .internal-shell .patient-directory-filter-actions a {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
     font-size: 0.78rem;
     font-weight: 700;
     text-decoration: none;
@@ -1521,10 +1336,10 @@
 .internal-shell .patient-directory-filter-actions button {
     min-height: 36px;
     padding: 0.5rem 0.8rem;
-    border: 1px solid var(--clinic-gold);
+    border: 1px solid var(--primary);
     border-radius: 6px;
-    background: var(--clinic-gold);
-    color: #fffefa;
+    background: var(--primary);
+    color: #ffffff;
     cursor: pointer;
     font: inherit;
     font-size: 0.76rem;
@@ -1545,7 +1360,7 @@
     align-items: center;
     position: relative;
     padding: 0.65rem 0.1rem 0.7rem;
-    color: var(--clinic-charcoal-soft);
+    color: var(--muted);
     font-size: 0.8rem;
     font-weight: 600;
     text-decoration: none;
@@ -1559,14 +1374,14 @@
     left: 0;
     content: "";
     transform: scaleX(0);
-    background: var(--clinic-gold);
-    transition: transform 160ms ease;
+    background: var(--primary);
+    transition: transform var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-tabs a:hover,
 .internal-shell .patient-directory-tabs a:focus-visible,
 .internal-shell .patient-directory-tabs a.is-active {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .patient-directory-tabs a.is-active::after {
@@ -1576,10 +1391,10 @@
 .internal-shell .patient-directory-list {
     min-width: 0;
     padding: 0.75rem;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: rgba(255, 254, 250, 0.96);
-    box-shadow: 0 10px 28px rgba(71, 55, 34, 0.05);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 10px 28px rgba(22, 41, 31, 0.05);
 }
 
 .internal-shell .patient-directory-columns,
@@ -1592,7 +1407,7 @@
 .internal-shell .patient-directory-columns {
     align-items: center;
     padding: 0.1rem 0.75rem 0.65rem;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.7rem;
     font-weight: 700;
 }
@@ -1607,17 +1422,17 @@
     min-height: 88px;
     align-items: center;
     padding: 0.65rem 0.75rem;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: var(--clinic-surface);
-    box-shadow: 0 4px 12px rgba(71, 55, 34, 0.025);
-    transition: border-color 160ms ease, box-shadow 160ms ease;
+    background: var(--surface);
+    box-shadow: 0 4px 12px rgba(22, 41, 31, 0.025);
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-row:hover,
 .internal-shell .patient-directory-row:focus-within {
-    border-color: rgba(190, 145, 66, 0.45);
-    box-shadow: 0 8px 20px rgba(71, 55, 34, 0.06);
+    border-color: var(--line-strong);
+    box-shadow: 0 8px 20px rgba(22, 41, 31, 0.06);
 }
 
 .internal-shell .patient-directory-identity {
@@ -1627,7 +1442,7 @@
     align-items: center;
     gap: 0.8rem;
     padding-right: 0.8rem;
-    border-right: 1px solid var(--clinic-border);
+    border-right: 1px solid var(--line);
 }
 
 .internal-shell .patient-directory-avatar {
@@ -1636,9 +1451,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
-    font-family: var(--clinic-serif);
+    background: var(--primary-soft);
+    color: var(--primary);
     font-size: 0.92rem;
     font-weight: 700;
 }
@@ -1650,7 +1464,7 @@
 .internal-shell .patient-directory-person h2 {
     margin: 0 0 0.25rem;
     overflow: hidden;
-    color: var(--clinic-charcoal);
+    color: var(--text);
     font-family: inherit;
     font-size: 0.92rem;
     font-weight: 750;
@@ -1666,7 +1480,7 @@
 
 .internal-shell .patient-directory-person h2 a:hover,
 .internal-shell .patient-directory-person h2 a:focus-visible {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .patient-directory-badges {
@@ -1683,25 +1497,25 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0.15rem 0.45rem;
-    border: 1px solid #ebe5dc;
+    border: 1px solid var(--line);
     border-radius: 999px;
-    background: #f4f1ec;
-    color: var(--clinic-charcoal-soft);
+    background: var(--surface-subtle);
+    color: var(--muted);
     font-size: 0.64rem;
     font-weight: 650;
     line-height: 1;
 }
 
 .internal-shell .patient-directory-badges .patient-status-active {
-    border-color: #d8eadf;
-    background: var(--clinic-green-soft);
-    color: var(--clinic-green);
+    border-color: var(--success-line);
+    background: var(--success-bg);
+    color: var(--success-text);
 }
 
 .internal-shell .patient-directory-badges .patient-status-archived {
-    border-color: #e5ddd3;
-    background: #f1ece6;
-    color: #776d64;
+    border-color: var(--line);
+    background: var(--surface-subtle);
+    color: var(--muted);
 }
 
 .internal-shell .patient-status i {
@@ -1725,7 +1539,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.28rem;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.66rem;
     line-height: 1.3;
     text-decoration: none;
@@ -1733,7 +1547,7 @@
 
 .internal-shell .patient-directory-contact > a:hover,
 .internal-shell .patient-directory-contact > a:focus-visible {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .patient-directory-contact .ui-icon {
@@ -1755,7 +1569,7 @@
     justify-content: center;
     flex-direction: column;
     padding-right: 0.75rem;
-    border-right: 1px solid var(--clinic-border);
+    border-right: 1px solid var(--line);
 }
 
 .internal-shell .patient-directory-appointment strong {
@@ -1763,7 +1577,7 @@
     display: flex;
     align-items: center;
     gap: 0.45rem;
-    color: var(--clinic-charcoal);
+    color: var(--text);
     font-size: 0.72rem;
     font-weight: 750;
     line-height: 1.25;
@@ -1776,14 +1590,14 @@
 .internal-shell .patient-directory-appointment .ui-icon {
     width: 0.95rem;
     flex: 0 0 auto;
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .patient-directory-appointment small {
     display: block;
     margin: 0.25rem 0 0 1.4rem;
     overflow: hidden;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.66rem;
     line-height: 1.3;
     text-overflow: ellipsis;
@@ -1792,7 +1606,7 @@
 
 .internal-shell .patient-directory-appointment .patient-directory-no-appointment {
     min-height: 1.1rem;
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .patient-directory-appointment .patient-directory-no-appointment + small {
@@ -1819,32 +1633,32 @@
     justify-content: center;
     gap: 0.38rem;
     padding: 0.48rem 0.7rem;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--clinic-surface);
-    color: var(--clinic-charcoal);
+    background: var(--surface);
+    color: var(--text);
     font-size: 0.7rem;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
-    transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    transition: border-color var(--motion-fast) ease, background var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-actions a:hover,
 .internal-shell .patient-directory-actions a:focus-visible {
-    border-color: var(--clinic-gold);
-    color: var(--clinic-gold-dark);
+    border-color: var(--primary);
+    color: var(--primary);
 }
 
 .internal-shell .patient-directory-actions .patient-directory-action-view {
-    border-color: #ead6b4;
-    background: #fbf4e8;
-    color: var(--clinic-gold-dark);
+    border-color: var(--line);
+    background: var(--surface-subtle);
+    color: var(--primary);
 }
 
 .internal-shell .patient-directory-actions .patient-directory-action-view:hover,
 .internal-shell .patient-directory-actions .patient-directory-action-view:focus-visible {
-    background: var(--clinic-gold-soft);
+    background: var(--primary-soft);
 }
 
 .internal-shell .patient-directory-actions .patient-directory-action-phone {
@@ -1879,10 +1693,10 @@
     gap: 0.4rem;
     justify-self: start;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--clinic-border);
+    border: 1px solid var(--line);
     border-radius: 6px;
-    background: var(--clinic-surface);
-    color: var(--clinic-charcoal-soft);
+    background: var(--surface);
+    color: var(--muted);
     font-size: 0.76rem;
     font-weight: 700;
     text-decoration: none;
@@ -1898,7 +1712,7 @@
 }
 
 .internal-shell .patient-directory-pagination strong {
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.76rem;
     font-weight: 600;
 }
@@ -1921,7 +1735,7 @@
         grid-column: 1 / -1;
         justify-content: flex-end;
         padding-top: 0.65rem;
-        border-top: 1px solid var(--clinic-border);
+        border-top: 1px solid var(--line);
     }
 }
 
@@ -1967,7 +1781,7 @@
         grid-column: 1 / -1;
         padding: 0 0 0.85rem;
         border-right: 0;
-        border-bottom: 1px solid var(--clinic-border);
+        border-bottom: 1px solid var(--line);
     }
 
     .internal-shell .patient-directory-appointment {
@@ -1982,7 +1796,7 @@
     .internal-shell .patient-directory-mobile-label {
         display: block;
         margin-bottom: 0.35rem;
-        color: var(--clinic-gold-dark);
+        color: var(--primary);
         font-size: 0.64rem;
         font-weight: 800;
         text-transform: uppercase;
@@ -1992,17 +1806,13 @@
         grid-column: 1 / -1;
         justify-content: flex-end;
         padding-top: 0.8rem;
-        border-top: 1px solid var(--clinic-border);
+        border-top: 1px solid var(--line);
     }
 }
 
 @media (max-width: 767px) {
     .internal-shell .patient-directory {
         padding-bottom: 0.5rem;
-    }
-
-    .internal-shell .patient-directory-ornament {
-        display: none;
     }
 
     .internal-shell .patient-directory-heading {
@@ -2107,7 +1917,7 @@
     .internal-shell .patient-directory-identity {
         padding: 0 0 0.85rem;
         border-right: 0;
-        border-bottom: 1px solid var(--clinic-border);
+        border-bottom: 1px solid var(--line);
     }
 
     .internal-shell .patient-directory-contact {
@@ -2124,13 +1934,13 @@
         min-height: 64px;
         padding: 0 0 0.85rem;
         border-right: 0;
-        border-bottom: 1px solid var(--clinic-border);
+        border-bottom: 1px solid var(--line);
     }
 
     .internal-shell .patient-directory-mobile-label {
         display: block;
         margin-bottom: 0.4rem;
-        color: var(--clinic-gold-dark);
+        color: var(--primary);
         font-size: 0.64rem;
         font-weight: 800;
         text-transform: uppercase;
@@ -2156,9 +1966,9 @@
     .internal-shell .patient-directory-empty {
         min-height: 220px;
         padding: 1rem;
-        border: 1px solid var(--clinic-border);
+        border: 1px solid var(--line);
         border-radius: 8px;
-        background: var(--clinic-surface);
+        background: var(--surface);
     }
 
     .internal-shell .patient-directory-pagination {
@@ -2220,18 +2030,12 @@
 /* Clinical agenda and appointment directory --------------------------------- */
 .internal-shell .clinical-agenda,
 .internal-shell .clinical-turnos {
-    --clinical-pending: #aa771c;
-    --clinical-pending-soft: #fff7df;
-    --clinical-confirmed: #2f7657;
-    --clinical-confirmed-soft: #edf7f0;
-    --clinical-cancelled: #a9473e;
-    --clinical-cancelled-soft: #fff0ed;
     width: 100%;
     max-width: 1480px;
     min-width: 0;
     margin: 0 auto;
     padding-bottom: 2rem;
-    color: var(--clinic-text);
+    color: var(--text);
 }
 
 .internal-shell .clinical-agenda .agenda-page-heading,
@@ -2251,7 +2055,7 @@
 .internal-shell .clinical-agenda .internal-page-heading .eyebrow,
 .internal-shell .clinical-turnos .internal-page-heading .eyebrow {
     margin: 0 0 0.4rem;
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
     font-size: 0.72rem;
     font-weight: 800;
     text-transform: uppercase;
@@ -2260,8 +2064,8 @@
 .internal-shell .clinical-agenda .internal-page-heading h1,
 .internal-shell .clinical-turnos .internal-page-heading h1 {
     margin: 0;
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
+    font-family: var(--public-font-serif);
     font-size: 2.75rem;
     font-weight: 500;
     line-height: 1.05;
@@ -2274,7 +2078,7 @@
 .internal-shell .clinical-agenda .internal-page-heading .subtitle,
 .internal-shell .clinical-turnos .internal-page-heading .subtitle {
     margin: 0.45rem 0 0;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.94rem;
 }
 
@@ -2282,32 +2086,36 @@
     gap: 0.65rem;
 }
 
-.internal-shell .clinical-agenda .segmented-control {
+.internal-shell .segmented-control {
     gap: 0;
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 8px;
     padding: 3px;
-    background: var(--clinic-surface);
-    box-shadow: 0 8px 22px rgba(71, 55, 34, 0.04);
+    background: var(--surface);
+    box-shadow: 0 8px 22px rgba(22, 41, 31, 0.04);
 }
 
-.internal-shell .clinical-agenda .segmented-control a {
+.internal-shell .segmented-control a {
     min-width: 68px;
     min-height: 38px;
     border-radius: 6px;
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.78rem;
     font-weight: 700;
 }
 
-.internal-shell .clinical-agenda .segmented-control a:hover {
-    color: var(--clinic-gold-dark);
+.internal-shell .segmented-control a:hover {
+    color: var(--primary);
 }
 
-.internal-shell .clinical-agenda .segmented-control a.is-active {
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+.internal-shell .segmented-control a.is-active {
+    background: var(--primary-soft);
+    color: var(--primary);
     box-shadow: none;
+}
+
+.internal-shell .clinical-agenda .section-header .button {
+    white-space: nowrap;
 }
 
 .internal-shell .clinical-agenda .agenda-date-navigation {
@@ -2315,48 +2123,42 @@
 }
 
 .internal-shell .clinical-agenda .agenda-date-navigation .button,
-.internal-shell .clinical-agenda .agenda-view-link,
 .internal-shell .clinical-turnos .button-secondary {
-    border-color: var(--clinic-border);
-    background: var(--clinic-surface);
-    color: var(--clinic-charcoal);
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--text);
 }
 
 .internal-shell .clinical-agenda .agenda-date-navigation .button:hover,
-.internal-shell .clinical-agenda .agenda-view-link:hover,
 .internal-shell .clinical-turnos .button-secondary:hover {
-    border-color: rgba(190, 145, 66, 0.55);
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    border-color: var(--line-strong);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-agenda .clinical-primary-action,
 .internal-shell .clinical-turnos .clinical-primary-action {
-    border-color: var(--clinic-gold);
-    background: var(--clinic-gold);
-    color: #fffdf8;
-    box-shadow: 0 10px 22px rgba(149, 107, 41, 0.18);
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 10px 22px rgba(31, 74, 59, 0.18);
 }
 
 .internal-shell .clinical-agenda .clinical-primary-action:hover,
 .internal-shell .clinical-turnos .clinical-primary-action:hover {
-    border-color: var(--clinic-gold-dark);
-    background: var(--clinic-gold-dark);
-    color: #fff;
-}
-
-.internal-shell .clinical-agenda .agenda-view-link {
-    gap: 0.45rem;
+    border-color: var(--primary-dark);
+    background: var(--primary-dark);
+    color: #ffffff;
 }
 
 .internal-shell .clinical-agenda .agenda-summary-strip,
 .internal-shell .clinical-turnos .agenda-summary-strip {
     overflow: hidden;
     margin-bottom: 1rem;
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 8px;
-    background: var(--clinic-surface);
-    box-shadow: 0 10px 28px rgba(71, 55, 34, 0.05);
+    background: var(--surface);
+    box-shadow: 0 10px 28px rgba(22, 41, 31, 0.05);
 }
 
 .internal-shell .clinical-agenda .agenda-summary-strip > div,
@@ -2366,7 +2168,7 @@
     grid-template-rows: auto auto;
     gap: 0.05rem 0.6rem;
     align-items: center;
-    border-right-color: var(--clinic-border);
+    border-right-color: var(--line);
     padding: 0.9rem 1.25rem;
 }
 
@@ -2374,15 +2176,14 @@
 .internal-shell .clinical-turnos .agenda-summary-strip span {
     grid-row: 1 / 3;
     align-self: center;
-    color: var(--clinic-charcoal-soft);
+    color: var(--muted);
     font-size: 0.8rem;
     font-weight: 700;
 }
 
 .internal-shell .clinical-agenda .agenda-summary-strip strong,
 .internal-shell .clinical-turnos .agenda-summary-strip strong {
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 1.65rem;
     font-weight: 500;
     line-height: 1;
@@ -2391,7 +2192,7 @@
 
 .internal-shell .clinical-agenda .agenda-summary-strip small,
 .internal-shell .clinical-turnos .agenda-summary-strip small {
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.62rem;
     line-height: 1;
     text-align: right;
@@ -2399,36 +2200,31 @@
 
 .internal-shell .clinical-agenda .agenda-summary-strip .is-pending strong,
 .internal-shell .clinical-turnos .agenda-summary-strip .is-pending strong {
-    color: var(--clinical-pending);
+    color: var(--warning-text);
 }
 
 .internal-shell .clinical-agenda .agenda-summary-strip .is-confirmed strong,
 .internal-shell .clinical-turnos .agenda-summary-strip .is-confirmed strong {
-    color: var(--clinical-confirmed);
+    color: var(--success-text);
 }
 
 .internal-shell .clinical-agenda .agenda-summary-strip .is-cancelled strong,
 .internal-shell .clinical-turnos .agenda-summary-strip .is-cancelled strong {
-    color: var(--clinical-cancelled);
+    color: var(--danger);
 }
 
 .internal-shell .clinical-agenda .agenda-filters-panel,
 .internal-shell .clinical-turnos .list-filters-panel {
     margin-bottom: 0.9rem;
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 8px;
-    background: var(--clinic-surface);
-    box-shadow: 0 10px 28px rgba(71, 55, 34, 0.045);
+    background: var(--surface);
+    box-shadow: 0 10px 28px rgba(22, 41, 31, 0.045);
 }
 
 .internal-shell .clinical-agenda .agenda-filters-panel > summary,
 .internal-shell .clinical-turnos .list-filters-panel > summary {
-    color: var(--clinic-charcoal);
-}
-
-.internal-shell .clinical-agenda .agenda-filters-panel > summary span,
-.internal-shell .clinical-turnos .list-filters-panel > summary .status-badge {
-    color: var(--clinic-gold-dark);
+    color: var(--text);
 }
 
 .internal-shell .clinical-agenda .agenda-filter-form,
@@ -2440,7 +2236,7 @@
 .internal-shell .clinical-agenda .agenda-filter-form label,
 .internal-shell .clinical-turnos .turnos-filter-form label:not(.consultorio-checkbox) {
     margin-bottom: 0.4rem;
-    color: var(--clinic-charcoal-soft);
+    color: var(--muted);
     font-size: 0.69rem;
     font-weight: 800;
 }
@@ -2450,40 +2246,27 @@
 .internal-shell .clinical-turnos .turnos-filter-form input,
 .internal-shell .clinical-turnos .turnos-filter-form select {
     min-height: 44px;
-    border-color: var(--clinic-border);
+    border-color: var(--line-strong);
     border-radius: 7px;
-    background-color: #fffefb;
-    color: var(--clinic-charcoal);
+    background-color: var(--surface);
+    color: var(--text);
 }
 
 .internal-shell .clinical-agenda .agenda-filter-form input:focus,
 .internal-shell .clinical-agenda .agenda-filter-form select:focus,
 .internal-shell .clinical-turnos .turnos-filter-form input:focus,
 .internal-shell .clinical-turnos .turnos-filter-form select:focus {
-    border-color: var(--clinic-gold);
-    box-shadow: 0 0 0 3px rgba(190, 145, 66, 0.14);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(31, 74, 59, 0.22);
 }
 
 .internal-shell .clinical-agenda .agenda-search-field > span > .ui-icon {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-agenda .filter-actions,
 .internal-shell .clinical-turnos .turnos-filter-actions {
     gap: 0.55rem;
-}
-
-.internal-shell .clinical-agenda .filter-actions button,
-.internal-shell .clinical-turnos .turnos-filter-actions button {
-    border-color: var(--clinic-gold);
-    background: var(--clinic-gold);
-    color: #fffdf8;
-}
-
-.internal-shell .clinical-agenda .filter-actions button:hover,
-.internal-shell .clinical-turnos .turnos-filter-actions button:hover {
-    border-color: var(--clinic-gold-dark);
-    background: var(--clinic-gold-dark);
 }
 
 .internal-shell .clinical-agenda .agenda-legend-panel {
@@ -2509,23 +2292,23 @@
 
 .internal-shell .clinical-agenda .status-pendiente,
 .internal-shell .clinical-turnos .status-pendiente {
-    border-color: #ead18e;
-    background: var(--clinical-pending-soft);
-    color: var(--clinical-pending);
+    border-color: var(--warning-line);
+    background: var(--warning-bg);
+    color: var(--warning-text);
 }
 
 .internal-shell .clinical-agenda .status-confirmado,
 .internal-shell .clinical-turnos .status-confirmado {
-    border-color: #b9dfca;
-    background: var(--clinical-confirmed-soft);
-    color: var(--clinical-confirmed);
+    border-color: var(--success-line);
+    background: var(--success-bg);
+    color: var(--success-text);
 }
 
 .internal-shell .clinical-agenda .status-cancelado,
 .internal-shell .clinical-turnos .status-cancelado {
-    border-color: #efc7c0;
-    background: var(--clinical-cancelled-soft);
-    color: var(--clinical-cancelled);
+    border-color: var(--danger-line);
+    background: var(--danger-bg);
+    color: var(--danger);
 }
 
 .internal-shell .clinical-agenda .agenda-workspace-v2 {
@@ -2533,213 +2316,209 @@
 }
 
 .internal-shell .clinical-agenda .agenda-professional-v2 {
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 8px;
-    background: var(--clinic-surface);
-    box-shadow: 0 14px 34px rgba(71, 55, 34, 0.055);
+    background: var(--surface);
+    box-shadow: 0 14px 34px rgba(22, 41, 31, 0.055);
 }
 
 .internal-shell .clinical-agenda .agenda-professional-header {
     min-height: 72px;
-    border-bottom-color: var(--clinic-border);
+    border-bottom-color: var(--line);
     padding: 0.9rem 1.15rem;
-    background: #fffdf8;
+    background: var(--surface);
 }
 
 .internal-shell .clinical-agenda .agenda-professional-identity .patient-avatar {
-    border: 1px solid #eadbc0;
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    border: 1px solid var(--line);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-agenda .agenda-professional-identity h2 {
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 1.35rem;
     font-weight: 500;
 }
 
 .internal-shell .clinical-agenda .agenda-professional-identity p {
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-size: 0.76rem;
 }
 
 .internal-shell .clinical-agenda .agenda-professional-header .button-secondary {
-    border-color: var(--clinic-border);
-    background: var(--clinic-surface);
-    color: var(--clinic-gold-dark);
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-agenda .agenda-time-grid .schedule-row {
-    border-bottom-color: var(--clinic-border);
+    border-bottom-color: var(--line);
 }
 
 .internal-shell .clinical-agenda .agenda-time-grid .schedule-slot {
-    border-right-color: var(--clinic-border);
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    border-right-color: var(--line);
+    color: var(--text);
     font-size: 0.95rem;
 }
 
 .internal-shell .clinical-agenda .agenda-time-grid .schedule-slot small {
-    color: var(--clinic-muted);
+    color: var(--muted);
     font-family: inherit;
 }
 
 .internal-shell .clinical-agenda .agenda-time-content {
-    background: #fffefa;
+    background: var(--surface);
 }
 
 .internal-shell .clinical-agenda .agenda-empty-slot {
-    border-color: #e7d7ba;
-    background: #fdf9f1;
-    color: var(--clinic-muted);
+    border-color: var(--line);
+    background: var(--surface-subtle);
+    color: var(--muted);
 }
 
 .internal-shell .clinical-agenda .agenda-turno {
-    border-color: var(--clinic-border);
-    border-left: 3px solid var(--clinical-pending);
+    border-color: var(--line);
+    border-left: 3px solid var(--public-trazo);
     border-radius: 7px;
-    background: var(--clinical-pending-soft);
+    background: var(--warning-bg);
 }
 
 .internal-shell .clinical-agenda .agenda-turno-confirmado {
-    border-left-color: var(--clinical-confirmed);
-    background: var(--clinical-confirmed-soft);
+    border-left-color: var(--public-green);
+    background: var(--success-bg);
 }
 
 .internal-shell .clinical-agenda .agenda-turno-cancelado {
-    border-left-color: var(--clinical-cancelled);
-    background: var(--clinical-cancelled-soft);
+    border-left-color: var(--danger);
+    background: var(--danger-bg);
 }
 
 .internal-shell .clinical-agenda .agenda-turno-time {
-    color: var(--clinic-charcoal);
+    color: var(--text);
 }
 
 .internal-shell .clinical-agenda .agenda-turno-time:hover,
 .internal-shell .clinical-agenda .agenda-contact-link:hover {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-agenda .agenda-field-label {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .clinical-agenda .agenda-turno-actions .button-secondary {
-    border-color: #dec9a5;
-    background: rgba(255, 254, 250, 0.82);
-    color: var(--clinic-charcoal);
+    border-color: var(--line);
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--text);
 }
 
 .internal-shell .clinical-agenda .agenda-week-board {
     grid-template-columns: repeat(7, minmax(118px, 1fr));
-    scrollbar-color: #d6bf96 #f7f1e7;
+    scrollbar-color: var(--line) var(--surface-subtle);
 }
 
 .internal-shell .clinical-agenda .agenda-week-column {
-    border-right-color: var(--clinic-border);
+    border-right-color: var(--line);
 }
 
 .internal-shell .clinical-agenda .agenda-week-column > header {
     min-height: 70px;
-    border-bottom-color: var(--clinic-border);
-    background: #fffdf8;
+    border-bottom-color: var(--line);
+    background: var(--surface);
 }
 
 .internal-shell .clinical-agenda .agenda-week-column > header span,
 .internal-shell .clinical-agenda .agenda-week-column > header small {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .clinical-agenda .agenda-week-column > header strong {
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 1.45rem;
     font-weight: 500;
 }
 
 .internal-shell .clinical-agenda .agenda-week-column.is-today > header {
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-agenda .agenda-week-column.is-today > header strong,
 .internal-shell .clinical-agenda .agenda-week-column.is-today > header span,
 .internal-shell .clinical-agenda .agenda-week-column.is-today > header small {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-agenda .agenda-week-column-body {
     min-height: 250px;
-    background-color: #fffefa;
-    background-image: linear-gradient(to bottom, transparent 47px, #f1ebe1 48px);
+    background-color: var(--surface);
+    background-image: linear-gradient(to bottom, transparent 47px, var(--line) 48px);
 }
 
 .internal-shell .clinical-agenda .agenda-week-empty {
-    border-color: #e7d7ba;
-    background: rgba(255, 253, 248, 0.82);
-    color: var(--clinic-muted);
+    border-color: var(--line);
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--muted);
 }
 
 .internal-shell .clinical-agenda .agenda-week-empty a {
-    border: 1px solid #dec9a5;
-    background: #fffefa;
-    color: var(--clinic-gold-dark);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-agenda .agenda-week-empty a:hover {
-    background: var(--clinic-gold-soft);
+    background: var(--primary-soft);
 }
 
 .internal-shell .clinical-agenda .agenda-mobile-day-strip {
-    border-bottom-color: var(--clinic-border);
+    border-bottom-color: var(--line);
 }
 
 .internal-shell .clinical-agenda .agenda-mobile-day-strip a {
-    color: var(--clinic-charcoal-soft);
+    color: var(--muted);
 }
 
 .internal-shell .clinical-agenda .agenda-mobile-day-strip a:hover {
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-turnos .turnos-page-heading {
     margin-bottom: 1.15rem;
 }
 
-.internal-shell .clinical-turnos .turnos-filters-v2 .quick-filter-row {
+.internal-shell .clinical-turnos .quick-filter-row {
     gap: 0.5rem;
-    border-top-color: var(--clinic-border);
-    padding: 0.75rem 1rem;
+    margin: 0 0 0.9rem;
 }
 
 .internal-shell .clinical-turnos .quick-filter-pill {
-    min-height: 32px;
-    border-color: var(--clinic-border);
+    min-height: 36px;
+    border-color: var(--line);
     border-radius: 999px;
-    background: #fffefa;
-    color: var(--clinic-charcoal-soft);
+    background: var(--surface);
+    color: var(--muted);
     font-size: 0.7rem;
 }
 
 .internal-shell .clinical-turnos .quick-filter-pill:hover,
 .internal-shell .clinical-turnos .quick-filter-pill.is-active {
-    border-color: #dec9a5;
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    border-color: var(--line);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-turnos .turnos-review-check {
-    border-color: var(--clinic-border);
+    border-color: var(--line);
     border-radius: 7px;
-    background: #fffefa;
-    color: var(--clinic-charcoal);
+    background: var(--surface);
+    color: var(--text);
 }
 
 .internal-shell .clinical-turnos .turnos-review-check input {
-    accent-color: var(--clinic-gold-dark);
+    accent-color: var(--primary);
 }
 
 .internal-shell .clinical-turnos .turno-list-v2 {
@@ -2747,109 +2526,101 @@
 }
 
 .internal-shell .clinical-turnos .turno-list-v2 .turno-list-card {
-    border-color: var(--clinic-border);
-    border-left-color: var(--clinic-gold);
+    border-color: var(--line);
+    border-left-color: var(--primary);
     border-radius: 8px;
-    background: var(--clinic-surface);
-    box-shadow: 0 10px 26px rgba(71, 55, 34, 0.045);
-    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    background: var(--surface);
+    box-shadow: 0 10px 26px rgba(22, 41, 31, 0.045);
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 
 .internal-shell .clinical-turnos .turno-list-v2 .turno-list-card:hover {
-    border-color: #ddc9a9;
-    box-shadow: 0 14px 30px rgba(71, 55, 34, 0.075);
+    border-color: var(--line);
+    box-shadow: 0 14px 30px rgba(22, 41, 31, 0.075);
     transform: translateY(-1px);
 }
 
 .internal-shell .clinical-turnos .turno-list-v2 .turno-list-card-pendiente {
-    border-left-color: var(--clinical-pending);
+    border-left-color: var(--public-trazo);
 }
 
 .internal-shell .clinical-turnos .turno-list-v2 .turno-list-card-confirmado {
-    border-left-color: var(--clinical-confirmed);
+    border-left-color: var(--public-green);
 }
 
 .internal-shell .clinical-turnos .turno-list-v2 .turno-list-card-cancelado {
-    border-left-color: var(--clinical-cancelled);
+    border-left-color: var(--danger);
 }
 
 .internal-shell .clinical-turnos .turno-card-time {
-    border-right-color: var(--clinic-border);
+    border-right-color: var(--line);
 }
 
 .internal-shell .clinical-turnos .turno-card-time span,
 .internal-shell .clinical-turnos .turno-card-time small {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .clinical-turnos .turno-card-time span .ui-icon {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-turnos .turno-card-time strong {
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 1.65rem;
     font-weight: 500;
 }
 
 .internal-shell .clinical-turnos .turno-card-patient > .patient-avatar {
-    border: 1px solid #eadbc0;
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    border: 1px solid var(--line);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-turnos .turno-card-main h2,
 .internal-shell .clinical-turnos .turno-card-main-link {
-    color: var(--clinic-charcoal);
-    font-family: var(--clinic-serif);
+    color: var(--text);
     font-size: 1.2rem;
     font-weight: 600;
 }
 
 .internal-shell .clinical-turnos .turno-card-main-link:hover {
-    color: var(--clinic-gold-dark);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-turnos .turno-card-main p,
 .internal-shell .clinical-turnos .turno-card-meta {
-    color: var(--clinic-muted);
+    color: var(--muted);
 }
 
 .internal-shell .clinical-turnos .turno-list-v2 .turno-card-meta > a {
-    color: var(--clinic-green);
-}
-
-.internal-shell .clinical-turnos .turno-card-status > .button:not(.button-icon) {
-    border-color: var(--clinic-gold);
-    background: var(--clinic-gold);
-    color: #fff;
+    color: var(--success-text);
 }
 
 .internal-shell .clinical-turnos .row-actions-menu > summary {
-    border-color: var(--clinic-border);
-    background: #fffefa;
-    color: var(--clinic-charcoal-soft);
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--muted);
 }
 
 .internal-shell .clinical-turnos .row-actions-menu > div {
-    border-color: var(--clinic-border);
-    background: var(--clinic-surface);
-    box-shadow: var(--clinic-shadow);
+    border-color: var(--line);
+    background: var(--surface);
+    box-shadow: var(--public-shadow);
 }
 
 .internal-shell .clinical-turnos .row-actions-menu > div a {
-    color: var(--clinic-charcoal);
+    color: var(--text);
 }
 
 .internal-shell .clinical-turnos .row-actions-menu > div a:hover {
-    background: var(--clinic-gold-soft);
-    color: var(--clinic-gold-dark);
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
 .internal-shell .clinical-turnos .pagination-actions .button-secondary {
-    border-color: var(--clinic-border);
-    background: var(--clinic-surface);
+    border-color: var(--line);
+    background: var(--surface);
 }
 
 @media (max-width: 1500px) {
@@ -2903,10 +2674,6 @@
         align-items: start;
     }
 
-    .internal-shell .clinical-turnos .turnos-page-heading .clinical-primary-action {
-        justify-self: start;
-    }
-
     .internal-shell .clinical-agenda-week .agenda-week-board {
         grid-template-columns: 1fr;
         overflow: visible;
@@ -2914,7 +2681,7 @@
 
     .internal-shell .clinical-agenda-week .agenda-week-column {
         border-right: 0;
-        border-bottom: 1px solid var(--clinic-border);
+        border-bottom: 1px solid var(--line);
     }
 
     .internal-shell .clinical-agenda-week .agenda-week-column:last-child {
@@ -2931,7 +2698,7 @@
 
     .internal-shell .clinical-agenda-week .agenda-week-column-body {
         min-height: 88px;
-        background: #fffefa;
+        background: var(--surface);
     }
 }
 
@@ -2963,9 +2730,12 @@
         gap: 0.55rem;
     }
 
+    .internal-shell .segmented-control a {
+        min-height: 44px;
+    }
+
     .internal-shell .clinical-agenda .segmented-control,
-    .internal-shell .clinical-agenda .agenda-date-navigation,
-    .internal-shell .clinical-agenda .agenda-view-link {
+    .internal-shell .clinical-agenda .agenda-date-navigation {
         grid-column: 1 / -1;
         width: 100%;
     }
@@ -3001,7 +2771,7 @@
 
     .internal-shell .clinical-agenda .agenda-summary-strip > div:nth-child(-n + 2),
     .internal-shell .clinical-turnos .agenda-summary-strip > div:nth-child(-n + 2) {
-        border-bottom-color: var(--clinic-border);
+        border-bottom-color: var(--line);
     }
 
     .internal-shell .clinical-agenda .agenda-summary-strip strong,
@@ -3012,13 +2782,13 @@
     .internal-shell .clinical-agenda .agenda-filters-panel > summary,
     .internal-shell .clinical-turnos .list-filters-panel > summary {
         min-height: 50px;
-        border-bottom-color: var(--clinic-border);
+        border-bottom-color: var(--line);
     }
 
     .internal-shell .clinical-agenda .agenda-filter-form,
     .internal-shell .clinical-turnos .turnos-filter-form {
         grid-template-columns: 1fr;
-        border-top-color: var(--clinic-border);
+        border-top-color: var(--line);
     }
 
     .internal-shell .clinical-agenda .agenda-filter-form .filter-actions,
@@ -3032,14 +2802,18 @@
         width: 100%;
     }
 
-    .internal-shell .clinical-agenda .agenda-legend-panel {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 0.6rem;
+    /* Cada turno ya lleva su estado escrito: la referencia de colores solo suma en pantallas grandes. */
+    .internal-shell .clinical-agenda .agenda-legend {
+        display: none;
     }
 
-    .internal-shell .clinical-agenda .agenda-legend {
-        flex-wrap: wrap;
+    .internal-shell .clinical-agenda .agenda-legend-panel {
+        min-height: 0;
+        margin-bottom: 0;
+    }
+
+    .internal-shell .clinical-agenda .agenda-legend-panel > .muted {
+        margin-bottom: 0.85rem;
     }
 
     .internal-shell .clinical-agenda .agenda-professional-header {
@@ -3080,7 +2854,7 @@
     }
 
     .internal-shell .clinical-agenda .agenda-mobile-day-strip {
-        border-bottom-color: var(--clinic-border);
+        border-bottom-color: var(--line);
         scrollbar-width: none;
     }
 
@@ -3092,17 +2866,18 @@
         width: 100%;
     }
 
-    .internal-shell .clinical-turnos .turnos-filters-v2 .quick-filter-row {
+    .internal-shell .clinical-turnos .quick-filter-row {
         overflow-x: auto;
         flex-wrap: nowrap;
         scrollbar-width: none;
     }
 
-    .internal-shell .clinical-turnos .turnos-filters-v2 .quick-filter-row::-webkit-scrollbar {
+    .internal-shell .clinical-turnos .quick-filter-row::-webkit-scrollbar {
         display: none;
     }
 
     .internal-shell .clinical-turnos .quick-filter-pill {
+        min-height: 44px;
         flex: 0 0 auto;
     }
 
@@ -3115,7 +2890,7 @@
     .internal-shell .clinical-turnos .turno-card-time {
         grid-template-columns: minmax(0, 1fr) auto;
         border-right: 0;
-        border-bottom: 1px solid var(--clinic-border);
+        border-bottom: 1px solid var(--line);
         padding: 0 0 0.7rem;
     }
 
@@ -3200,4 +2975,14 @@
     .internal-shell .clinical-turnos .turno-list-v2 .turno-list-card {
         transition: none;
     }
+}
+
+.internal-shell h1 {
+    font-family: var(--public-font-serif);
+    font-weight: 500;
+}
+
+/* Horas y cantidades se leen en columna. */
+.internal-shell {
+    font-variant-numeric: tabular-nums;
 }

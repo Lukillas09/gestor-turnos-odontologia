@@ -1,4 +1,3 @@
-{% load static %}
 <footer class="public-footer">
     <div class="public-footer-inner">
         <p class="public-footer-brand">
@@ -6,7 +5,7 @@
                 {% if configuracion_consultorio.logo_url %}
                     <img src="{{ configuracion_consultorio.logo_url }}" alt="">
                 {% else %}
-                    <img src="{% static 'images/consultorio-abete-logo.png' %}" alt="">
+                    {% include "includes/trazo.html" %}
                 {% endif %}
             </span>
             <span>&copy; {% now "Y" %} {{ configuracion_consultorio.nombre_visible|default:"Gestor de Turnos" }}{% if configuracion_consultorio.localidad and configuracion_consultorio.mostrar_direccion %} &middot; {{ configuracion_consultorio.localidad }}{% endif %}</span>

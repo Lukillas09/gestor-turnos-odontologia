@@ -201,7 +201,6 @@ configuration, migrations, tests, and rollback before changing a flag. Pay speci
 to:
 
 - odontogram;
-- smart scheduling;
 - postoperative indications;
 - shared clinical access.
 
@@ -215,8 +214,8 @@ checks, Django tests, coverage of at least 83%, PostgreSQL guarantee tests, Band
 text-encoding validation, and Playwright E2E smoke tests.
 
 - Run focused tests before broader suites.
-- Do not consider SQLite sufficient for clinical triggers, concurrency, public protections,
-  or smart-scheduling guarantees that are implemented in PostgreSQL.
+- Do not consider SQLite sufficient for clinical triggers, concurrency, or public
+  protections that are implemented in PostgreSQL.
 - Review E2E coverage when changing an important user flow.
 - Never say all tests pass unless all relevant tests actually ran and passed.
 - Report every required check that could not run and why.

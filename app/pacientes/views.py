@@ -989,9 +989,6 @@ class PacienteArchiveView(ArchivarPacientesRequeridoMixin, FormView):
     def _turnos_que_bloquean_archivo(self):
         return self.paciente.turnos.filter(estado__in=self.estados_que_bloquean_archivo)
 
-    def _tiene_datos_clinicos(self):
-        return self._cantidad_historias_clinicas() > 0 or self._tiene_ficha_odontologica()
-
     def _cantidad_historias_clinicas(self):
         return self.paciente.historias_clinicas.count()
 
@@ -1058,7 +1055,7 @@ class PacienteEmergenciaClinicaStartView(ArchivarPacientesRequeridoMixin, FormVi
 
         if not usuario_puede_iniciar_acceso_emergencia(request.user):
             raise PermissionDenied(
-                "Solo un superusuario puede iniciar acceso clinico de emergencia."
+                "Solo un superusuario puede iniciar el acceso clínico de emergencia."
             )
 
         self.paciente = get_object_or_404(Paciente.objects.all(), pk=self.kwargs["pk"])
@@ -1086,7 +1083,7 @@ class PacienteEmergenciaClinicaStartView(ArchivarPacientesRequeridoMixin, FormVi
         messages.warning(
             self.request,
             (
-                "Acceso clinico de emergencia activo durante 15 minutos. "
+                "Acceso clínico de emergencia activo durante 15 minutos. "
                 "Todas las lecturas quedan auditadas."
             ),
         )
@@ -1103,7 +1100,7 @@ class PacienteEmergenciaClinicaEndView(View):
             motivo="Acceso clinico de emergencia finalizado manualmente.",
         )
         finalizar_acceso_clinico_emergencia(request)
-        messages.success(request, "Acceso clinico de emergencia finalizado.")
+        messages.success(request, "Acceso clínico de emergencia finalizado.")
         return redirect("inicio")
 
 

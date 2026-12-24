@@ -1,0 +1,768 @@
+/* Public patient experience V3 */
+@media (max-width: 1279px) {
+    .public-shell-body .page,
+    .public-shell-body .topbar-inner {
+        width: min(100% - 48px, 1180px);
+    }
+
+    .public-time-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1023px) {
+    .public-shell-body .page,
+    .public-shell-body .topbar-inner {
+        width: min(100% - 40px, 920px);
+    }
+
+    .public-topbar .public-nav {
+        display: none;
+    }
+
+    .public-mobile-menu {
+        position: relative;
+    }
+
+    .public-mobile-menu > summary {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--public-border);
+        border-radius: 8px;
+        background: var(--public-surface);
+        color: var(--public-text);
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .public-mobile-menu > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .public-mobile-menu > nav {
+        width: min(290px, calc(100vw - 32px));
+        display: grid;
+        position: absolute;
+        top: calc(100% + 0.6rem);
+        right: 0;
+        z-index: 60;
+        overflow: hidden;
+        border: 1px solid var(--public-border);
+        border-radius: 12px;
+        padding: 0.5rem;
+        background: var(--public-surface);
+        box-shadow: var(--public-shadow);
+    }
+
+    .public-mobile-menu > nav a {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        border-radius: 8px;
+        padding: 0.65rem 0.8rem;
+        color: var(--public-text);
+        font-size: 0.88rem;
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+    .public-mobile-menu > nav a:hover,
+    .public-mobile-menu > nav a:focus-visible {
+        background: var(--public-accent-soft);
+        color: var(--public-accent);
+    }
+}
+
+
+@media (max-width: 767px) {
+    .public-shell-body .page,
+    .public-shell-body .topbar-inner {
+        width: min(100% - 32px, 680px);
+    }
+
+    .public-shell-body .page {
+        padding: 1.6rem 0 2.5rem;
+    }
+
+    .public-topbar,
+    .public-topbar .topbar-inner {
+        min-height: 72px;
+    }
+
+    .public-brand-logo {
+        width: 70px;
+        height: 46px;
+    }
+
+    .public-brand-mark {
+        width: 44px;
+        height: 44px;
+    }
+
+    .public-topbar:not(.public-topbar-minimal) .public-brand {
+        min-width: 0;
+        flex: 1 1 0;
+    }
+
+    .public-brand-copy strong {
+        overflow: visible;
+        font-size: 1.05rem;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .public-brand-copy small {
+        font-size: 0.62rem;
+    }
+
+    .public-header-privacy span {
+        font-size: 0.76rem;
+    }
+
+    .public-time-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    .public-shell-body .page,
+    .public-shell-body .topbar-inner {
+        width: calc(100% - 32px);
+    }
+
+    .public-brand {
+        gap: 0.6rem;
+    }
+
+    .public-brand-logo {
+        width: 58px;
+        height: 40px;
+    }
+
+    .public-brand-copy strong {
+        font-size: 0.92rem;
+    }
+
+    .public-brand-copy small {
+        display: none;
+    }
+
+    .public-header-privacy span {
+        max-width: 92px;
+        line-height: 1.2;
+        text-align: right;
+    }
+
+    .public-time-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .public-summary-list > div {
+        grid-template-columns: 38px minmax(0, 1fr);
+    }
+
+    .public-summary-list dt {
+        grid-template-columns: 38px minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 360px) {
+
+    .public-brand-logo {
+        width: 52px;
+        height: 36px;
+    }
+}
+
+/* Rediseño público V3: header, stepper y footer */
+@media (max-width: 1279px) {
+    .public-footer-inner {
+        width: min(100% - 48px, 1180px);
+    }
+}
+
+@media (max-width: 1023px) {
+    .public-mobile-menu {
+        display: block;
+    }
+
+    .public-mobile-menu > summary {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+    }
+
+    .public-mobile-menu > nav .public-mobile-menu-cta {
+        justify-content: center;
+        margin-top: 0.35rem;
+        border-radius: var(--radius-pill);
+        background: var(--public-accent);
+        color: #ffffff;
+    }
+
+    .public-mobile-menu > nav .public-mobile-menu-cta:hover,
+    .public-mobile-menu > nav .public-mobile-menu-cta:focus-visible {
+        background: var(--public-accent-strong);
+        color: #ffffff;
+    }
+}
+
+@media (max-width: 767px) {
+    .public-topbar,
+    .public-topbar .topbar-inner {
+        min-height: 68px;
+    }
+
+    .public-brand-logo {
+        width: 48px;
+        height: 30px;
+    }
+
+    .public-header-privacy-extra {
+        display: none;
+    }
+
+    .public-progress {
+        margin-bottom: var(--space-5);
+    }
+
+    .public-progress-mobile {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-3);
+        margin: 0 0 var(--space-2);
+        font-size: 0.875rem;
+    }
+
+    .public-progress-mobile span {
+        color: var(--public-subtle);
+    }
+
+    .public-progress-label {
+        gap: 4px;
+        padding-right: 4px;
+        font-size: 0.78rem;
+    }
+
+    .public-footer {
+        padding: 28px 0 32px;
+        font-size: 0.8125rem;
+        text-align: center;
+    }
+
+    .public-footer-inner {
+        width: min(100% - 32px, 680px);
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .public-footer-nav {
+        justify-content: center;
+    }
+}
+
+@media (max-width: 520px) {
+    .public-header-privacy > span {
+        max-width: 160px;
+    }
+
+    .public-footer-inner {
+        width: calc(100% - 32px);
+    }
+}
+
+/* Rediseño público V3: portada */
+@media (max-width: 1023px) {
+    .public-home-hero {
+        padding-top: var(--space-6);
+    }
+
+    .public-home-section,
+    .public-home-band {
+        padding: 64px 0;
+    }
+
+    .public-home-info {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 48px;
+    }
+
+    .public-home-step-view {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 767px) {
+    .public-home-hero {
+        gap: var(--space-5);
+        padding: var(--space-5) 0 0;
+    }
+
+    .public-home-hero {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .public-home-steps {
+        --globo: 40px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        margin-top: 28px;
+    }
+
+    .public-home-steps > li {
+        grid-template-rows: none;
+        grid-template-columns: var(--globo) minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .public-home-steps > li::before {
+        font-size: 1.125rem;
+    }
+
+    .public-home-steps > li:not(:last-child)::after {
+        width: 2px;
+        height: auto;
+        top: var(--globo);
+        right: auto;
+        bottom: -24px;
+        left: calc(var(--globo) / 2 - 1px);
+        transform-origin: top;
+    }
+
+    .public-home-trazo {
+        max-width: 190px;
+        order: -1;
+    }
+
+    .public-home-photo-wide {
+        margin-top: var(--space-5);
+        border-radius: 20px;
+        aspect-ratio: 3 / 2;
+    }
+
+    .public-home-reasons ul {
+        margin-top: 16px;
+    }
+
+    .public-home-reasons a {
+        grid-template-columns: minmax(0, 1fr) 24px;
+        gap: 4px 16px;
+        padding: 18px 0;
+    }
+
+    .public-home-reasons span,
+    .public-home-reasons small {
+        grid-column: 1;
+    }
+
+    .public-home-reasons strong {
+        font-size: 1.25rem;
+    }
+
+    .public-home-reasons .ui-icon {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+    }
+
+    .public-home-info {
+        gap: 40px;
+    }
+
+    .public-home-contact {
+        margin-top: 20px;
+    }
+
+    .public-home-contact > div {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 8px 0;
+    }
+
+    .public-home-whatsapp,
+    .public-home-place-actions .button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .public-home-place {
+        border-radius: 24px;
+    }
+
+    .public-home-map {
+        height: 320px;
+    }
+
+    .public-home-place-copy {
+        padding: 20px;
+    }
+
+    .public-home-actions {
+        flex-direction: column;
+    }
+
+    .public-home-actions .button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .public-home-section,
+    .public-home-band {
+        padding: 40px 0;
+    }
+
+    .public-home-heading {
+        margin-bottom: var(--space-5);
+    }
+
+    .public-home-section > h2,
+    .public-home-heading h2,
+    .public-home-how h2,
+    .public-home-info h2,
+    .public-home-final-card h2 {
+        font-size: 1.75rem;
+    }
+
+    .public-home-team-grid {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(220px, 78%);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        padding-bottom: 6px;
+        scroll-snap-type: x mandatory;
+    }
+
+    .public-home-team-card {
+        scroll-snap-align: start;
+    }
+
+    .public-home-team-photo {
+        height: 140px;
+        font-size: 3rem;
+    }
+
+    .public-home-final-card {
+        border-radius: 24px;
+        padding: 32px 24px;
+    }
+
+    .public-home-final-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    html:has(.public-home-sticky-cta) {
+        scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom));
+    }
+
+    .public-home-sticky-cta {
+        display: block;
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: var(--z-sticky);
+        border-top: 1px solid var(--public-border);
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: rgba(255, 255, 255, 0.96);
+    }
+
+    .public-home-sticky-cta .button {
+        width: 100%;
+        min-height: 52px;
+        justify-content: center;
+    }
+
+    .public-shell-body:has(.public-home-sticky-cta) .public-footer {
+        padding-bottom: 104px;
+    }
+}
+
+/* Rediseño público V3: elegí tu turno */
+@media (max-width: 1023px) {
+    .public-pick-rail {
+        position: static;
+    }
+}
+
+@media (max-width: 767px) {
+    .public-pick-heading {
+        margin-bottom: var(--space-5);
+    }
+
+    .public-pick-heading h1 {
+        font-size: 2rem;
+    }
+
+    .public-pick-card {
+        border-radius: 20px;
+        padding: 20px;
+    }
+
+    .public-pick-card-help {
+        margin-left: 0;
+    }
+
+    .public-pick-schedule {
+        gap: var(--space-5);
+    }
+
+    .public-calendar-toggle:not([hidden]) {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--public-border-strong);
+        border-radius: var(--radius-pill);
+        padding: 0 16px;
+        background: var(--public-surface);
+        color: var(--public-text);
+        font: inherit;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .public-pick .public-visual-calendar:not(.is-open) {
+        display: none;
+    }
+
+    .public-pick .public-visual-calendar.is-open {
+        margin-top: var(--space-4);
+    }
+
+    .public-pick .public-date-strip {
+        display: flex;
+        gap: 8px;
+        margin: 0 -20px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        padding: 2px 20px 6px;
+        scroll-padding-inline: 20px;
+        scroll-snap-type: x proximity;
+    }
+
+    .public-date-chip {
+        position: relative;
+        width: 60px;
+        height: 72px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        border: 1.5px solid var(--public-border);
+        border-radius: 16px;
+        background: var(--public-surface);
+        color: var(--public-text);
+        text-decoration: none;
+        scroll-snap-align: start;
+    }
+
+    .public-date-chip small {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .public-date-chip strong {
+        font-family: var(--public-font-serif);
+        font-size: 1.375rem;
+        font-weight: 500;
+        line-height: 1;
+    }
+
+    .public-date-chip.is-active {
+        border-color: var(--public-accent);
+        background: var(--public-accent);
+        color: #ffffff;
+    }
+
+    .public-selection-summary {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .public-selection-summary h2,
+    .public-pick .public-summary-list {
+        display: none;
+    }
+
+    html:has(.public-summary-cta) {
+        scroll-padding-bottom: calc(150px + env(safe-area-inset-bottom));
+    }
+
+    .public-summary-cta {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: var(--z-sticky);
+        border-top: 1px solid var(--public-border);
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: var(--public-surface);
+        box-shadow: 0 -10px 30px rgba(22, 41, 31, 0.08);
+    }
+
+    .public-summary-compact {
+        display: block;
+        margin: 0;
+        color: var(--public-text);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    .public-summary-note {
+        margin-top: 0;
+    }
+
+    .public-shell-body:has(.public-summary-cta) .public-footer {
+        padding-bottom: 150px;
+    }
+}
+
+/* Rediseño público V3: tus datos */
+@media (max-width: 1023px) {
+    .public-patient {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .public-patient-form,
+    .public-patient-summary {
+        flex: none;
+    }
+
+    .public-patient-summary {
+        order: 0;
+        position: static;
+        gap: 10px;
+    }
+
+    .public-patient-summary-avatar,
+    .public-patient-summary-professional small {
+        display: none;
+    }
+
+    .public-patient-summary-professional {
+        padding-bottom: 12px;
+    }
+
+    .public-patient-summary-list {
+        gap: 4px;
+    }
+
+    .public-patient-summary-note {
+        padding: 0;
+        background: none;
+        color: var(--public-muted);
+    }
+}
+
+@media (max-width: 767px) {
+    .public-patient-form,
+    .public-patient-summary {
+        border-radius: 20px;
+        padding: 20px;
+    }
+
+    .public-patient-summary {
+        padding-block: 10px 16px;
+    }
+
+    .public-patient-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .public-patient-actions {
+        width: 100%;
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .public-patient-actions .public-primary-button,
+    .public-patient-back {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Rediseño público V3: solicitud enviada */
+@media (max-width: 767px) {
+    .public-received-status h1,
+    .public-received-status h2 {
+        font-size: 2rem;
+    }
+
+    .public-received-card {
+        border-radius: 20px;
+        padding: 20px;
+    }
+
+    .public-received-actions {
+        flex-direction: column;
+    }
+
+    .public-received-actions .button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Rediseño público V3: acceso con código, mis turnos y reprogramar */
+@media (max-width: 767px) {
+    .public-access {
+        margin-top: 0;
+        border-radius: 20px;
+        padding: 28px 20px;
+    }
+
+    .public-mine-header h1 {
+        font-size: 2rem;
+    }
+
+    .public-mine-next {
+        border-radius: 20px;
+    }
+
+    .public-mine-next-band,
+    .public-mine-next-body,
+    .public-mine-next-foot {
+        padding-inline: 20px;
+    }
+
+    .public-mine-actions,
+    .public-mine-actions > * {
+        width: 100%;
+    }
+
+    .public-mine-actions .button,
+    .public-shell-body summary.public-danger-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .public-mine-row {
+        padding: 16px;
+    }
+
+    .public-mine-row-side {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .public-mine-cta {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .public-mine-cta .button {
+        justify-content: center;
+    }
+}

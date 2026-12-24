@@ -1,14 +1,13 @@
 # Interfaz UI/UX V3: experiencia pública
 
+> La paleta dorada de este documento fue reemplazada por verde y salvia. Los colores vigentes están en [Sistema de diseño](design-system.md).
+
 ## Alcance
 
 El rediseño V3 cubre solo la experiencia pública del paciente: landing, elegí tu turno, tus datos,
-solicitud enviada, acceso con código, mis turnos y reprogramar. Continúa el plan de
-[`redesign_publico_pacientes_plan.md`](redesign_publico_pacientes_plan.md) y reemplaza la parte
-pública de [`ui-ux-v2.md`](ui-ux-v2.md). El panel interno no cambia.
-
-La especificación y las maquetas de referencia están en
-[`rediseno-publico-v3/`](rediseno-publico-v3/SPEC.md).
+solicitud enviada, acceso con código, mis turnos y reprogramar. Reemplaza la parte pública de
+[`ui-ux-v2.md`](ui-ux-v2.md). Los cambios del panel interno están en
+[Sistema de diseño](design-system.md#navegación).
 
 Es una capa de presentación. El servidor sigue decidiendo disponibilidad, duración, elegibilidad,
 márgenes, idempotencia, CSRF, Turnstile y OTP. No cambian reglas de turnos, servicios, permisos,
@@ -25,18 +24,18 @@ rate limiting ni modelos, y no hay migraciones.
 - Fraunces (OFL) se sirve desde `static/fonts/fraunces/` y solo se carga con
   `usar_shell_publico`. No hay dependencias de servicios externos de fuentes.
 - Foco visible: `outline: 3px solid var(--public-gold)` con offset. Controles de al menos 44 px.
-- Estilos nuevos al final de `public.css` y `responsive.css`, en secciones "Rediseño público V3",
+- Estilos nuevos al final de `public.css` y `public-responsive.css`, en secciones "Rediseño público V3",
   con prefijos propios por pantalla (`public-home-*`, `public-pick-*`, `public-patient-*`,
   `public-received-*`, `public-access`, `public-mine-*`).
 
 ## Componentes compartidos
 
 - **Header** (`includes/public_topbar.html`): marca en Fraunces, "Odontología · Turnos online",
-  navegación Inicio · Servicios · Equipo · Mis turnos (Servicios y Equipo solo en la landing y
-  si la sección existe) y CTA "Reservar turno". Variante mínima en Tus datos. En móvil, el menú
+  navegación Inicio · Equipo · Mis turnos (Equipo solo en la landing y si la sección existe) y CTA "Reservar turno". Variante mínima en Tus datos. En móvil, el menú
   `details` existente. El acceso del personal pasó al footer.
-- **Stepper** (`turnos/includes/public_stepper.html`): tres barras con etiqueta; actual dorado
-  con `aria-current="step"`, completado verde con check. Desde Tus datos, el paso 1 vuelve a la
+- **Stepper** (`turnos/includes/public_stepper.html`): una línea en tres tramos con etiqueta;
+  lo recorrido va en el dorado del logo y avanza en 280 ms al llegar a un paso nuevo (no al volver
+  con errores). El actual lleva `aria-current="step"` y los completados, check. Desde Tus datos, el paso 1 vuelve a la
   selección conservando profesional, fecha y motivo (`url_seleccion`).
 - **Footer** (`includes/public_footer.html`): solo en el shell público. `brand_footer.html`
   sigue siendo el del panel interno.
@@ -47,27 +46,35 @@ rate limiting ni modelos, y no hay migraciones.
 
 ## Pantallas
 
-- **Landing**: hero, beneficios, motivos de consulta (solo con agenda inteligente; enlazan a la
-  selección con `?tipo_turno=`), cómo funciona, equipo, gestión de solicitudes, información del
-  consultorio abierta (cada dato respeta su `mostrar_*`, "Cómo llegar" a Google Maps sin iframe),
-  CTA final y CTA fija en móvil.
+- **Landing**: presentación con el trazo grande, foto, motivos de consulta con duración, equipo,
+  cómo pedir turno, datos de contacto (cada uno respeta su `mostrar_*`, "Cómo llegar" a Google
+  Maps sin iframe), CTA final y CTA fija en móvil. Los motivos salen de los servicios publicados
+  (`motivos_publicos_con_duracion`); sin servicios publicados, el bloque no aparece. Si un motivo
+  lo atiende un solo profesional, el enlace abre la reserva con ambos ya elegidos. Con logo
+  propio, la foto ocupa el lugar del trazo.
 - **Elegí tu turno**: tarjetas numeradas y resumen sticky; en móvil, barra fija con resumen
   compacto. Profesionales y motivos como `radiogroup`. Calendario sobre el `input[type=date]`
   canónico; en móvil la tira de días es la vista principal y el calendario queda detrás de
   "Ver calendario" para no perder fechas fuera de los 14 días de la tira. Horarios en "Mañana" y
-  "Tarde", en orden cronológico, con los sugeridos marcados con estrella y leyenda; un día sin
-  horarios ofrece "Próximo disponible" con link directo. `?tipo_turno=` sin
-  profesional preselecciona el motivo cuando el profesional elegido lo ofrece.
+  "Tarde", en orden cronológico; un día sin
+  horarios ofrece "Próximo disponible" con link directo. Un enlace
+  viejo con solo `?tipo_turno=` abre la selección sin errores.
 - **Tus datos**: campos desde el form Django, errores con borde, fondo, ícono y `role="alert"`,
-  resumen "Tu turno" con "Cambiar".
-- **Solicitud enviada**: el envío sigue redirigiendo a la landing con un banner neutral. El mismo
-  bloque se usa en la vista OK, que solo agrega el detalle del turno cuando ya estaba en la
-  sesión.
+  resumen "Tu turno" con "Cambiar": a la derecha en escritorio y compacto antes de los campos
+  hasta 1023 px.
+- **Solicitud enviada**: el envío redirige a la vista OK, con un texto neutral que solo agrega el
+  detalle del turno cuando ya estaba en la sesión. El trazo se dibuja una vez al llegar; con logo
+  propio se ve un check.
 - **Acceso con código**: tarjeta centrada, código en un único campo con
   `autocomplete="one-time-code"` y aviso de seguridad.
-- **Mis turnos**: "Tu próximo turno" es la primera cita futura; el resto va en "Otras
-  solicitudes" con "Gestionar". Reprogramar y cancelar siguen usando los mismos enlaces y POST
-  con token.
+- **Mis turnos**: "Tu próximo turno" es la primera cita futura; las demás citas futuras van en
+  "Más adelante" y las que ya pasaron en "Turnos pasados", plegado y de la más nueva a la más
+  vieja. El acceso temporal se avisa una sola vez, junto al título. Los enlaces y POST con
+  permiso de un solo uso no cambian.
+- **Cambiar horario**: usa el mismo calendario (`includes/public_date_picker.html`), los mismos
+  horarios y el mismo script que la reserva (`public-booking.js`). El horario elegido se guarda en
+  el campo `hora_inicio` y se envía por POST; el servidor vuelve a validarlo. Sin JavaScript quedan
+  la fecha y la lista nativas.
 
 ## Decisiones sobre textos
 
@@ -88,11 +95,10 @@ Ningún texto promete algo que el backend no hace:
 
 ## Accesibilidad
 
-Criterios del SPEC verificados con axe-core 4.10 (WCAG 2.0/2.1/2.2 A y AA más best practices)
-en todas las pantallas públicas a 1440 x 900 y 390 x 844, incluidos estados con errores y
-detalles abiertos: sin violaciones de contraste, nombres, roles ni tamaño de objetivos. La única
-observación restante proviene de `includes/messages.html` (compartido con el panel interno), que
-usa `role="status"` en un `li`.
+Verificado con axe-core 4.14 (WCAG 2.0/2.1/2.2 A y AA más best practices) en las pantallas
+públicas y del panel a 1440 x 900 y 390 x 844, incluidos estados con errores y detalles abiertos:
+sin observaciones. El recorrido con Tab se hizo aparte, porque axe no detecta el foco tapado: las
+barras fijas inferiores reservan su alto con `scroll-padding-bottom`.
 
 ## Validación y capturas
 

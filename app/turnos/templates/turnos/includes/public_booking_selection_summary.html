@@ -6,8 +6,8 @@
                 <dt>Profesional</dt>
                 <dd data-summary-professional>{% if odontologo %}{{ odontologo.nombre_completo }}{% else %}Sin elegir{% endif %}</dd>
             </div>
-            {% if smart_scheduling_enabled %}
-                <div>
+            {% if motivos_habilitados %}
+                <div data-summary-service-row{% if not mostrar_motivos %} hidden{% endif %}>
                     <dt>Motivo</dt>
                     <dd data-summary-service>{% if tipo_turno %}{{ tipo_turno.nombre }}{% else %}Sin elegir{% endif %}</dd>
                 </div>
@@ -22,7 +22,7 @@
             </div>
             <div>
                 <dt>Duración</dt>
-                <dd data-summary-duration>{% if duracion_atencion_minutos %}{{ duracion_atencion_minutos }} minutos{% elif not smart_scheduling_enabled %}30 minutos{% else %}Sin elegir{% endif %}</dd>
+                <dd data-summary-duration>{% if duracion_atencion_minutos %}{{ duracion_atencion_minutos }} minutos{% else %}Sin elegir{% endif %}</dd>
             </div>
         </dl>
 

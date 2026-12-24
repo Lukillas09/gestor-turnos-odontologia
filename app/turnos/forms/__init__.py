@@ -8,7 +8,6 @@ from .public_access import (
     VerificacionAccesoPublicoTurnosForm,
 )
 from .solicitudes_publicas import (
-    DURACION_SOLICITUD_PUBLICA_MINUTOS,
     MENSAJE_EMAIL_PUBLICO_REQUERIDO,
     RechazoSolicitudTurnoPublicaForm,
     RevisionSolicitudTurnoPublicaForm,
@@ -17,14 +16,11 @@ from .solicitudes_publicas import (
     SolicitudTurnoPublicaForm,
 )
 from .tipos_turno import (
-    ConfiguracionAgendaInteligenteForm,
-    ConfiguracionAgendaOdontologoForm,
     TipoTurnoForm,
     TipoTurnoOdontologoForm,
     TipoTurnoOdontologoSimplificadoForm,
 )
 from .turnos import (
-    DURACIONES_CONFIRMACION_TURNO,
     ConfirmacionTurnoForm,
     HorariosDisponiblesFormMixin,
     TurnoCreateForm,
@@ -39,10 +35,6 @@ __all__ = [
     "AgendaFiltroForm",
     "CancelacionAccesoPublicoTurnoForm",
     "ConfirmacionTurnoForm",
-    "ConfiguracionAgendaInteligenteForm",
-    "ConfiguracionAgendaOdontologoForm",
-    "DURACION_SOLICITUD_PUBLICA_MINUTOS",
-    "DURACIONES_CONFIRMACION_TURNO",
     "ExcepcionAgendaForm",
     "HorarioDisponibleChoiceField",
     "HorariosDisponiblesFormMixin",
