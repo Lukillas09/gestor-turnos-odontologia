@@ -699,6 +699,11 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         self.page.locator(".public-topbar.is-hidden").wait_for(state="attached")
         self.page.mouse.wheel(0, -200)
         self.page.locator(".public-topbar:not(.is-hidden)").wait_for()
+        # Lejos del inicio, la barra tiene que quedar en pantalla y no solo perder la clase.
+        self.page.wait_for_function(
+            "window.scrollY > 200 && "
+            "document.querySelector('.public-topbar').getBoundingClientRect().top === 0"
+        )
 
         self.page.locator(".public-home-final-card").scroll_into_view_if_needed()
         self.page.locator(".public-home-final-card:not(.is-waiting)").wait_for()
