@@ -909,9 +909,11 @@ class ReservaConMotivoUiPublicaTests(TestCase):
         )
         lejano = self.hoy + timedelta(days=40)
         self.bloquear_dias(lejano, lejano)
-        # Hoy se queda sin horarios al pasar el cierre: se bloquea para no depender de la hora.
-        self.bloquear_dias(self.hoy, self.hoy)
-        esperados = [self.hoy.isoformat(), lejano.isoformat()]
+        # El primer día se queda sin horarios al pasar el cierre: se bloquea para no depender de la
+        # hora. De noche, la anticipación mínima hace que ese primer día sea mañana.
+        primero = obtener_rango_reserva_publica().fecha_minima
+        self.bloquear_dias(primero, primero)
+        esperados = [primero.isoformat(), lejano.isoformat()]
 
         dias = self.consultar_json(self.fecha)["dias_sin_horarios"]
 

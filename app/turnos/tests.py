@@ -3623,7 +3623,8 @@ class SolicitudTurnoPublicaTests(TestCase):
         pasado = Turno.objects.create(
             paciente=paciente,
             odontologo=self.odontologo,
-            fecha=timezone.localdate() - timedelta(days=2),
+            # Siempre pasado y laboral, sea cual sea el día en que corre el test.
+            fecha=obtener_fecha_laboral_futura() - timedelta(days=7),
             hora_inicio=time(9, 0),
             duracion_minutos=30,
             estado=Turno.Estado.CONFIRMADO,
