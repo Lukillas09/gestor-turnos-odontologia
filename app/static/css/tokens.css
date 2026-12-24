@@ -67,11 +67,15 @@
     --shadow-overlay: 0 28px 80px rgba(22, 41, 31, 0.24);
     --shadow: var(--shadow-xs);
 
-    --motion-instant: 80ms;
-    --motion-fast: 120ms;
-    --motion-normal: 180ms;
-    --motion-slow: 260ms;
-    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    /* Tocar, pasar el mouse, abrir y cambiar de lugar; la última es solo para las entradas de la web pública. */
+    --motion-instant: 140ms;
+    --motion-fast: 220ms;
+    --motion-normal: 320ms;
+    --motion-slow: 550ms;
+    --motion-reveal: 1100ms;
+    --ease-standard: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-reveal: cubic-bezier(0.33, 0.2, 0.2, 1);
     --ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
 
     --z-base: 0;

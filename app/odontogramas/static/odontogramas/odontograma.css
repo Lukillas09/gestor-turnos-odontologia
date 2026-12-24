@@ -154,10 +154,10 @@
     stroke-width: 1.7;
     cursor: pointer;
     transition:
-        fill 160ms ease,
-        stroke 160ms ease,
-        filter 160ms ease,
-        transform 160ms ease;
+        fill var(--motion-fast) ease,
+        stroke var(--motion-fast) ease,
+        filter var(--motion-fast) ease,
+        transform var(--motion-fast) ease;
 }
 
 .tooth-face:hover,

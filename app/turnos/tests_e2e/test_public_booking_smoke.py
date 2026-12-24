@@ -123,6 +123,11 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
             return
         if os.environ.get("CAPTURE_UI_FULL_PAGE") == "1":
             self.page.evaluate("window.scrollTo(0, 0)")
+            # La captura completa no hace scroll: muestra lo que aparecería al bajar.
+            self.page.evaluate(
+                "document.querySelectorAll('.is-waiting')"
+                ".forEach((bloque) => bloque.classList.remove('is-waiting'))"
+            )
         self.page.mouse.move(0, 0)
         self.page.wait_for_timeout(450)
         SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -683,6 +688,25 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
                     guardar.click()
                     self.page.get_by_text("Cambiamos el horario de tu turno.").wait_for()
                     self.assertIn(nuevo, self.page.locator(".public-mine-time").inner_text())
+
+    def test_portada_esconde_la_barra_al_bajar_y_muestra_los_bloques_al_llegar(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.goto(f"{self.live_server_url}{reverse('landing_publica')}")
+        self.page.locator(".public-home-final-card.is-waiting").wait_for(state="attached")
+
+        self.page.mouse.move(195, 400)
+        self.page.mouse.wheel(0, 900)
+        self.page.locator(".public-topbar.is-hidden").wait_for(state="attached")
+        self.page.mouse.wheel(0, -200)
+        self.page.locator(".public-topbar:not(.is-hidden)").wait_for()
+
+        self.page.locator(".public-home-final-card").scroll_into_view_if_needed()
+        self.page.locator(".public-home-final-card:not(.is-waiting)").wait_for()
+
+        # Con el teclado, la barra vuelve apenas recibe el foco.
+        self.page.locator(".public-topbar.is-hidden").wait_for(state="attached")
+        self.page.locator(".public-brand").focus()
+        self.page.locator(".public-topbar:not(.is-hidden)").wait_for()
 
     def test_landing_autenticada_conserva_shell_publico(self):
         self.page.set_viewport_size({"width": 390, "height": 844})

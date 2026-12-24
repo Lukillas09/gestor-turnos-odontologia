@@ -71,7 +71,7 @@ button,
 .button:active,
 button:active,
 .button-icon:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
 }
 
 .button-large {
@@ -271,7 +271,7 @@ button:active,
     content: "";
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
     transform: translateX(-100%);
-    animation: ui-shimmer 1.25s ease-in-out infinite;
+    animation: ui-shimmer 1.8s ease-in-out infinite;
 }
 
 .ui-skeleton-line {

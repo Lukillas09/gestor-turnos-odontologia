@@ -76,18 +76,51 @@
 
     <section class="public-home-band public-home-how" aria-labelledby="how-title">
         <h2 id="how-title">Cómo pedir tu turno</h2>
+        {# Cada paso muestra una miniatura de la pantalla real; es decorativa y el texto la explica. #}
         <ol class="public-home-steps">
             <li>
-                <strong>Elegí el profesional</strong>
-                <p>Si ofrece varios motivos de consulta, elegís también el tuyo.</p>
+                <div class="public-home-step">
+                    <div class="public-home-step-view" aria-hidden="true">
+                        {% for profesional in odontologos_publicos|slice:":2" %}
+                            <span class="public-home-step-person{% if forloop.first %} is-picked{% endif %}">
+                                <span class="public-home-step-avatar">{% if profesional.foto_perfil_url %}<img src="{{ profesional.foto_perfil_url }}" alt="" loading="lazy" style="object-position: {{ profesional.foto_object_position }};">{% else %}{{ profesional.nombre_completo|first|upper }}{% endif %}</span>
+                                <span class="public-home-step-name">{{ profesional.nombre_completo }}</span>
+                                {% if forloop.first %}<span class="public-home-step-check">{% include "includes/icon.html" with name="check" %}</span>{% endif %}
+                            </span>
+                        {% empty %}
+                            <span class="public-home-step-person is-picked">
+                                <span class="public-home-step-avatar">{% include "includes/icon.html" with name="user" %}</span>
+                                <span class="public-home-step-name">Tu profesional</span>
+                                <span class="public-home-step-check">{% include "includes/icon.html" with name="check" %}</span>
+                            </span>
+                        {% endfor %}
+                    </div>
+                    <strong>Elegí el profesional</strong>
+                    <p>Si ofrece varios motivos de consulta, elegís también el tuyo.</p>
+                </div>
             </li>
             <li>
-                <strong>Elegí día y horario</strong>
-                <p>Ves solo los horarios disponibles.</p>
+                <div class="public-home-step">
+                    <div class="public-home-step-view" aria-hidden="true">
+                        <span class="public-home-step-days"><span>Lun</span><span>Mar</span><span class="is-picked">Mié</span><span>Jue</span><span>Vie</span></span>
+                        <span class="public-home-step-times"><span>09:00</span><span class="is-picked">10:30</span><span>11:15</span><span>15:00</span><span>16:30</span><span>17:15</span></span>
+                    </div>
+                    <strong>Elegí día y horario</strong>
+                    <p>Ves solo los horarios disponibles.</p>
+                </div>
             </li>
             <li>
-                <strong>Enviá y esperá la confirmación</strong>
-                <p>El consultorio revisa tu solicitud y te avisa por email cuando la confirma.</p>
+                <div class="public-home-step">
+                    <div class="public-home-step-view" aria-hidden="true">
+                        <span class="public-home-step-mail">
+                            <span class="public-home-step-avatar">{% include "includes/icon.html" with name="mail" %}</span>
+                            <span class="public-home-step-name">Turno confirmado<small>Mié 10:30</small></span>
+                            <span class="public-home-step-check">{% include "includes/icon.html" with name="check" %}</span>
+                        </span>
+                    </div>
+                    <strong>Enviá y esperá la confirmación</strong>
+                    <p>El consultorio revisa tu solicitud y te avisa por email cuando la confirma.</p>
+                </div>
             </li>
         </ol>
     </section>
@@ -97,18 +130,28 @@
         <section class="public-home-section public-home-info" aria-labelledby="info-title">
             <div class="public-home-info-main">
                 <h2 id="info-title">Dónde estamos y cómo contactarnos</h2>
-                <div class="public-home-info-actions">
-                    {% if config.whatsapp_url and config.mostrar_whatsapp %}<a class="button public-home-whatsapp" href="{{ config.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% include "includes/icon.html" with name="whatsapp" %} WhatsApp<span class="sr-only"> (abre en otra pestaña)</span></a>{% endif %}
-                    {% if config.direccion_completa and config.mostrar_direccion %}<a class="button public-outline-button" href="https://www.google.com/maps/search/?api=1&amp;query={{ config.direccion_completa|urlencode }}" target="_blank" rel="noopener noreferrer">Cómo llegar<span class="sr-only"> (abre Google Maps en otra pestaña)</span></a>{% endif %}
-                </div>
+                <dl class="public-home-contact">
+                    {% if config.direccion_completa and config.mostrar_direccion %}<div><dt>Dirección</dt><dd>{{ config.direccion_completa }}</dd></div>{% endif %}
+                    {% if config.horario_atencion and config.mostrar_horario_atencion %}<div><dt>Horarios de atención</dt><dd>{{ config.horario_atencion|linebreaksbr }}</dd></div>{% endif %}
+                    {% if config.telefono and config.mostrar_telefono %}<div><dt>Teléfono</dt><dd><a href="tel:{{ config.telefono }}">{{ config.telefono }}</a></dd></div>{% endif %}
+                    {% if config.email and config.mostrar_email %}<div><dt>Email</dt><dd><a href="mailto:{{ config.email }}">{{ config.email }}</a></dd></div>{% endif %}
+                    {% if config.politica_cancelacion %}<div><dt>Cancelaciones</dt><dd>{{ config.politica_cancelacion|linebreaksbr }}</dd></div>{% endif %}
+                </dl>
+                {% if config.whatsapp_url and config.mostrar_whatsapp %}<a class="button button-large public-primary-button public-home-whatsapp" href="{{ config.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{% include "includes/icon.html" with name="whatsapp" %} Escribinos por WhatsApp<span class="sr-only"> (abre en otra pestaña)</span></a>{% endif %}
             </div>
-            <dl class="public-home-contact">
-                {% if config.direccion_completa and config.mostrar_direccion %}<div><dt>Dirección</dt><dd>{{ config.direccion_completa }}</dd></div>{% endif %}
-                {% if config.horario_atencion and config.mostrar_horario_atencion %}<div><dt>Horarios de atención</dt><dd>{{ config.horario_atencion|linebreaksbr }}</dd></div>{% endif %}
-                {% if config.telefono and config.mostrar_telefono %}<div><dt>Teléfono</dt><dd><a href="tel:{{ config.telefono }}">{{ config.telefono }}</a></dd></div>{% endif %}
-                {% if config.email and config.mostrar_email %}<div><dt>Email</dt><dd><a href="mailto:{{ config.email }}">{{ config.email }}</a></dd></div>{% endif %}
-                {% if config.politica_cancelacion %}<div><dt>Cancelaciones</dt><dd>{{ config.politica_cancelacion|linebreaksbr }}</dd></div>{% endif %}
-            </dl>
+            {% if config.direccion_completa and config.mostrar_direccion %}
+                <div class="public-home-place">
+                    <iframe class="public-home-map" src="https://www.google.com/maps?q={{ config.direccion_completa|urlencode }}&amp;z=16&amp;hl=es&amp;output=embed" title="Mapa con la ubicación del consultorio" loading="lazy" allowfullscreen></iframe>
+                    <div class="public-home-place-copy">
+                        <h3>{{ config.nombre_comercial }}</h3>
+                        <p>{{ config.direccion_completa }}</p>
+                        <div class="public-home-place-actions">
+                            <a class="button public-primary-button" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ config.direccion_completa|urlencode }}" target="_blank" rel="noopener noreferrer">Cómo llegar<span class="sr-only"> (abre Google Maps en otra pestaña)</span></a>
+                            <a class="button public-outline-button" href="https://www.google.com/maps/search/?api=1&amp;query={{ config.direccion_completa|urlencode }}" target="_blank" rel="noopener noreferrer">Ver en Google Maps<span class="sr-only"> (abre en otra pestaña)</span></a>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
         </section>
     {% endif %}
     {% endwith %}

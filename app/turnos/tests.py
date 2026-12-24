@@ -1227,6 +1227,11 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertContains(response, "Lunes a viernes de 9 a 18")
         self.assertContains(response, 'href="tel:261 555 0101"', count=1)
         self.assertContains(response, "https://www.google.com/maps/search/?api=1&amp;query=Av.")
+        self.assertContains(response, "https://www.google.com/maps/dir/?api=1&amp;destination=Av.")
+        self.assertContains(
+            response,
+            'src="https://www.google.com/maps?q=Av.%20Siempre%20Viva%20742%2C%20San%20Rafael&amp;',
+        )
         self.assertContains(response, "&middot; San Rafael")
         self.assertContains(response, "¿Listo para tu próxima visita?")
         self.assertContains(response, 'class="public-home-sticky-cta"')
@@ -1237,6 +1242,8 @@ class SolicitudTurnoPublicaTests(TestCase):
         configuracion.save()
 
         response = self.client.get(reverse("landing_publica"))
+
+        self.assertNotContains(response, "google.com/maps")
 
         self.assertNotContains(response, "Cómo llegar")
         self.assertNotContains(response, "Av. Siempre Viva")
@@ -1915,6 +1922,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertNotContains(response, "public-benefits")
         self.assertNotContains(response, "public-more-slots")
         self.assertContains(response, "Paso 1 de 3")
+        self.assertContains(response, "public-progress is-advancing")
         self.assertContains(response, 'aria-current="step"')
         self.assertContains(response, "Seleccionar odontólogo")
         self.assertContains(response, "Elegí un odontólogo para ver los horarios disponibles.")

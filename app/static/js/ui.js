@@ -6,8 +6,15 @@
 
         if (close) {
             const message = close.closest("[data-message]");
-            if (message) {
+            if (message && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
                 message.remove();
+            } else if (message) {
+                message.animate(
+                    { opacity: 0, marginBottom: `-${message.offsetHeight}px` },
+                    { duration: 320, easing: "ease", fill: "forwards" }
+                ).onfinish = function () {
+                    message.remove();
+                };
             }
         }
 

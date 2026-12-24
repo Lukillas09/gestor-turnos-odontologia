@@ -402,6 +402,16 @@
         }
     }
 
+    function enter(element, from, delay) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+        element.animate(
+            [{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }],
+            { duration: 550, delay: delay || 0, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)", fill: "backwards" }
+        );
+    }
+
     function renderDateStrip(days) {
         if (!days || days.length === 0) {
             return "";
@@ -475,7 +485,9 @@
             ${renderSelectedDate(data.fecha)}
             ${groups || renderNoSlots(data)}
         `;
-        results.animate({ opacity: [0, 1] }, 160);
+        results.querySelectorAll(".public-slot-group, .public-booking-empty").forEach(function (group, index) {
+            enter(group, "translateY(16px)", index * 90);
+        });
     }
 
     function renderAvailability(data) {
@@ -697,10 +709,12 @@
         calendarPrevious.addEventListener("click", function () {
             calendarVisibleMonth = addMonths(calendarVisibleMonth, -1);
             renderCalendar();
+            enter(calendarDays, "translateX(-24px)");
         });
         calendarNext.addEventListener("click", function () {
             calendarVisibleMonth = addMonths(calendarVisibleMonth, 1);
             renderCalendar();
+            enter(calendarDays, "translateX(24px)");
         });
         calendarDays.addEventListener("click", function (event) {
             const day = event.target.closest("[data-public-calendar-day]");

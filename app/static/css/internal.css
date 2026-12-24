@@ -477,7 +477,7 @@
     padding: 18px;
     background: var(--surface);
     box-shadow: var(--shadow);
-    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 
 .patient-list-card:hover,
@@ -638,9 +638,9 @@
     font-weight: 800;
     text-decoration: none;
     transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        color 160ms ease;
+        background-color var(--motion-fast) ease,
+        border-color var(--motion-fast) ease,
+        color var(--motion-fast) ease;
 }
 
 .quick-filter-pill:hover,

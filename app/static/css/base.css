@@ -460,19 +460,19 @@ button,
 .dashboard-panel-link,
 .public-slot-button {
     transition:
-        background-color 160ms ease,
-        border-color 160ms ease,
-        box-shadow 160ms ease,
-        color 160ms ease,
-        transform 160ms ease;
+        background-color var(--motion-fast) ease,
+        border-color var(--motion-fast) ease,
+        box-shadow var(--motion-fast) ease,
+        color var(--motion-fast) ease,
+        transform var(--motion-fast) ease;
 }
 
 .card-hover {
     transition:
-        border-color 180ms ease,
-        box-shadow 180ms ease,
-        transform 180ms ease,
-        background-color 180ms ease;
+        border-color var(--motion-normal) ease,
+        box-shadow var(--motion-normal) ease,
+        transform var(--motion-normal) ease,
+        background-color var(--motion-normal) ease;
 }
 
 .card-hover:hover,

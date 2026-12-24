@@ -930,8 +930,8 @@ a.public-progress-label:hover {
 
 .public-home-team-card {
     transition:
-        box-shadow 180ms ease,
-        border-color 180ms ease;
+        box-shadow var(--motion-normal) ease,
+        border-color var(--motion-normal) ease;
 }
 
 .public-home-team-card:hover {
@@ -977,9 +977,19 @@ a.public-progress-label:hover {
 
 .public-home-reasons li {
     border-bottom: 1px solid var(--public-border);
+    position: relative;
+    isolation: isolate;
+    transition: border-color var(--motion-fast) ease;
+}
+
+/* La línea de abajo se apaga: asomaría por debajo de la tarjeta adelantada. */
+.public-home-reasons li:has(a:focus-visible) {
+    z-index: 1;
+    border-color: transparent;
 }
 
 .public-home-reasons a {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto 24px;
     align-items: center;
@@ -987,12 +997,37 @@ a.public-progress-label:hover {
     padding: 24px 0;
     color: var(--public-text);
     text-decoration: none;
+    transition: transform var(--motion-slow) var(--ease-standard);
 }
 
-.public-home-reasons a:hover strong {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 5px;
+/* Al pasar el mouse, la fila se adelanta y su tarjeta se abre en círculo desde el centro. */
+.public-home-reasons a::before {
+    content: "";
+    position: absolute;
+    inset: -1px max(-20px, -1.2vw);
+    z-index: -1;
+    border-radius: 20px;
+    background: var(--public-accent-soft);
+    box-shadow: 0 18px 40px rgba(31, 74, 59, 0.28);
+    clip-path: circle(0 at 50% 50%);
+    opacity: 0;
+    transition:
+        clip-path var(--motion-normal) var(--ease-standard),
+        opacity var(--motion-normal) ease;
+}
+
+.public-home-reasons a:focus-visible {
+    z-index: 1;
+    transform: translateY(-3px) scale(1.015);
+}
+
+/* Más de 71 %: el círculo tiene que pasar las esquinas y dejar ver la sombra. */
+.public-home-reasons a:focus-visible::before {
+    clip-path: circle(90% at 50% 50%);
+    opacity: 1;
+    transition:
+        clip-path 700ms var(--ease-reveal),
+        opacity var(--motion-instant) ease;
 }
 
 .public-home-reasons + .public-home-team {
@@ -1015,116 +1050,319 @@ a.public-progress-label:hover {
 
 .public-home-reasons .ui-icon {
     color: var(--public-accent);
+    transition: transform var(--motion-normal) var(--ease-standard);
 }
 
-.public-home-how {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    gap: 32px;
+@media (hover: hover) {
+    /* Se activa desde el li, que no se mueve: si no, el borde de la fila se escaparía del mouse. */
+    .public-home-reasons li:hover {
+        z-index: 1;
+        border-color: transparent;
+    }
+
+    .public-home-reasons li:hover a {
+        z-index: 1;
+        transform: translateY(-3px) scale(1.015);
+    }
+
+    .public-home-reasons li:hover a::before {
+        clip-path: circle(90% at 50% 50%);
+        opacity: 1;
+        transition:
+            clip-path 700ms var(--ease-reveal),
+            opacity var(--motion-instant) ease;
+    }
+
+    .public-home-reasons li:hover a .ui-icon {
+        transform: translateX(6px);
+    }
 }
 
-/* La línea del logo une los pasos. */
+@media (prefers-reduced-motion: reduce) {
+    .public-home-reasons li:hover a,
+    .public-home-reasons a:focus-visible,
+    .public-home-reasons li:hover a .ui-icon {
+        transform: none;
+    }
+}
+
+/* La línea del logo une los pasos: horizontal en pantallas anchas, vertical en celular. */
 .public-home-steps {
-    margin: 0;
+    --globo: 52px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    margin: 48px 0 0;
     padding: 0;
     list-style: none;
     counter-reset: paso;
 }
 
-.public-home-steps li {
+.public-home-steps > li {
     position: relative;
-    padding: 0 0 36px 72px;
+    display: grid;
+    grid-template-rows: var(--globo) 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
     counter-increment: paso;
 }
 
-.public-home-steps li:last-child {
-    padding-bottom: 0;
+/* border-box: sin eso el borde agranda el globo y la línea queda corrida. */
+.public-home-steps > li::before,
+.public-home-steps > li::after {
+    box-sizing: border-box;
 }
 
-.public-home-steps li::before {
+.public-home-steps > li::before {
     content: counter(paso);
-    width: 44px;
-    height: 44px;
-    position: absolute;
-    top: 0;
-    left: 0;
+    width: var(--globo);
+    height: var(--globo);
     display: grid;
     place-items: center;
+    justify-self: center;
     border: 2px solid var(--public-trazo);
     border-radius: 50%;
+    background: var(--public-surface);
     color: var(--public-text);
     font-family: var(--public-font-serif);
-    font-size: 1.25rem;
+    font-size: 1.375rem;
+    line-height: 1;
 }
 
-.public-home-steps li:not(:last-child)::after {
+.public-home-steps > li:not(:last-child)::after {
     content: "";
-    width: 2px;
+    height: 2px;
     position: absolute;
-    top: 44px;
-    bottom: 0;
-    left: 21px;
+    top: calc(var(--globo) / 2 - 1px);
+    right: calc(var(--globo) / 2 - 50% - 32px);
+    left: calc(50% + var(--globo) / 2);
     background: var(--public-trazo);
+    transform-origin: left;
 }
 
-.public-home-steps strong {
+.public-home-step {
+    border: 1px solid var(--public-border);
+    border-radius: 28px;
+    padding: 12px 12px 24px;
+    background: var(--public-surface);
+}
+
+.public-home-step strong,
+.public-home-step p {
     display: block;
-    padding-top: 8px;
+    padding-inline: 12px;
+}
+
+.public-home-step strong {
+    margin-top: 20px;
     font-size: 1.1875rem;
     font-weight: 600;
 }
 
-.public-home-steps p {
+.public-home-step p {
     margin: 4px 0 0;
     color: var(--public-muted);
 }
 
+.public-home-step-view {
+    height: 176px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 18px;
+    padding: 16px;
+    background: var(--public-accent-soft);
+    font-size: 0.875rem;
+}
+
+.public-home-step-person,
+.public-home-step-mail {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1.5px solid transparent;
+    border-radius: 16px;
+    padding: 10px 12px;
+    background: var(--public-surface);
+}
+
+.public-home-step-person.is-picked {
+    border-color: var(--public-accent);
+}
+
+.public-home-step-avatar,
+.public-home-step-check {
+    flex: none;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 50%;
+}
+
+.public-home-step-avatar {
+    width: 38px;
+    height: 38px;
+    background: var(--public-surface-soft);
+    color: var(--public-accent);
+    font-family: var(--public-font-serif);
+    font-size: 1.125rem;
+}
+
+.public-home-step-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.public-home-step-avatar .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+
+.public-home-step-check {
+    width: 24px;
+    height: 24px;
+    background: var(--public-accent);
+    color: #ffffff;
+}
+
+.public-home-step-check .ui-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.public-home-step-name {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.public-home-step-name small {
+    display: block;
+    color: var(--public-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.public-home-step-mail {
+    padding-block: 18px;
+    box-shadow: 0 14px 30px rgba(31, 74, 59, 0.16);
+}
+
+.public-home-step-days,
+.public-home-step-times {
+    display: grid;
+    gap: 6px;
+    text-align: center;
+}
+
+.public-home-step-days {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    color: var(--public-muted);
+}
+
+.public-home-step-times {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.public-home-step-days > span,
+.public-home-step-times > span {
+    border-radius: 12px;
+    padding: 8px 0;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.public-home-step-times > span {
+    background: var(--public-surface);
+    font-weight: 500;
+}
+
+.public-home-step-days > .is-picked,
+.public-home-step-times > .is-picked {
+    background: var(--public-accent);
+    color: #ffffff;
+}
+
 .public-home-info {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
     align-items: start;
-    gap: 32px;
+    gap: 72px;
 }
 
 .public-home-info + .public-home-final {
     padding-top: 0;
 }
 
-.public-home-info-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 24px;
-}
-
 .public-home-contact {
-    margin: 0;
+    margin: 32px 0 0;
 }
 
 .public-home-contact > div {
     display: grid;
-    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
-    gap: 4px 24px;
-    border-bottom: 1px solid var(--public-border);
-    padding: 16px 0;
-}
-
-.public-home-contact > div:first-child {
-    padding-top: 0;
+    grid-template-columns: 168px minmax(0, 1fr);
+    gap: 2px 20px;
+    padding: 9px 0;
 }
 
 .public-home-contact dt {
-    color: var(--public-muted);
+    font-weight: 600;
 }
 
 .public-home-contact dd {
     margin: 0;
+    color: var(--public-muted);
     overflow-wrap: anywhere;
 }
 
 .public-home-contact a {
     color: var(--public-text);
     text-underline-offset: 3px;
+}
+
+.public-home-place {
+    overflow: hidden;
+    border: 1px solid var(--public-border);
+    border-radius: 32px;
+    background: var(--public-surface);
+}
+
+.public-home-map {
+    width: 100%;
+    height: 420px;
+    display: block;
+    border: 0;
+    border-bottom: 1px solid var(--public-border);
+    background: var(--public-surface-soft);
+}
+
+.public-home-place-copy {
+    padding: 24px 28px 28px;
+}
+
+.public-home-place-copy h3 {
+    margin: 0;
+    font-family: var(--public-font-serif);
+    font-size: 1.5rem;
+    font-weight: 500;
+}
+
+.public-home-place-copy p {
+    margin: 4px 0 0;
+    color: var(--public-muted);
+}
+
+.public-home-place-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
 }
 
 .public-home-team-grid {
@@ -1190,16 +1428,15 @@ a.public-progress-label:hover {
 }
 
 .public-home-whatsapp {
-    border-color: var(--public-green-soft);
-    border-radius: var(--radius-pill);
-    background: var(--public-green-soft);
-    color: var(--public-green-ink);
+    min-height: 54px;
+    margin-top: 28px;
+    padding-inline: 1.75rem;
 }
 
-.public-home-whatsapp:hover {
-    border-color: var(--public-green);
-    background: var(--public-green-soft);
-    color: var(--public-green-ink);
+.public-home-whatsapp .ui-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-block: -0.125rem;
 }
 
 .public-home-final-card {
@@ -1392,8 +1629,8 @@ a.public-progress-label:hover {
     font: inherit;
     cursor: pointer;
     transition:
-        border-color 160ms ease,
-        background-color 160ms ease;
+        border-color var(--motion-fast) ease,
+        background-color var(--motion-fast) ease;
 }
 
 .public-pick .public-professional-option:hover,
@@ -1467,7 +1704,11 @@ a.public-progress-label:hover {
     border-radius: 50%;
     background: var(--public-accent);
     color: #ffffff;
-    visibility: hidden;
+    opacity: 0;
+    transform: scale(0.8);
+    transition:
+        opacity var(--motion-fast) var(--ease-standard),
+        transform var(--motion-normal) var(--ease-standard);
 }
 
 .public-professional-option-check .ui-icon {
@@ -1476,7 +1717,8 @@ a.public-progress-label:hover {
 }
 
 .public-professional-option[aria-checked="true"] .public-professional-option-check {
-    visibility: visible;
+    opacity: 1;
+    transform: none;
 }
 
 .public-service-picker {
@@ -1633,6 +1875,9 @@ a.public-progress-label:hover {
     font-size: 0.9375rem;
     font-weight: 600;
     cursor: pointer;
+    transition:
+        background-color var(--motion-fast) ease,
+        color var(--motion-fast) ease;
 }
 
 .public-calendar-day.is-outside {
@@ -1932,7 +2177,7 @@ a.public-progress-label:hover {
 
 .public-whatsapp-help {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 14px;
     border-radius: 20px;
     padding: 20px 22px;
@@ -1943,8 +2188,13 @@ a.public-progress-label:hover {
 }
 
 .public-whatsapp-help-icon {
+    display: flex;
     flex: none;
-    color: var(--public-green-ink);
+}
+
+.public-whatsapp-help-icon .ui-icon {
+    width: 2rem;
+    height: 2rem;
 }
 
 .public-whatsapp-help strong {
@@ -2999,6 +3249,7 @@ a.public-progress-label:hover {
 .public-mine-past > summary .ui-icon {
     width: 18px;
     height: 18px;
+    transition: transform var(--motion-normal) var(--ease-standard);
 }
 
 .public-mine-past[open] > summary .ui-icon {
@@ -3065,4 +3316,24 @@ a.public-progress-label:hover {
     padding: 20px 24px;
     background: var(--public-surface-soft);
     color: var(--public-muted);
+}
+
+/* Al cambiar de página, la web pública funde una con otra y la barra queda quieta. */
+@view-transition {
+    navigation: auto;
+}
+
+.public-topbar {
+    view-transition-name: public-topbar;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: var(--motion-normal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
 }

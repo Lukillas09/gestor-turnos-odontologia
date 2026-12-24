@@ -1020,8 +1020,8 @@
     font-size: 1rem;
     font-weight: 600;
     text-decoration: none;
-    transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease,
-        transform 160ms ease;
+    transition: border-color var(--motion-fast) ease, background var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+        transform var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-primary-action .ui-icon {
@@ -1070,7 +1070,7 @@
     box-shadow: 0 8px 22px rgba(22, 41, 31, 0.045);
     color: var(--text);
     text-decoration: none;
-    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 
 .internal-shell .patient-metric-card:hover,
@@ -1166,7 +1166,7 @@
     border-radius: 7px;
     background: var(--surface);
     color: var(--muted);
-    transition: border-color 160ms ease, box-shadow 160ms ease;
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-search:focus-within {
@@ -1231,7 +1231,7 @@
 
 .internal-shell .patient-directory-filters summary .ui-icon:last-child {
     width: 0.85rem;
-    transition: transform 160ms ease;
+    transition: transform var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-filters[open] summary .ui-icon:last-child {
@@ -1375,7 +1375,7 @@
     content: "";
     transform: scaleX(0);
     background: var(--primary);
-    transition: transform 160ms ease;
+    transition: transform var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-tabs a:hover,
@@ -1426,7 +1426,7 @@
     border-radius: 8px;
     background: var(--surface);
     box-shadow: 0 4px 12px rgba(22, 41, 31, 0.025);
-    transition: border-color 160ms ease, box-shadow 160ms ease;
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-row:hover,
@@ -1641,7 +1641,7 @@
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
-    transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    transition: border-color var(--motion-fast) ease, background var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
 .internal-shell .patient-directory-actions a:hover,
@@ -2531,7 +2531,7 @@
     border-radius: 8px;
     background: var(--surface);
     box-shadow: 0 10px 26px rgba(22, 41, 31, 0.045);
-    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 
 .internal-shell .clinical-turnos .turno-list-v2 .turno-list-card:hover {

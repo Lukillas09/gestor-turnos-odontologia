@@ -284,6 +284,15 @@
     .public-home-band {
         padding: 64px 0;
     }
+
+    .public-home-info {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 48px;
+    }
+
+    .public-home-step-view {
+        padding: 12px;
+    }
 }
 
 @media (max-width: 767px) {
@@ -292,10 +301,35 @@
         padding: var(--space-5) 0 0;
     }
 
-    .public-home-hero,
-    .public-home-how,
-    .public-home-info {
+    .public-home-hero {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .public-home-steps {
+        --globo: 40px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+        margin-top: 28px;
+    }
+
+    .public-home-steps > li {
+        grid-template-rows: none;
+        grid-template-columns: var(--globo) minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .public-home-steps > li::before {
+        font-size: 1.125rem;
+    }
+
+    .public-home-steps > li:not(:last-child)::after {
+        width: 2px;
+        height: auto;
+        top: var(--globo);
+        right: auto;
+        bottom: -24px;
+        left: calc(var(--globo) / 2 - 1px);
+        transform-origin: top;
     }
 
     .public-home-trazo {
@@ -333,9 +367,35 @@
         grid-row: 1 / span 3;
     }
 
+    .public-home-info {
+        gap: 40px;
+    }
+
+    .public-home-contact {
+        margin-top: 20px;
+    }
+
     .public-home-contact > div {
         grid-template-columns: minmax(0, 1fr);
-        padding: 12px 0;
+        padding: 8px 0;
+    }
+
+    .public-home-whatsapp,
+    .public-home-place-actions .button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .public-home-place {
+        border-radius: 24px;
+    }
+
+    .public-home-map {
+        height: 320px;
+    }
+
+    .public-home-place-copy {
+        padding: 20px;
     }
 
     .public-home-actions {
