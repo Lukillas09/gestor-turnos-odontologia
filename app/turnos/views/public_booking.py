@@ -815,8 +815,8 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
     @staticmethod
     def _agregar_errores_de_validacion(form, error):
         if hasattr(error, "message_dict"):
-            for field, messages in error.message_dict.items():
-                form.add_error(field if field in form.fields else None, messages)
+            for field, errores in error.message_dict.items():
+                form.add_error(field if field in form.fields else None, errores)
         else:
             form.add_error(None, error)
 
