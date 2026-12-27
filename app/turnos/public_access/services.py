@@ -100,27 +100,35 @@ def solicitar_acceso_publico_turnos(request, documento, *, limites=None):
     dni_hash = hash_valor_publico(documento, "dni")
     limite_ip, limite_dni = limites or registrar_intento_solicitud_acceso(request, documento)
 
-    desafio, codigo = _crear_desafio(documento, ip_hash, dni_hash)
+    limitado = not limite_ip.permitido or not limite_dni.permitido
+
+    if limitado:
+        # Un pedido de más no puede dejar sin efecto el código que la persona ya recibió.
+        vigente = obtener_desafio_pendiente(request)
+        if vigente and vigente.dni_hash == dni_hash:
+            return ResultadoSolicitudAcceso(str(vigente.id), limitado=True)
+
+    desafio, codigo = _crear_desafio(documento, ip_hash, dni_hash, ficticio=limitado)
     request.session[PUBLIC_ACCESS_PENDING_CHALLENGE_KEY] = str(desafio.id)
     request.session.modified = True
 
-    if not limite_ip.permitido or not limite_dni.permitido:
+    if limitado:
         return ResultadoSolicitudAcceso(str(desafio.id), limitado=True)
 
     _programar_envio_codigo(desafio, codigo)
     return ResultadoSolicitudAcceso(str(desafio.id))
 
 
-def _crear_desafio(documento, ip_hash, dni_hash):
+def _crear_desafio(documento, ip_hash, dni_hash, *, ficticio=False):
     try:
         with transaction.atomic():
-            return _crear_desafio_persistente(documento, ip_hash, dni_hash)
+            return _crear_desafio_persistente(documento, ip_hash, dni_hash, ficticio=ficticio)
     except DatabaseError as error:
         _registrar_fallo_db("otp_create", error)
         raise ProteccionPublicaNoDisponible() from error
 
 
-def _crear_desafio_persistente(documento, ip_hash, dni_hash):
+def _crear_desafio_persistente(documento, ip_hash, dni_hash, *, ficticio=False):
     paciente = Paciente.objects.filter(documento=documento).first() if documento else None
     canal = DesafioAccesoPublicoTurnos.Canal.EMAIL
 
@@ -135,7 +143,7 @@ def _crear_desafio_persistente(documento, ip_hash, dni_hash):
         paciente = None
         canal = DesafioAccesoPublicoTurnos.Canal.FICTICIO
 
-    if not paciente or not paciente.email:
+    if ficticio or not paciente or not paciente.email:
         paciente = None
         canal = DesafioAccesoPublicoTurnos.Canal.FICTICIO
 

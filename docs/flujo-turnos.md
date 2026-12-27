@@ -222,6 +222,8 @@ Rutas:
 
 El paciente ingresa su DNI para iniciar un desafio de acceso. La respuesta siempre es generica: si el DNI corresponde a un paciente activo con email persistido, se envia un codigo OTP de 6 digitos; si no corresponde, si esta archivado o si solo existe un email propuesto en una solicitud publica, se crea un desafio ficticio y no se revela si el paciente existe.
 
+Un pedido que supera el limite responde igual que los demas, no envia codigo y no anula el que el paciente ya recibio.
+
 Luego de validar el codigo, se crea una sesion publica temporal. Desde esa sesion se muestran solo turnos activos del paciente:
 
 - pendientes;
