@@ -31,6 +31,7 @@ from turnos.public_access.exceptions import (
     RETRY_AFTER_PROTECCION_PUBLICA_SECONDS,
     ProteccionPublicaNoDisponible,
 )
+from turnos.solicitudes_publicas.proteccion import MENSAJE_TURNSTILE_SOLICITUD_PUBLICA
 
 from .permissions import AccesoPublicoTurnosRequeridoMixin
 from .rate_limit import incrementar_limite, leer_contador
@@ -148,7 +149,7 @@ class SolicitarAccesoPublicoTurnosView(
             )
 
             if not resultado_turnstile.valido:
-                form.add_error(None, MENSAJE_SOLICITUD_GENERICA)
+                form.add_error(None, MENSAJE_TURNSTILE_SOLICITUD_PUBLICA)
                 return self.form_invalid(form)
 
         solicitar_acceso_publico_turnos(
@@ -166,7 +167,10 @@ class SolicitarAccesoPublicoTurnosView(
         if settings.TURNSTILE_REQUIRED_AFTER_ATTEMPTS <= 0:
             return True
 
-        if settings.TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT <= 0:
+        if (
+            settings.TURNOS_PUBLIC_ACCESS_IP_LIMIT <= 0
+            and settings.TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT <= 0
+        ):
             return False
 
         ip_hash = hash_valor_publico(obtener_ip_cliente(self.request), "ip")
