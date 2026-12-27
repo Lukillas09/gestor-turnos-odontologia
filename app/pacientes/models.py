@@ -5,7 +5,7 @@ from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 
-from .normalizacion import normalizar_documento
+from .normalizacion import normalizar_documento, validar_dni
 
 
 class PacienteQuerySet(models.QuerySet):
@@ -116,6 +116,12 @@ class Paciente(models.Model):
     def clean(self):
         self.documento = self._normalizar_documento(self.documento)
         errors = {}
+
+        if self.documento:
+            try:
+                validar_dni(self.documento)
+            except ValidationError as error:
+                errors["documento"] = error
 
         if self.activo:
             if self.archivado_en is not None:

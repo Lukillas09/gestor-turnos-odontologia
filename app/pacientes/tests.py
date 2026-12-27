@@ -17,6 +17,7 @@ from usuarios.roles import ROL_ADMINISTRADOR, ROL_ODONTOLOGO, ROL_RECEPCIONISTA
 
 from .forms import PacienteForm
 from .models import FichaOdontologica, Paciente, PacienteOdontologo
+from .normalizacion import MENSAJE_DNI_INVALIDO
 
 
 def asignar_rol(usuario, nombre_rol):
@@ -1591,6 +1592,37 @@ class PacienteViewsTests(TestCase):
         )
         self.client.force_login(usuario_odontologo)
         return usuario_odontologo
+
+
+class PacienteDniTests(TestCase):
+    def _formulario(self, documento, **kwargs):
+        return PacienteForm({"nombre": "Ana", "apellido": "Paz", "documento": documento}, **kwargs)
+
+    def test_acepta_7_u_8_numeros_con_o_sin_separadores(self):
+        for documento, esperado in (
+            ("30.123.456", "30123456"),
+            ("5 123 456", "5123456"),
+            ("05123457", "5123457"),
+        ):
+            with self.subTest(documento=documento):
+                formulario = self._formulario(documento)
+                self.assertTrue(formulario.is_valid(), formulario.errors)
+                self.assertEqual(formulario.save().documento, esperado)
+
+    def test_rechaza_otros_formatos_en_el_campo_dni(self):
+        for documento in ("123456", "301234567", "AB123456", "\u0663" * 8):
+            with self.subTest(documento=documento):
+                self.assertEqual(
+                    self._formulario(documento).errors.get("documento"), [MENSAJE_DNI_INVALIDO]
+                )
+
+    def test_cero_inicial_no_duplica_al_paciente(self):
+        self._formulario("5123456").save()
+
+        self.assertIn("documento", self._formulario("05.123.456").errors)
+
+    def test_el_panel_sigue_aceptando_pacientes_sin_dni(self):
+        self.assertTrue(self._formulario("").is_valid())
 
 
 class PacienteFormTextosTests(TestCase):

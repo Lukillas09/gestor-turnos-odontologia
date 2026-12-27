@@ -131,12 +131,12 @@ class RolesTests(TestCase):
         paciente_activo = Paciente.objects.create(
             nombre="Paciente",
             apellido="Activo",
-            documento="ARCH-001",
+            documento="70000101",
         )
         paciente_archivado = Paciente.objects.create(
             nombre="Paciente",
             apellido="Archivado",
-            documento="ARCH-002",
+            documento="70000102",
         )
         PacienteOdontologo.objects.create(paciente=paciente_activo, odontologo=odontologo)
         PacienteOdontologo.objects.create(paciente=paciente_archivado, odontologo=odontologo)
@@ -462,7 +462,7 @@ class InicioDashboardTests(TestCase):
         paciente = Paciente.objects.create(
             nombre="Ana",
             apellido="Control",
-            documento="DASH-001",
+            documento="70000201",
         )
         hoy = timezone.localdate()
         crear_disponibilidad_para_fecha(odontologo, hoy)
@@ -532,12 +532,12 @@ class InicioDashboardTests(TestCase):
         paciente = Paciente.objects.create(
             nombre="Paciente",
             apellido="Propio",
-            documento="DASH-002",
+            documento="70000202",
         )
         paciente_ajeno = Paciente.objects.create(
             nombre="Paciente",
             apellido="Ajeno",
-            documento="DASH-003",
+            documento="70000203",
         )
         hoy = timezone.localdate()
         crear_disponibilidad_para_fecha(odontologo, hoy)
@@ -624,7 +624,6 @@ def crear_turno_para_permiso(odontologo=None, matricula="MN-SYNC-PERMISO"):
     paciente = Paciente.objects.create(
         nombre="Paciente",
         apellido=matricula,
-        documento=matricula,
     )
     return Turno.objects.create(
         paciente=paciente,

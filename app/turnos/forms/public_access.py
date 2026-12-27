@@ -2,7 +2,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from config.form_widgets import HtmlDateInput
-from pacientes.normalizacion import normalizar_documento
+from pacientes.normalizacion import normalizar_documento, validar_dni
 
 from ..excepciones import (
     obtener_horarios_publicos_disponibles,
@@ -32,7 +32,9 @@ class SolicitudAccesoPublicoTurnosForm(forms.Form):
     turnstile_token = forms.CharField(required=False, widget=forms.HiddenInput())
 
     def clean_documento(self):
-        return normalizar_documento(self.cleaned_data["documento"]) or ""
+        documento = normalizar_documento(self.cleaned_data["documento"])
+        validar_dni(documento)
+        return documento
 
 
 class VerificacionAccesoPublicoTurnosForm(forms.Form):

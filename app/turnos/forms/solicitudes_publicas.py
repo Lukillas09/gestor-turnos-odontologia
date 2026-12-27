@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 
 from config.form_widgets import HtmlDateInput
 from pacientes.models import Paciente
-from pacientes.normalizacion import normalizar_documento
+from pacientes.normalizacion import normalizar_documento, validar_dni
 
 from ..excepciones import (
     obtener_horarios_publicos_disponibles,
@@ -242,6 +242,7 @@ class SolicitudTurnoPublicaForm(
         if not documento:
             raise forms.ValidationError("Ingresá tu DNI.")
 
+        validar_dni(documento)
         return documento
 
     def _obtener_paciente_por_documento(self, documento):

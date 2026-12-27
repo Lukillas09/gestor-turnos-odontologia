@@ -109,7 +109,7 @@ Flujo:
 5. Cada POST final incrementa primero ventanas fijas de rate limit por IP y DNI hasheados en PostgreSQL, incluso si una validación posterior falla.
 6. Si corresponde por umbral, se exige Turnstile antes de procesar la solicitud.
 7. Se adquiere en PostgreSQL el hash del token de idempotencia. Un lease permite recuperar el procesamiento si el worker se interrumpe.
-8. El DNI se normaliza con una función centralizada para evitar duplicados por formato.
+8. El DNI se normaliza con una función centralizada (sin puntos, espacios, guiones ni ceros iniciales) y debe tener 7 u 8 números. La regla está en `Paciente.clean()`, así que también vale para el panel y el admin. No se aceptan pasaportes ni otros documentos.
 9. Si el DNI no existe, el email es obligatorio y se crea un paciente nuevo con `origen_alta=solicitud_publica`, `estado_validacion_datos=pendiente` y `email_verificado_en=None`.
 10. Si el DNI ya existe, el paciente se reutiliza sin modificar nombre, apellido, teléfono ni email. Si el paciente activo no tiene email registrado, debe enviar uno como propuesta para revisión.
 11. Se valida ventana pública de reserva, anticipación mínima, disponibilidad, excepciones y superposición.
