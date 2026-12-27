@@ -23,6 +23,7 @@ El sistema ya cuenta con una base funcional para uso controlado en staging:
 
 - Landing pública para pacientes en `/`.
 - Solicitud pública de turnos en `/turnos/solicitar/`.
+- En buscadores solo aparecen la portada y la página de privacidad: el resto lleva `noindex` desde `base.html`.
 - Página pública de privacidad en `/privacidad/`, enlazada desde el pie y el formulario de reserva. Hay que actualizarla si cambian los datos que se guardan o los proveedores.
 - Autogestión pública de turnos en `/turnos/mis-turnos/` con acceso por código OTP enviado al email registrado.
 - Login interno separado en `/cuentas/login/`.

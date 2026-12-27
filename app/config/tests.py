@@ -349,6 +349,28 @@ class PaginasDeErrorTests(TestCase):
         self.assertIn("Algo falló de nuestro lado", response.content.decode())
 
 
+class BuscadoresTests(TestCase):
+    def test_solo_la_portada_y_privacidad_aparecen_en_buscadores(self):
+        for url in ("/", "/privacidad/"):
+            response = self.client.get(url)
+            self.assertNotContains(response, "noindex")
+            self.assertContains(response, '<meta name="description"', count=1)
+
+        for url in (
+            "/cuentas/login/",
+            "/turnos/solicitar/",
+            "/turnos/mis-turnos/solicitar-acceso/",
+        ):
+            self.assertContains(self.client.get(url), '<meta name="robots" content="noindex">')
+
+    def test_robots_txt_no_bloquea_la_portada_y_no_abre_una_sesion(self):
+        response = self.client.get("/robots.txt")
+
+        self.assertEqual(response.headers["Content-Type"], "text/plain; charset=utf-8")
+        self.assertContains(response, "User-agent: *\nDisallow: /turnos/*?\n")
+        self.assertFalse(response.cookies)
+
+
 class StaticFilesConfigTests(SimpleTestCase):
     def test_whitenoise_esta_configurado_despues_de_security_middleware(self):
         self.assertEqual(

@@ -2,6 +2,8 @@
 
 {% block title %}Privacidad | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
+{% block buscadores %}<meta name="description" content="Qué datos guarda {{ configuracion_consultorio.nombre_visible }} cuando pedís un turno o te atendés, para qué los usa y cuáles son tus derechos.">{% endblock %}
+
 {% block content %}
 {% with config=configuracion_consultorio %}
     <article class="public-legal">
