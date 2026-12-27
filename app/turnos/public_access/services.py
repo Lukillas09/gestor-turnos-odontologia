@@ -1,11 +1,13 @@
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import timedelta
+from functools import partial
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.db.models import F
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
@@ -43,6 +45,9 @@ from .tokens import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Acotado para no sumar conexiones a la base; al cerrar el proceso termina los envíos pendientes.
+_ejecutor_envios = ThreadPoolExecutor(max_workers=2, thread_name_prefix="otp-publico")
 
 MENSAJE_SOLICITUD_GENERICA = (
     "Revisá tu medio de contacto. Si los datos ingresados coinciden con un paciente "
@@ -132,6 +137,8 @@ def _crear_desafio_persistente(documento, ip_hash, dni_hash, *, ficticio=False):
     paciente = Paciente.objects.filter(documento=documento).first() if documento else None
     canal = DesafioAccesoPublicoTurnos.Canal.EMAIL
 
+    # El tiempo de respuesta no puede delatar si el DNI es de un paciente: con o sin paciente se
+    # hacen las mismas consultas y el mismo hash, y el email sale fuera del pedido.
     if paciente and not paciente.activo:
         registrar_evento_acceso_clinico(
             accion=AccesoClinicoAuditoria.Accion.OTP_ARCHIVADO,
@@ -142,6 +149,9 @@ def _crear_desafio_persistente(documento, ip_hash, dni_hash, *, ficticio=False):
         )
         paciente = None
         canal = DesafioAccesoPublicoTurnos.Canal.FICTICIO
+    else:
+        # Compensa la consulta de auditoría de los pacientes archivados.
+        AccesoClinicoAuditoria.objects.filter(pk=0).exists()
 
     if ficticio or not paciente or not paciente.email:
         paciente = None
@@ -149,9 +159,9 @@ def _crear_desafio_persistente(documento, ip_hash, dni_hash, *, ficticio=False):
 
     ahora = timezone.now()
 
-    if paciente:
+    if not ficticio:
         DesafioAccesoPublicoTurnos.objects.filter(
-            paciente=paciente,
+            dni_hash=dni_hash,
             validado_en__isnull=True,
             invalidado_en__isnull=True,
         ).update(invalidado_en=ahora)
@@ -164,6 +174,7 @@ def _crear_desafio_persistente(documento, ip_hash, dni_hash, *, ficticio=False):
             codigo_hash=make_password(codigo),
             expira_en=ahora + timedelta(seconds=settings.TURNOS_PUBLIC_OTP_SECONDS),
             cantidad_envios=0,
+            ultimo_envio_en=ahora,
             ip_hash=ip_hash,
             dni_hash=dni_hash,
         ),
@@ -172,18 +183,30 @@ def _crear_desafio_persistente(documento, ip_hash, dni_hash, *, ficticio=False):
 
 
 def _programar_envio_codigo(desafio, codigo):
-    if desafio.canal != DesafioAccesoPublicoTurnos.Canal.EMAIL or not desafio.paciente_id:
+    transaction.on_commit(partial(_despachar_envio_codigo, desafio.pk, codigo, desafio.codigo_hash))
+
+
+def _despachar_envio_codigo(*args):
+    if connection.in_atomic_block:
+        # Dentro de otra transacción (TestCase) el hilo no vería el desafío.
+        _enviar_codigo_post_commit(*args)
         return
 
-    transaction.on_commit(
-        lambda desafio_id=desafio.pk, codigo=codigo: _enviar_codigo_post_commit(
-            desafio_id,
-            codigo,
+    _ejecutor_envios.submit(_enviar_codigo_en_segundo_plano, *args)
+
+
+def _enviar_codigo_en_segundo_plano(*args):
+    try:
+        _enviar_codigo_post_commit(*args)
+    except Exception as error:
+        logger.warning(
+            "Falló el envío de OTP en segundo plano. error_type=%s", error.__class__.__name__
         )
-    )
+    finally:
+        connection.close()
 
 
-def _enviar_codigo_post_commit(desafio_id, codigo):
+def _enviar_codigo_post_commit(desafio_id, codigo, codigo_hash):
     try:
         desafio = DesafioAccesoPublicoTurnos.objects.select_related("paciente").get(pk=desafio_id)
     except DesafioAccesoPublicoTurnos.DoesNotExist:
@@ -196,7 +219,7 @@ def _enviar_codigo_post_commit(desafio_id, codigo):
         desafio.canal != DesafioAccesoPublicoTurnos.Canal.EMAIL
         or not desafio.paciente_id
         or not desafio.esta_activo
-        or not check_password(codigo, desafio.codigo_hash)
+        or desafio.codigo_hash != codigo_hash
     ):
         return
 
@@ -206,11 +229,9 @@ def _enviar_codigo_post_commit(desafio_id, codigo):
         expira_en=desafio.expira_en,
     )
 
-    ahora = timezone.now()
     try:
         DesafioAccesoPublicoTurnos.objects.filter(pk=desafio.pk).update(
             cantidad_envios=F("cantidad_envios") + 1,
-            ultimo_envio_en=ahora,
         )
     except DatabaseError as error:
         _registrar_fallo_db("otp_post_commit_update", error)
@@ -227,16 +248,14 @@ def _regenerar_y_programar_codigo(desafio_id):
                 .select_related("paciente")
                 .get(pk=desafio_id)
             )
-            if (
-                desafio.canal != DesafioAccesoPublicoTurnos.Canal.EMAIL
-                or not desafio.paciente_id
-                or not desafio.esta_activo
-            ):
+            if not desafio.esta_activo:
                 return
 
+            # También para los ficticios: si no, el reenvío delataría cuáles son.
             codigo = generar_codigo_otp()
             desafio.codigo_hash = make_password(codigo)
-            desafio.save(update_fields=["codigo_hash"])
+            desafio.ultimo_envio_en = timezone.now()
+            desafio.save(update_fields=["codigo_hash", "ultimo_envio_en"])
             _programar_envio_codigo(desafio, codigo)
     except DesafioAccesoPublicoTurnos.DoesNotExist:
         return
