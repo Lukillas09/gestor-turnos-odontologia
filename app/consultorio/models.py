@@ -47,6 +47,7 @@ class ConfiguracionConsultorio(models.Model):
     )
     texto_bienvenida = models.TextField(default=TEXTO_BIENVENIDA_DEFAULT)
     politica_cancelacion = models.TextField(blank=True)
+    responsable_datos = models.CharField(max_length=250, blank=True)
     color_principal = models.CharField(
         max_length=7,
         default=COLOR_PRINCIPAL_DEFAULT,

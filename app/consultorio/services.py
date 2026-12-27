@@ -85,6 +85,7 @@ def restaurar_configuracion_consultorio(usuario):
         configuracion.titulo_portada = TITULO_PORTADA_DEFAULT
         configuracion.texto_bienvenida = TEXTO_BIENVENIDA_DEFAULT
         configuracion.politica_cancelacion = ""
+        configuracion.responsable_datos = ""
         configuracion.color_principal = COLOR_PRINCIPAL_DEFAULT
         configuracion.mostrar_direccion = True
         configuracion.mostrar_telefono = True

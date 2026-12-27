@@ -1207,6 +1207,37 @@ class SolicitudTurnoPublicaTests(TestCase):
         with patch.object(ConfiguracionConsultorio, "logo_url", "/media/logo-propio.png"):
             self.assertNotContains(self.client.get(reverse("landing_publica")), "trazo")
 
+    def test_privacidad_es_publica_y_respeta_los_datos_ocultos(self):
+        configuracion = self._configurar_contacto_publico()
+        configuracion.direccion = "Av. Siempre Viva 742"
+        configuracion.telefono = "2604000001"
+        configuracion.email = "consultorio@example.com"
+        configuracion.save()
+        datos_contacto = ("Av. Siempre Viva 742", "2604000001", "consultorio@example.com")
+        url = reverse("privacidad")
+
+        self.assertContains(self.client.get(reverse("landing_publica")), f'href="{url}"')
+        response = self.client.get(url)
+        self.assertContains(
+            response,
+            "LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control "
+            "de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que "
+            "interpongan quienes resulten afectados en sus derechos por incumplimiento de las "
+            "normas vigentes en materia de protección de datos personales",
+        )
+        self.assertNotContains(response, "Cloudflare")
+        for dato in (configuracion.nombre_comercial, *datos_contacto):
+            self.assertContains(response, dato)
+
+        for campo in ("direccion", "telefono", "whatsapp", "email"):
+            setattr(configuracion, f"mostrar_{campo}", False)
+        configuracion.save()
+        with override_settings(TURNSTILE_ENABLED=True):
+            response = self.client.get(url)
+        self.assertContains(response, "Cloudflare")
+        for dato in datos_contacto:
+            self.assertNotContains(response, dato)
+
     def test_landing_v3_muestra_secciones_y_contacto_abierto(self):
         configuracion = self._configurar_contacto_publico()
         configuracion.direccion = "Av. Siempre Viva 742"
@@ -2324,8 +2355,9 @@ class SolicitudTurnoPublicaTests(TestCase):
         )
         self.assertContains(
             response,
-            "Usaremos esta información solo para gestionar tu turno.",
+            "Usamos estos datos para gestionar tu turno y tu registro como paciente.",
         )
+        self.assertContains(response, f'href="{reverse("privacidad")}" target="_blank"')
         self.assertContains(
             response,
             "Si ya sos paciente, tus datos registrados no se modifican automáticamente.",

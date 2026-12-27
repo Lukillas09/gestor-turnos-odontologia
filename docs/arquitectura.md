@@ -151,6 +151,7 @@ Responsabilidades:
 
 - Perfil singleton del consultorio para una instalación y una base de datos.
 - Nombre comercial, nombre corto, logo, contacto, textos públicos, política de cancelación y color principal.
+- Responsable de los datos que se publica en `/privacidad/`; si está vacío se usan el nombre comercial y la dirección visible.
 - Ventana de reserva pública, reserva el mismo día y anticipación mínima.
 - Context processor global de solo lectura para templates.
 - Pantalla interna `/configuracion/consultorio/` para usuarios con permiso de gestión del consultorio.

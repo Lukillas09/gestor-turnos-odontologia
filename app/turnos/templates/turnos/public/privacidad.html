@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Privacidad | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
+
+{% block content %}
+{% with config=configuracion_consultorio %}
+    <article class="public-legal">
+        <h1>Privacidad</h1>
+        <p class="public-legal-lead">Qué datos guardamos cuando pedís un turno o te atendés en {{ config.nombre_comercial }}, para qué los usamos y cuáles son tus derechos.</p>
+
+        <h2>Quién es responsable de tus datos</h2>
+        {% if config.responsable_datos %}
+            <p>{{ config.responsable_datos }}</p>
+        {% else %}
+            <p>{{ config.nombre_comercial }}{% if config.direccion_completa and config.mostrar_direccion %}, {{ config.direccion_completa }}{% endif %}.</p>
+        {% endif %}
+
+        <h2>Qué datos guardamos</h2>
+        <ul>
+            <li><strong>Cuando pedís un turno:</strong> nombre, apellido, DNI, teléfono, email, el motivo de la visita, el turno elegido y el comentario, si escribís uno.</li>
+            <li><strong>Cuando te atendés:</strong> los datos de tu ficha, como fecha de nacimiento, domicilio, obra social y contacto de emergencia, y tu historia clínica con sus estudios e imágenes. Son datos de salud y la ley los protege de forma especial.</li>
+            <li><strong>Para cuidar el sitio:</strong> registros técnicos de los pedidos, que usamos para frenar abusos.</li>
+        </ul>
+        <p>El sitio usa solo las cookies propias necesarias para funcionar. No usamos cookies de publicidad ni de estadísticas.</p>
+
+        <h2>Qué datos son obligatorios</h2>
+        <p>Para pedir un turno por la web necesitamos tu nombre, apellido, DNI y teléfono, y también tu email si es tu primera solicitud. Si preferís no darlos, no podemos tomar el pedido por este medio, pero podés comunicarte con el consultorio. El comentario es opcional: no escribas ahí diagnósticos ni otros datos de salud, los vemos en la consulta.</p>
+        <p>Si un dato es incorrecto, puede que no podamos avisarte ni identificar tu turno.</p>
+
+        <h2>Para qué los usamos</h2>
+        <ul>
+            <li>Dar, confirmar, cambiar y cancelar turnos, y avisarte.</li>
+            <li>Mantener tu registro como paciente y tu historia clínica.</li>
+            <li>Comprobar que sos vos cuando consultás tus turnos por la web.</li>
+        </ul>
+
+        <h2>Quién los ve</h2>
+        <p>El personal del consultorio, según su función, con la obligación de guardar secreto. También intervienen servicios que hacen funcionar el sistema:</p>
+        <ul>
+            <li><strong>Alojamiento del sitio, la base de datos y los archivos:</strong> guardan la información por cuenta del consultorio.</li>
+            <li><strong>Envío de emails:</strong> recibe tu dirección y el contenido de los avisos, que pueden incluir tu nombre, el profesional, la fecha y el motivo del turno. Si el profesional te manda indicaciones por email, también recibe ese documento.</li>
+            <li><strong>Google Calendar:</strong> si el profesional lo usa, recibe el día y la hora con el título «Turno odontológico», sin tu nombre ni tus datos.</li>
+            {% if config.direccion_completa and config.mostrar_direccion %}<li><strong>Google Maps:</strong> el mapa de la página de inicio se carga desde Google, que puede recibir datos técnicos de tu navegador y usar sus propias cookies.</li>{% endif %}
+            {% if turnstile_activo %}<li><strong>Cloudflare Turnstile:</strong> comprueba que el pedido lo hace una persona y recibe datos técnicos de tu navegador.</li>{% endif %}
+        </ul>
+        <p>Algunos de estos servicios pueden guardar o procesar la información fuera de la Argentina.</p>
+
+        <h2>Cuánto tiempo los guardamos</h2>
+        <p>La historia clínica se conserva al menos 10 años desde la última atención registrada, como exige la Ley 26.529. Los demás datos se guardan mientras hagan falta para atenderte o para cumplir obligaciones legales.</p>
+
+        <h2>Tus derechos</h2>
+        <p>Podés pedir, sin costo:</p>
+        <ul>
+            <li><strong>Ver tus datos.</strong> Podés hacerlo una vez cada seis meses, o antes si tenés un interés legítimo. Respondemos dentro de los 10 días corridos.</li>
+            <li><strong>Corregirlos, actualizarlos o suprimirlos.</strong> Respondemos dentro de los 5 días hábiles. No podemos suprimir lo que la ley nos obliga a conservar, como la historia clínica.</li>
+        </ul>
+        <p>Para ejercerlos, comunicate con el consultorio. Te vamos a pedir que acredites tu identidad.</p>
+        <dl class="public-home-contact public-legal-contact">
+            {% if config.email and config.mostrar_email %}<div><dt>Email</dt><dd><a href="mailto:{{ config.email }}">{{ config.email }}</a></dd></div>{% endif %}
+            {% if config.telefono and config.mostrar_telefono %}<div><dt>Teléfono</dt><dd><a href="tel:{{ config.telefono }}">{{ config.telefono }}</a></dd></div>{% endif %}
+            {% if config.whatsapp_url and config.mostrar_whatsapp %}<div><dt>WhatsApp</dt><dd><a href="{{ config.whatsapp_url }}" target="_blank" rel="noopener noreferrer">{{ config.whatsapp }}<span class="sr-only"> (abre en otra pestaña)</span></a></dd></div>{% endif %}
+            {% if config.direccion_completa and config.mostrar_direccion %}<div><dt>En persona</dt><dd>{{ config.direccion_completa }}</dd></div>{% endif %}
+        </dl>
+
+        <h2>Dónde reclamar</h2>
+        <p>LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.</p>
+        <p><a href="https://www.argentina.gob.ar/aaip/datospersonales" target="_blank" rel="noopener noreferrer">Sitio de la Agencia de Acceso a la Información Pública<span class="sr-only"> (abre en otra pestaña)</span></a></p>
+
+        <p class="public-legal-date">Última actualización: 27 de diciembre de 2026.</p>
+    </article>
+{% endwith %}
+{% endblock %}

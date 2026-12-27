@@ -492,6 +492,7 @@
         margin-bottom: var(--space-5);
     }
 
+    .public-legal h1,
     .public-pick-heading h1 {
         font-size: 2rem;
     }

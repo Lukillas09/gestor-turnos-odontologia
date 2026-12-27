@@ -21,6 +21,7 @@ from .helpers import construir_filas_revision_solicitud_publica
 from .public_booking import (
     SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY,
     LandingPublicaPacientesView,
+    PrivacidadView,
     SolicitudTurnoPublicaDatosView,
     SolicitudTurnoPublicaDisponibilidadMixin,
     SolicitudTurnoPublicaHorariosView,
@@ -72,6 +73,7 @@ __all__ = [
     "GoogleCalendarOdontologoMixin",
     "HorariosDisponiblesJsonView",
     "LandingPublicaPacientesView",
+    "PrivacidadView",
     "SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY",
     "SolicitudTurnoPublicaDatosView",
     "SolicitudTurnoPublicaDisponibilidadMixin",
