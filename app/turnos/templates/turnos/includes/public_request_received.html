@@ -1,6 +1,7 @@
 {% comment %}
 Respuesta neutral tras enviar una solicitud: el mismo texto para todos los resultados.
-`pedido` repite lo que la persona envió; no confirma que se haya creado un turno.
+`pedido` repite lo que la persona envió. Puede no haber un turno guardado (paciente archivado) y no
+se puede avisar solo en ese caso: cada frase tiene que ser cierta también entonces.
 {% endcomment %}
 <div class="public-received">
     <section class="public-received-status" role="status" aria-live="polite" aria-labelledby="received-title">
@@ -9,8 +10,8 @@ Respuesta neutral tras enviar una solicitud: el mismo texto para todos los resul
         {% else %}
             <div class="public-received-trazo">{% include "includes/trazo.html" with dibujar=True %}</div>
         {% endif %}
-        <h1 id="received-title">¡Recibimos tu solicitud!</h1>
-        <p>Todavía no es un turno confirmado. El consultorio la revisa y se comunica por un medio de contacto válido.</p>
+        <h1 id="received-title">Tu solicitud está en revisión</h1>
+        <p><strong>Todavía no tenés un turno.</strong> El consultorio tiene que confirmarlo: no vayas sin esa confirmación.</p>
     </section>
 
     <article class="public-received-card" aria-label="Detalle de la solicitud">
@@ -22,6 +23,7 @@ Respuesta neutral tras enviar una solicitud: el mismo texto para todos los resul
                         <strong>{{ pedido.fecha|date:"j" }}</strong>
                     </span>
                     <span>
+                        <span>Horario que pediste</span>
                         <strong>{{ pedido.fecha|date:"l j \d\e F"|capfirst }}</strong>
                         <span>{{ pedido.hora_inicio }} a {{ pedido.hora_fin }}{% if pedido.tipo_turno %} · {{ pedido.tipo_turno }}{% endif %} · {{ pedido.odontologo }}</span>
                     </span>
@@ -32,15 +34,15 @@ Respuesta neutral tras enviar una solicitud: el mismo texto para todos los resul
         <ol class="public-received-steps" aria-label="Qué sigue">
             <li class="is-done">
                 <span aria-hidden="true">{% include "includes/icon.html" with name="check" %}</span>
-                <span><strong>Solicitud registrada</strong>El consultorio ya la tiene para revisar.</span>
+                <span><strong>Solicitud enviada</strong>El consultorio ya la tiene para revisar.</span>
             </li>
             <li class="is-next">
                 <span aria-hidden="true">2</span>
-                <span><strong>El consultorio la revisa</strong>Puede confirmarla o reprogramarla.</span>
+                <span><strong>El consultorio la revisa</strong>Puede confirmarla o proponerte otro horario.</span>
             </li>
             <li>
                 <span aria-hidden="true">3</span>
-                <span><strong>Te avisamos</strong>Cuando quede confirmada, te escribimos al email registrado.</span>
+                <span><strong>Esperá la confirmación</strong>Si el consultorio la confirma, te avisa por tus datos de contacto.</span>
             </li>
         </ol>
     </article>
@@ -52,6 +54,8 @@ Respuesta neutral tras enviar una solicitud: el mismo texto para todos los resul
 
     <p class="public-received-note">Guardá el email que ingresaste. Cuando el contacto quede habilitado, podrás usarlo para solicitar un código y administrar tus turnos.</p>
     <p class="public-received-help">
-        ¿No te llegó el email? Revisá spam{% if configuracion_consultorio.whatsapp_url and configuracion_consultorio.mostrar_whatsapp %} o <a href="{{ configuracion_consultorio.whatsapp_url }}" target="_blank" rel="noopener noreferrer">escribinos por WhatsApp</a>{% endif %}.
+        {% with config=configuracion_consultorio %}
+            ¿No tuviste respuesta? Revisá el correo no deseado o comunicate con el consultorio{% if config.telefono and config.mostrar_telefono %} al <a href="tel:{{ config.telefono }}">{{ config.telefono }}</a>{% if config.whatsapp_url and config.mostrar_whatsapp %} o{% endif %}{% endif %}{% if config.whatsapp_url and config.mostrar_whatsapp %} <a href="{{ config.whatsapp_url }}" target="_blank" rel="noopener noreferrer">por WhatsApp</a>{% endif %}.
+        {% endwith %}
     </p>
 </div>

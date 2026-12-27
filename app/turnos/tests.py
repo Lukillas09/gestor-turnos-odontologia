@@ -2385,14 +2385,10 @@ class SolicitudTurnoPublicaTests(TestCase):
         )
 
         self.assertEqual(response.redirect_chain, [(reverse("turnos:solicitud_publica_ok"), 302)])
-        self.assertContains(response, "¡Recibimos tu solicitud!")
-        self.assertContains(
-            response,
-            (
-                "Todavía no es un turno confirmado. El consultorio la revisa y se comunica "
-                "por un medio de contacto válido."
-            ),
-        )
+        self.assertContains(response, "Tu solicitud está en revisión")
+        self.assertContains(response, "Todavía no tenés un turno.")
+        self.assertContains(response, "no vayas sin esa confirmación")
+        self.assertNotContains(response, "Recibimos")
         # Repite lo enviado, pero no promete recordatorios.
         self.assertContains(response, "public-received-turno")
         self.assertNotContains(response, "Recordatorio")
@@ -2401,7 +2397,7 @@ class SolicitudTurnoPublicaTests(TestCase):
 
         portada = self.client.get(reverse("landing_publica"))
 
-        self.assertNotContains(portada, "¡Recibimos tu solicitud!")
+        self.assertNotContains(portada, "Tu solicitud está en revisión")
 
     def test_solicitud_publica_acepta_hora_enviada_con_segundos(self):
         response = self.client.post(
@@ -2451,26 +2447,39 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertNotContains(response, "is-advancing")
 
     def test_solicitud_recibida_con_logo_propio_no_dibuja_el_trazo(self):
+        self._simular_envio_sin_detalle()
         with patch.object(ConfiguracionConsultorio, "logo_url", "/media/logo-propio.png"):
             response = self.client.get(reverse("turnos:solicitud_publica_ok"))
 
         self.assertNotContains(response, "public-received-trazo")
         self.assertContains(response, "public-received-icon")
 
+    def _simular_envio_sin_detalle(self):
+        session = self.client.session
+        session["solicitud_turno_publica_enviada"] = None
+        session.save()
+
+    def test_confirmacion_publica_sin_haber_enviado_nada_vuelve_al_inicio(self):
+        response = self.client.get(reverse("turnos:solicitud_publica_ok"))
+
+        self.assertRedirects(response, reverse("turnos:solicitud_publica"))
+
     def test_confirmacion_publica_sin_turno_en_sesion_es_neutral(self):
+        self._simular_envio_sin_detalle()
         response = self.client.get(reverse("turnos:solicitud_publica_ok"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "¡Recibimos tu solicitud!")
-        self.assertContains(response, "Todavía no es un turno confirmado.")
+        self.assertContains(response, "Tu solicitud está en revisión")
+        self.assertContains(response, "Todavía no tenés un turno.")
         self.assertNotContains(response, "public-received-turno")
-        self.assertNotContains(response, "escribinos por WhatsApp")
+        self.assertNotContains(response, "por WhatsApp")
         self.assertContains(response, "public-received-trazo")
 
         self._configurar_contacto_publico()
         response = self.client.get(reverse("turnos:solicitud_publica_ok"))
 
-        self.assertContains(response, "escribinos por WhatsApp")
+        self.assertContains(response, "por WhatsApp")
+        self.assertContains(response, 'href="tel:261 555 0101"')
 
     def test_solicitud_publica_reutiliza_paciente_sin_reemplazar_datos(self):
         paciente = Paciente.objects.create(
@@ -6444,6 +6453,11 @@ class AgendaPorModulosTests(TestCase):
         )
         self.assertFalse(Turno.objects.exists())
         self.assertEqual(archivada.context["pedido"], nueva.context["pedido"])
+        paginas = [
+            respuesta.content.decode().split('class="public-received-page"')[1].split("</main>")[0]
+            for respuesta in (nueva, duplicada, archivada)
+        ]
+        self.assertEqual(len(set(paginas)), 1)
 
     def test_reenvio_con_otro_horario_muestra_lo_registrado(self):
         url = reverse("turnos:solicitud_publica_datos")

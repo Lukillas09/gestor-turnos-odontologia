@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 
-{% block title %}Solicitud recibida | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
+{% block title %}Solicitud en revisión | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
 {% block content %}
-    {% include "turnos/includes/public_stepper.html" with current_step=3 current_label="Solicitud recibida" %}
+    {% include "turnos/includes/public_stepper.html" with current_step=3 current_label="Solicitud en revisión" %}
 
     <div class="public-received-page">
         {% include "turnos/includes/public_request_received.html" %}

@@ -117,7 +117,8 @@ Flujo:
 13. Se crea un turno pendiente. Ocupa un módulo del odontólogo o los que necesite el motivo elegido; el servidor deriva la duración, la recalcula bajo bloqueo y guarda la copia en el turno.
 14. Se crea una `SolicitudTurnoPublica` con la fotografía inmutable de los datos enviados y se marca la idempotencia como completada dentro del mismo commit.
 15. Si hay diferencias contra el paciente existente, la solicitud queda pendiente de revisión para recepción.
-16. La respuesta pública es neutral y no revela si el paciente existía, si se creó, si hubo diferencias ni si se reutilizó una solicitud previa. `/turnos/solicitar/gracias/` repite el profesional, el día y el horario enviados, siempre como «Pendiente de confirmación», y es igual en todos esos casos.
+16. La respuesta pública es neutral y no revela si el paciente existía, si se creó, si hubo diferencias ni si se reutilizó una solicitud previa. `/turnos/solicitar/gracias/` repite el profesional, el día y el horario enviados, siempre como «Pendiente de confirmación», y es igual en todos esos casos. Como puede no existir un turno (paciente archivado), el texto le dice a todos que todavía no tienen uno y que no vayan sin la confirmación; no se avisa solo al archivado porque revelaría su estado. Sin un envío previo en la sesión, esa página redirige a la selección.
+17. Si el mismo formulario se reenvía mientras el primer envío sigue en proceso, se responde 409 y se pide reintentar: el primero todavía puede fallar.
 
 Servicio principal:
 
