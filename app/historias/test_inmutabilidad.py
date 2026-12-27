@@ -10,6 +10,7 @@ from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
+from zlib import crc32
 
 from django.contrib import admin
 from django.contrib.auth import get_user_model
@@ -128,7 +129,7 @@ def crear_contexto_clinico(*, sufijo="base"):
     paciente = Paciente.objects.create(
         nombre="Paciente",
         apellido=f"Clínico {sufijo}",
-        documento=f"77{sufijo.encode().hex()[:6]}"[:20],
+        documento=f"77{crc32(sufijo.encode()) % 10**6:06d}",
     )
     PacienteOdontologo.objects.create(
         paciente=paciente,

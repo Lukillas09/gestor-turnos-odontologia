@@ -25,6 +25,7 @@ from django.utils.formats import date_format
 
 from consultorio.models import ConfiguracionConsultorio
 from pacientes.models import Paciente, PacienteOdontologo
+from pacientes.normalizacion import MENSAJE_DNI_INVALIDO
 from turnos.excepciones import (
     TurnosAfectadosPorExcepcionError,
     crear_excepcion_agenda,
@@ -1288,7 +1289,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         paciente = Paciente.objects.create(
             nombre="Mario",
             apellido="Rojas",
-            documento=f"40{estado[:3]}{hora_inicio.hour:02d}{hora_inicio.minute:02d}",
+            documento=f"400{Turno.Estado.values.index(estado)}{hora_inicio:%H%M}",
         )
         return Turno.objects.create(
             paciente=paciente,
@@ -2729,6 +2730,38 @@ class SolicitudTurnoPublicaTests(TestCase):
 
         self.assertIn("email", contexto.exception.message_dict)
         self.assertFalse(Turno.objects.filter(motivo="Existente sin email").exists())
+
+    def test_solicitud_publica_rechaza_dni_invalido_sin_crear_paciente(self):
+        for documento in ("123456", "123456789", "AB123456", "3012345O"):
+            with self.subTest(documento=documento):
+                response = self.client.post(
+                    reverse("turnos:solicitud_publica_datos"),
+                    self._datos_solicitud_publica(documento=documento, hora_inicio="12:00"),
+                )
+                self.assertContains(response, MENSAJE_DNI_INVALIDO)
+
+        self.assertFalse(Paciente.objects.exists())
+        self.assertFalse(Turno.objects.exists())
+
+    def test_solicitud_publica_con_cero_inicial_reutiliza_al_paciente(self):
+        paciente = Paciente.objects.create(
+            nombre="Elsa", apellido="Mayor", documento="5123456", email="elsa@example.test"
+        )
+
+        response = self.client.post(
+            reverse("turnos:solicitud_publica_datos"),
+            self._datos_solicitud_publica(documento="05.123.456", hora_inicio="12:00"),
+        )
+
+        self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
+        self.assertEqual(Turno.objects.get().paciente, paciente)
+
+    def test_acceso_publico_avisa_si_el_dni_tiene_un_formato_invalido(self):
+        response = self.client.post(
+            reverse("turnos:acceso_publico_solicitar"), {"documento": "123456"}
+        )
+
+        self.assertContains(response, MENSAJE_DNI_INVALIDO)
 
     def test_solicitud_publica_normaliza_dni_y_no_duplica_paciente(self):
         self.client.post(
