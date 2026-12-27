@@ -57,7 +57,20 @@ EMAIL_API_KEY=xkeysib-...
 DEFAULT_FROM_EMAIL=Consultorio <turnos@tu-dominio.com>
 ```
 
-El remitente debe estar validado en Brevo.
+Antes de cargar las variables, en Brevo:
+
+1. Autenticar el dominio en Settings > Senders, Domains, IPs > Domains. Brevo muestra los registros
+   DNS que hay que crear (código de Brevo, DKIM y DMARC).
+2. Crear el remitente con una dirección de ese dominio. Con una dirección gratuita, como
+   `gmail.com`, Brevo reemplaza el remitente por uno de `brevosend.com`: sirve para probar, no para
+   pacientes reales.
+3. Revisar Security > Authorized IPs. Si "Block unknown IP addresses" está activo, Brevo rechaza los
+   envíos desde IP no autorizadas, y la IP de salida de Railway puede cambiar.
+
+El plan gratuito permite 300 emails por día, contando todos los envíos de la cuenta.
+
+Brevo no recibe la `Idempotency-Key` de las indicaciones: revisarlo antes de activar
+`INDICACIONES_POSTOPERATORIAS_ENABLED`.
 
 ## Railway y deploy
 
@@ -65,7 +78,7 @@ En Railway cargar:
 
 ```env
 EMAIL_BACKEND=config.email_backends.EmailApiBackend
-EMAIL_API_PROVIDER=resend
+EMAIL_API_PROVIDER=brevo
 EMAIL_API_KEY=clave-real-del-proveedor
 DEFAULT_FROM_EMAIL=Consultorio <turnos@tu-dominio.com>
 ```
@@ -102,7 +115,7 @@ Valores recomendados:
 
 ```text
 STAGING_EMAIL_BACKEND=config.email_backends.EmailApiBackend
-STAGING_EMAIL_API_PROVIDER=resend
+STAGING_EMAIL_API_PROVIDER=brevo
 ```
 
 ## Prueba

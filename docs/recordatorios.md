@@ -72,11 +72,11 @@ STAGING_DEFAULT_FROM_EMAIL
 
 `STAGING_OAUTH_TOKEN_ENCRYPTION_KEY` debe contener la misma clave Fernet estable que usa el entorno conectado a la base de staging. No se debe generar una clave nueva en cada ejecución porque dejaría inaccesibles los tokens OAuth cifrados previamente.
 
-Valores no secretos recomendados para Resend:
+Valores no secretos recomendados para Brevo:
 
 ```text
 STAGING_EMAIL_BACKEND=config.email_backends.EmailApiBackend
-STAGING_EMAIL_API_PROVIDER=resend
+STAGING_EMAIL_API_PROVIDER=brevo
 ```
 
 Secrets opcionales según el backend seleccionado:
