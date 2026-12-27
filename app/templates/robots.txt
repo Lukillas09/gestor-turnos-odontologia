@@ -1,0 +1,4 @@
+# Las páginas internas no se listan acá: llevan "noindex", que solo funciona si el buscador puede leerlas.
+# Cada combinación de profesional, día y horario es una dirección distinta: no hace falta recorrerlas.
+User-agent: *
+Disallow: /turnos/*?

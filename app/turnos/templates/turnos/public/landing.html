@@ -3,6 +3,8 @@
 
 {% block title %}Turnos online | {{ configuracion_consultorio.nombre_visible }}{% endblock %}
 
+{% block buscadores %}<meta name="description" content="{{ configuracion_consultorio.nombre_visible }}: odontología{% if configuracion_consultorio.localidad and configuracion_consultorio.mostrar_direccion %} en {{ configuracion_consultorio.localidad }}{% endif %}. Pedí tu turno online: elegí profesional, día y horario, y consultá o cancelá tus turnos cuando lo necesites.">{% endblock %}
+
 {% block content %}
     <section class="public-home-hero" aria-labelledby="public-home-title">
         <div class="public-home-hero-copy">

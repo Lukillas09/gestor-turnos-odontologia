@@ -5,6 +5,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}{{ configuracion_consultorio.nombre_visible|default:"Gestor de Turnos" }}{% endblock %}</title>
+    {# Ninguna página aparece en buscadores salvo las que reemplazan este bloque. #}
+    {% block buscadores %}<meta name="robots" content="noindex">{% endblock %}
+    <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
     <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/forms.css' %}">
