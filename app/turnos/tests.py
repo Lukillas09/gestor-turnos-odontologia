@@ -4523,6 +4523,30 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertNotEqual(limite.sujeto_hash, paciente.documento)
         self.assertEqual(len(mail.outbox), 1)
 
+    @override_settings(TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT=1, TURNOS_PUBLIC_RESEND_SECONDS=0)
+    def test_pedido_limitado_no_anula_el_codigo_que_ya_recibio_el_paciente(self):
+        paciente = self._crear_paciente_publico()
+        url = reverse("turnos:acceso_publico_solicitar")
+        verificar = reverse("turnos:acceso_publico_verificar")
+        otra_persona = Client()
+
+        with patch("turnos.public_access.services.generar_codigo_otp", return_value="123456"):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.client.post(url, {"documento": paciente.documento})
+                # Piden de más tanto el paciente como alguien que conoce su DNI.
+                for cliente in (self.client, otra_persona):
+                    self.assertRedirects(
+                        cliente.post(url, {"documento": paciente.documento}), verificar
+                    )
+                otra_persona.post(verificar, {"accion": "reenviar"})
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(otra_persona.post(verificar, {"codigo": "123456"}).status_code, 200)
+        self.assertRedirects(
+            self.client.post(verificar, {"codigo": "123456"}),
+            reverse("turnos:mis_turnos_publico"),
+        )
+
     @override_settings(
         TURNOS_PUBLIC_ACCESS_IP_LIMIT=1,
         TURNOS_PUBLIC_ACCESS_REQUEST_WINDOW_SECONDS=600,
