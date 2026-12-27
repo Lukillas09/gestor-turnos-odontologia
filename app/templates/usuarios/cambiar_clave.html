@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Cambiar contraseña | Gestor de Turnos{% endblock %}
+
+{% block content %}
+    <header class="internal-page-heading"><div><p class="eyebrow">Cuenta</p><h1>Cambiar contraseña</h1><p class="subtitle">Al guardarla se cierra tu sesión en los demás dispositivos.</p></div></header>
+
+    <form class="form-panel internal-form-v2" method="post" novalidate>
+        {% csrf_token %}
+        {# Para que el gestor de contraseñas sepa a qué cuenta corresponde. #}
+        <input type="text" autocomplete="username" value="{{ request.user.get_username }}" readonly hidden>
+        {% if form.non_field_errors %}<div class="form-error-panel" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+        <section class="form-section" aria-labelledby="password-title"><header><span>{% include "includes/icon.html" with name="lock" %}</span><div><h2 id="password-title">Contraseña</h2><p>Es la que usás para entrar al panel.</p></div></header><div class="form-grid">{% include "includes/form_field.html" with field=form.old_password full=True %}{% include "includes/form_field.html" with field=form.new_password1 %}{% include "includes/form_field.html" with field=form.new_password2 %}</div></section>
+
+        <div class="form-actions"><button class="button button-large" type="submit">{% include "includes/icon.html" with name="check" %} Guardar contraseña</button><a class="button button-secondary button-large" href="{% url 'perfil' %}">Cancelar</a></div>
+    </form>
+{% endblock %}

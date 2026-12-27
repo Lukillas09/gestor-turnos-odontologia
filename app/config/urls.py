@@ -22,10 +22,11 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from turnos.views import LandingPublicaPacientesView
-from usuarios.login_limitado import LoginAdminForm
-from usuarios.views import InicioView, LoginInternoView, PerfilUsuarioView
+from usuarios.login_limitado import CambioClaveAdminForm, LoginAdminForm
+from usuarios.views import CambiarClaveView, InicioView, LoginInternoView, PerfilUsuarioView
 
 admin.site.login_form = LoginAdminForm
+admin.site.password_change_form = CambioClaveAdminForm
 
 urlpatterns = [
     path("", LandingPublicaPacientesView.as_view(), name="landing_publica"),
@@ -33,6 +34,7 @@ urlpatterns = [
     path("cuentas/login/", LoginInternoView.as_view(), name="login"),
     path("cuentas/logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("perfil/", PerfilUsuarioView.as_view(), name="perfil"),
+    path("perfil/contrasena/", CambiarClaveView.as_view(), name="cambiar_clave"),
     path("admin/", admin.site.urls),
     path("pacientes/", include("pacientes.urls")),
     path(

@@ -2869,9 +2869,15 @@
     color: var(--muted);
 }
 
+.profile-layout-v2 .profile-password-link,
 .profile-layout-v2 .logout-form,
 .profile-layout-v2 .logout-form .button {
     width: 100%;
+}
+
+.profile-layout-v2 .profile-password-link {
+    padding-inline: var(--space-2);
+    white-space: nowrap;
 }
 
 .profile-form-v2 {

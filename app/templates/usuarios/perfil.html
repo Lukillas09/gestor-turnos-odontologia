@@ -12,6 +12,7 @@
                 {% if odontologo and odontologo.foto_perfil_url %}<img src="{{ odontologo.foto_perfil_url }}" alt="Foto de {{ request.user.get_full_name|default:request.user.get_username }}" style="object-position: {{ odontologo.foto_object_position }};" data-profile-photo-image>{% else %}<span data-profile-photo-initial>{{ request.user.get_username|first|upper }}</span><img alt="" hidden data-profile-photo-image>{% endif %}
             </div>
             <div class="profile-summary"><strong>{{ request.user.get_full_name|default:request.user.get_username }}</strong><span>{{ request.user.email|default:"Sin email cargado" }}</span>{% if odontologo %}<span>{{ odontologo.especialidad|default:"Odontología general" }}</span><small>Matrícula {{ odontologo.matricula }} · {{ odontologo.celular|default:"Sin celular cargado" }}</small>{% else %}<small>Usuario interno sin perfil de odontólogo asociado.</small>{% endif %}</div>
+            <a class="button button-secondary profile-password-link" href="{% url 'cambiar_clave' %}">{% include "includes/icon.html" with name="lock" %} Cambiar contraseña</a>
             <form class="logout-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-secondary" type="submit">{% include "includes/icon.html" with name="logout" %} Cerrar sesión</button></form>
         </aside>
 
