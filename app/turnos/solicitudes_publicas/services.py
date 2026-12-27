@@ -397,6 +397,9 @@ def _construir_snapshot_solicitud(datos):
         "duracion_bloqueada_snapshot": bloqueada,
         "margen_posterior_snapshot": bloqueada - atencion,
         "horario_clasificacion": Turno.ClasificacionHorario.LEGACY,
+        "odontologo_solicitado": datos["odontologo"],
+        "fecha_solicitada": datos["fecha"],
+        "hora_solicitada": datos["hora_inicio"],
     }
 
 

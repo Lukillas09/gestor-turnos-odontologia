@@ -1199,6 +1199,16 @@ class SolicitudTurnoPublica(models.Model):
     telefono_enviado = models.CharField(max_length=30)
     email_enviado = models.EmailField(blank=True)
     motivo_enviado = models.CharField(max_length=200, blank=True)
+    # Lo que pidió la persona: queda aunque no se cree el turno o después se reprograme.
+    odontologo_solicitado = models.ForeignKey(
+        Odontologo,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="solicitudes_publicas_recibidas",
+    )
+    fecha_solicitada = models.DateField(null=True, blank=True)
+    hora_solicitada = models.TimeField(null=True, blank=True)
     paciente_existente = models.BooleanField(default=False)
     requiere_revision = models.BooleanField(default=False)
     diferencias_detectadas = models.JSONField(default=dict, blank=True)
