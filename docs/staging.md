@@ -113,7 +113,7 @@ Email:
 
 ```env
 EMAIL_BACKEND=config.email_backends.EmailApiBackend
-EMAIL_API_PROVIDER=resend
+EMAIL_API_PROVIDER=brevo
 EMAIL_API_KEY=clave-real-del-proveedor
 DEFAULT_FROM_EMAIL=Consultorio <turnos@tu-dominio.com>
 ```
@@ -166,7 +166,7 @@ Valores esperados:
 STAGING_DJANGO_ALLOWED_HOSTS=tu-app.up.railway.app
 STAGING_DJANGO_CSRF_TRUSTED_ORIGINS=https://tu-app.up.railway.app
 STAGING_EMAIL_BACKEND=config.email_backends.EmailApiBackend
-STAGING_EMAIL_API_PROVIDER=resend
+STAGING_EMAIL_API_PROVIDER=brevo
 ```
 
 ## 6. Prueba completa del flujo

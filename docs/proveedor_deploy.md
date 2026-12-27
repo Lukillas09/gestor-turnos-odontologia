@@ -73,7 +73,7 @@ Email recomendado:
 
 ```env
 EMAIL_BACKEND=config.email_backends.EmailApiBackend
-EMAIL_API_PROVIDER=resend
+EMAIL_API_PROVIDER=brevo
 EMAIL_API_KEY=clave-real-del-proveedor
 DEFAULT_FROM_EMAIL=Consultorio <turnos@tu-dominio.com>
 ```

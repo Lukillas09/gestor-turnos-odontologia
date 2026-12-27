@@ -89,6 +89,13 @@ Pacientes archivados:
 - Los pacientes archivados salen de listados activos y no pueden recibir nuevos turnos, historias, fichas, odontogramas ni asociaciones activas.
 - El flujo publico trata DNIs archivados con respuesta neutral y deriva a revision interna sin crear turno.
 
+Ingreso del personal:
+
+- `/cuentas/login/` y `/admin/login/` comparten el límite: 10 intentos por usuario y 30 por IP cada
+  15 minutos, contados en PostgreSQL antes de comprobar la contraseña (`usuarios/login_limitado.py`).
+- Pasado el límite se rechaza también la contraseña correcta, con el mismo aviso exista o no el
+  usuario. Las sesiones ya abiertas siguen funcionando.
+
 Reglas de respuesta:
 
 - Usuario anonimo en rutas internas: redireccion a login.
