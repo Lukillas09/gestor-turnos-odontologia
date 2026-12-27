@@ -41,7 +41,7 @@ from ..models import (
     normalizar_error_google_calendar_para_usuario,
 )
 from ..parseo import parsear_fecha
-from ..selectors import obtener_horarios_disponibles
+from ..selectors import obtener_horarios_disponibles, obtener_turno_simultaneo_del_paciente
 from ..services import (
     actualizar_turno_desde_formulario,
     cancelar_turno,
@@ -622,6 +622,7 @@ class TurnoConfirmView(VerTurnosRequeridoMixin, FormView):
             fila for fila in context["filas_revision"] if fila["diferente"]
         ]
         context["campos_seleccionados"] = self._obtener_campos_seleccionados(context["form"])
+        context["turno_simultaneo"] = self._obtener_turno_simultaneo()
         context["conflicto"] = self.resultado.conflicto if self.resultado else None
         context["mensaje_conflicto"] = self.resultado.mensaje if self.resultado else ""
         return context
@@ -645,6 +646,7 @@ class TurnoConfirmView(VerTurnosRequeridoMixin, FormView):
                 self.request,
                 "Solicitud revisada y turno confirmado correctamente.",
             )
+            self._avisar_turno_simultaneo()
             return redirect(self.get_success_url())
 
         self.resultado = confirmar_turno_con_duracion(
@@ -653,11 +655,32 @@ class TurnoConfirmView(VerTurnosRequeridoMixin, FormView):
         )
 
         if self.resultado.confirmado:
+            self.turno = self.resultado.turno
             messages.success(self.request, self.resultado.mensaje)
+            self._avisar_turno_simultaneo()
             return redirect(self.get_success_url())
 
         form.add_error(None, self.resultado.mensaje)
         return self.form_invalid(form)
+
+    def _obtener_turno_simultaneo(self):
+        return obtener_turno_simultaneo_del_paciente(
+            self.turno.paciente,
+            self.turno.fecha,
+            self.turno.hora_inicio,
+            self.turno.duracion_atencion_efectiva_minutos,
+            turno_excluido=self.turno,
+        )
+
+    def _avisar_turno_simultaneo(self):
+        # Se repite al confirmar porque la duración elegida puede generar una coincidencia nueva.
+        simultaneo = self._obtener_turno_simultaneo()
+        if simultaneo:
+            messages.warning(
+                self.request,
+                f"El paciente tiene otro turno ese día de {simultaneo.hora_inicio:%H:%M} a "
+                f"{simultaneo.hora_fin_atencion:%H:%M}.",
+            )
 
     def _requiere_revision_publica(self):
         return (

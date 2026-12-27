@@ -65,6 +65,18 @@ activo según su módulo, sin cambiar lo ya configurado; `--dry-run` muestra el 
 y los emails; `Turno.hora_fin_bloqueada` suma el margen y es el que usan la agenda interna y Google
 Calendar.
 
+### Turnos simultáneos del mismo paciente
+
+`turnos.selectors.obtener_turno_simultaneo_del_paciente` busca otro turno pendiente o confirmado del
+paciente, con cualquier odontólogo, que coincida con el tiempo de atención (sin el margen).
+
+- **Reserva web:** se rechaza con un mensaje neutral, porque el formulario solo pide un DNI y no debe
+  revelar los turnos de esa persona.
+- **Reprogramación web:** se rechaza y se explica el motivo; el paciente ya validó su código.
+- **Panel:** al crear, editar o reprogramar se avisa antes de guardar y el botón pasa a «Guardar
+  igual». Al confirmar, el aviso aparece en la pantalla y después de confirmar. No muestra el
+  profesional ni el motivo del otro turno. El admin de Django no avisa.
+
 ### Turnos de la agenda inteligente anterior
 
 El motor de horarios sugeridos se retiró. Los turnos que creó conservan su duración, su margen y las
@@ -120,6 +132,7 @@ Reglas:
 - No permite fechas fuera de la ventana pública configurada en el perfil del consultorio.
 - Respeta la anticipación mínima configurada.
 - No permite horarios ocupados.
+- No permite que el paciente tenga dos turnos activos a la misma hora, aunque sean con distintos odontólogos (ver «Turnos simultáneos del mismo paciente»).
 - No permite horarios dentro de excepciones de agenda.
 - No pide datos clínicos ni administrativos extensos.
 - No crea registros si se supera el rate limit por IP/DNI o si PostgreSQL no puede garantizar la protección; en ese caso responde 503 de forma neutral.

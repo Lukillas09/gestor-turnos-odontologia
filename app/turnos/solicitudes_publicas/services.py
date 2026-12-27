@@ -33,6 +33,7 @@ from turnos.notifications import (
     notificar_solicitud_turno_contacto_existente,
     notificar_solicitud_turno_recibida,
 )
+from turnos.selectors import obtener_turno_simultaneo_del_paciente
 from turnos.tipos_turno import duraciones_por_modulos, resolver_tipo_turno_publico
 
 from .comparaciones import (
@@ -48,6 +49,12 @@ MENSAJE_EMAIL_PUBLICO_REQUERIDO = "Ingresá un email para poder consultar y admi
 MENSAJE_EMAIL_PUBLICO_INVALIDO = "Ingresá un email válido."
 MENSAJE_MAXIMO_SOLICITUDES_PENDIENTES = (
     "No pudimos registrar otra solicitud en este momento. Consultá tus turnos "
+    "o contactá al consultorio."
+)
+
+# Neutral: el formulario solo pide un DNI y no debe revelar los turnos de esa persona.
+MENSAJE_HORARIO_NO_REGISTRADO = (
+    "No pudimos registrar la solicitud en ese horario. Elegí otro, consultá tus turnos "
     "o contactá al consultorio."
 )
 
@@ -116,6 +123,11 @@ def crear_solicitud_publica_de_turno(datos):
             odontologo = datos["odontologo"]
             _validar_maximo_pendientes_publicos(paciente)
             atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
+            # El paciente ya está bloqueado: dos reservas con distintos odontólogos se ordenan acá.
+            if obtener_turno_simultaneo_del_paciente(
+                paciente, datos["fecha"], datos["hora_inicio"], atencion
+            ):
+                raise ValidationError(MENSAJE_HORARIO_NO_REGISTRADO)
             campos_turno = {
                 "paciente": paciente,
                 "odontologo": odontologo,

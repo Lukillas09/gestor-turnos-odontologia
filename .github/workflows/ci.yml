@@ -175,6 +175,7 @@ jobs:
           turnos.tests_post_commit_integrations
           turnos.tests_public_protection
           turnos.tests_tipos_turno
+          turnos.tests_turno_simultaneo
           turnos.tests_concurrency
           --verbosity 2
 

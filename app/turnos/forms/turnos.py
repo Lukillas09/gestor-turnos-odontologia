@@ -7,7 +7,7 @@ from usuarios.roles import obtener_odontologo_del_usuario, puede_gestionar_consu
 
 from ..models import Odontologo, TipoTurno, TipoTurnoOdontologo, Turno
 from ..parseo import parsear_fecha
-from ..selectors import obtener_horarios_disponibles
+from ..selectors import obtener_horarios_disponibles, obtener_turno_simultaneo_del_paciente
 from ..tipos_turno import aplicar_snapshot_interno
 from .fields import HorarioDisponibleChoiceField, convertir_a_hora
 
@@ -15,7 +15,54 @@ DURACION_MAXIMA_CONFIRMACION_MINUTOS = 360
 MODULOS_CONFIRMACION_RAPIDA = 4
 
 
-class TurnoForm(forms.ModelForm):
+class AvisoTurnoSimultaneoMixin:
+    """Avisa si el paciente ya tiene un turno a esa hora; se puede guardar igual.
+
+    La confirmación lleva el pk del turno avisado: si cambia el conflicto, se vuelve a avisar.
+    """
+
+    CAMPOS_QUE_CAMBIAN_EL_HORARIO = frozenset(
+        {
+            "paciente",
+            "odontologo",
+            "tipo_turno",
+            "fecha",
+            "hora_inicio",
+            "duracion_minutos",
+            "estado",
+        }
+    )
+    turno_simultaneo = None
+
+    def _avisar_turno_simultaneo(self, paciente, cleaned_data, duracion_atencion):
+        fecha = cleaned_data.get("fecha")
+        hora_inicio = cleaned_data.get("hora_inicio")
+        if (
+            not (paciente and fecha and hora_inicio and duracion_atencion)
+            or cleaned_data.get("estado") == Turno.Estado.CANCELADO
+            or self.CAMPOS_QUE_CAMBIAN_EL_HORARIO.isdisjoint(self.changed_data)
+        ):
+            return
+
+        self.turno_simultaneo = obtener_turno_simultaneo_del_paciente(
+            paciente,
+            fecha,
+            hora_inicio,
+            duracion_atencion,
+            turno_excluido=self.instance,
+        )
+        if self.turno_simultaneo and self.data.get("confirmar_turno_simultaneo") != str(
+            self.turno_simultaneo.pk
+        ):
+            self.add_error(
+                None,
+                f"Este paciente ya tiene otro turno de {self.turno_simultaneo.hora_inicio:%H:%M} a "
+                f"{self.turno_simultaneo.hora_fin_atencion:%H:%M} ese día. "
+                "Podés cambiar el horario o guardarlo igual.",
+            )
+
+
+class TurnoForm(AvisoTurnoSimultaneoMixin, forms.ModelForm):
     tipo_turno = forms.ModelChoiceField(
         queryset=TipoTurno.objects.none(),
         required=False,
@@ -134,7 +181,21 @@ class TurnoForm(forms.ModelForm):
                 cleaned_data["configuracion_tipo_turno"] = configuracion
                 cleaned_data["duracion_minutos"] = configuracion.duracion_bloqueada_minutos
         self._ajustar_atencion_del_turno(cleaned_data)
+        self._avisar_turno_simultaneo(
+            cleaned_data.get("paciente"),
+            cleaned_data,
+            self._obtener_duracion_atencion(cleaned_data),
+        )
         return cleaned_data
+
+    def _obtener_duracion_atencion(self, cleaned_data):
+        configuracion = cleaned_data.get("configuracion_tipo_turno")
+        if configuracion:
+            return configuracion.duracion_atencion_minutos
+        tipo_turno = cleaned_data.get("tipo_turno")
+        if self.instance.pk and self._tipo_original_id == (tipo_turno.pk if tipo_turno else None):
+            return self.instance.duracion_atencion_minutos or cleaned_data.get("duracion_minutos")
+        return cleaned_data.get("duracion_minutos")
 
     def _ajustar_atencion_del_turno(self, cleaned_data):
         # El modelo se valida antes de save() y exige que atención más margen den la duración.
@@ -282,7 +343,9 @@ class TurnoCreateForm(HorariosDisponiblesFormMixin, TurnoForm):
         return super()._obtener_duracion_minutos(odontologo)
 
 
-class TurnoReprogramacionForm(HorariosDisponiblesFormMixin, forms.ModelForm):
+class TurnoReprogramacionForm(
+    HorariosDisponiblesFormMixin, AvisoTurnoSimultaneoMixin, forms.ModelForm
+):
     hora_inicio = HorarioDisponibleChoiceField(
         choices=(),
         coerce=convertir_a_hora,
@@ -318,6 +381,11 @@ class TurnoReprogramacionForm(HorariosDisponiblesFormMixin, forms.ModelForm):
         if duracion:
             # El modelo se valida antes de guardar y exige que atención más margen den la duración.
             self.instance.ajustar_atencion(duracion)
+        self._avisar_turno_simultaneo(
+            self.instance.paciente,
+            cleaned_data,
+            self.instance.duracion_atencion_minutos or duracion,
+        )
         return cleaned_data
 
     def _obtener_odontologo_seleccionado(self):

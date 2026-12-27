@@ -206,6 +206,35 @@ def obtener_turno_superpuesto(
     return None
 
 
+def obtener_turno_simultaneo_del_paciente(
+    paciente,
+    fecha,
+    hora_inicio,
+    duracion_atencion_minutos,
+    turno_excluido=None,
+):
+    """Turno activo del paciente, con cualquier odontólogo, que coincide con ese horario.
+
+    Compara el tiempo de atención: el margen posterior ocupa al odontólogo, no al paciente.
+    """
+    inicio_nuevo = datetime.combine(fecha, hora_inicio)
+    fin_nuevo = inicio_nuevo + timedelta(minutes=duracion_atencion_minutos)
+    turnos_activos = Turno.objects.filter(
+        paciente=paciente,
+        fecha=fecha,
+        estado__in=[Turno.Estado.PENDIENTE, Turno.Estado.CONFIRMADO],
+    )
+
+    if turno_excluido and turno_excluido.pk:
+        turnos_activos = turnos_activos.exclude(pk=turno_excluido.pk)
+
+    for turno in turnos_activos.order_by("hora_inicio", "pk"):
+        if inicio_nuevo < turno.fecha_hora_fin_atencion and fin_nuevo > turno.fecha_hora_inicio:
+            return turno
+
+    return None
+
+
 def obtener_inicio_semana(fecha):
     return fecha - timedelta(days=fecha.weekday())
 
