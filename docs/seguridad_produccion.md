@@ -95,6 +95,9 @@ Ingreso del personal:
   15 minutos, contados en PostgreSQL antes de comprobar la contraseña (`usuarios/login_limitado.py`).
 - Pasado el límite se rechaza también la contraseña correcta, con el mismo aviso exista o no el
   usuario. Las sesiones ya abiertas siguen funcionando.
+- Cada persona cambia su contraseña en `/perfil/contrasena/`: pide la actual, aplica los validadores
+  de Django y cierra sus demás sesiones. Admite 10 intentos por usuario cada 15 minutos, compartidos
+  con `/admin/password_change/`.
 
 Reglas de respuesta:
 

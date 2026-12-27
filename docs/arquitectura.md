@@ -246,6 +246,8 @@ URLs internas:
 ```text
 /cuentas/login/
 /inicio/
+/perfil/
+/perfil/contrasena/
 /pacientes/
 /turnos/
 /turnos/agenda/dia/

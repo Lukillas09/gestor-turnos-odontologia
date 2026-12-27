@@ -18,7 +18,7 @@ from turnos.models import (
     Turno,
 )
 
-from .login_limitado import LOGIN_LIMITE_IP, LOGIN_LIMITE_USUARIO
+from .login_limitado import CAMBIO_CLAVE_LIMITE, LOGIN_LIMITE_IP, LOGIN_LIMITE_USUARIO
 from .roles import (
     ROL_ADMINISTRADOR,
     ROL_ODONTOLOGO,
@@ -291,6 +291,87 @@ class LimiteIntentosLoginTests(TestCase):
 
         self.assertContains(response, "No pudimos completar la operación")
         self.assert_sin_sesion()
+
+
+class CambiarClaveTests(TestCase):
+    ACTUAL = "clave-actual-123"
+    NUEVA = "otra-clave-segura-456"
+
+    def setUp(self):
+        self.usuario = get_user_model().objects.create_superuser(
+            username="ana.clave", password=self.ACTUAL
+        )
+        self.client.force_login(self.usuario)
+        # Hora fija: los intentos de un test no pueden caer en dos ventanas distintas.
+        ahora = timezone.now().replace(minute=1, second=0, microsecond=0)
+        reloj = patch("turnos.public_access.rate_limit.timezone.now", return_value=ahora)
+        reloj.start()
+        self.addCleanup(reloj.stop)
+
+    def cambiar(self, url="cambiar_clave", actual=ACTUAL, nueva=NUEVA, repetida=None):
+        return self.client.post(
+            reverse(url),
+            {
+                "old_password": actual,
+                "new_password1": nueva,
+                "new_password2": nueva if repetida is None else repetida,
+            },
+        )
+
+    def assert_clave(self, clave):
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password(clave))
+
+    def test_requiere_login(self):
+        self.client.logout()
+
+        for response in (self.client.get(reverse("cambiar_clave")), self.cambiar()):
+            self.assertRedirects(response, f"{reverse('login')}?next={reverse('cambiar_clave')}")
+        self.assert_clave(self.ACTUAL)
+
+    def test_cambia_la_clave_conserva_esta_sesion_y_cierra_las_demas(self):
+        otra_sesion = self.client_class()
+        otra_sesion.force_login(self.usuario)
+        self.assertContains(self.client.get(reverse("perfil")), reverse("cambiar_clave"))
+
+        response = self.cambiar()
+
+        self.assertRedirects(response, reverse("perfil"))
+        self.assertContains(self.client.get(reverse("perfil")), "ana.clave")
+        self.assertEqual(otra_sesion.get(reverse("perfil")).status_code, 302)
+        self.assert_clave(self.NUEVA)
+
+    def test_rechaza_datos_invalidos_sin_cambiarla(self):
+        for campo, datos in (
+            ("old_password", {"actual": "incorrecta"}),
+            ("new_password2", {"repetida": "distinta-789-abc"}),
+            ("new_password2", {"nueva": "12345678"}),
+            ("new_password2", {"nueva": "ana.clave"}),
+        ):
+            with self.subTest(datos=datos):
+                response = self.cambiar(**datos)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(campo, response.context["form"].errors)
+                self.assertNotContains(response, "distinta-789-abc")
+                self.assert_clave(self.ACTUAL)
+
+    def test_limita_los_intentos_y_el_admin_comparte_el_limite(self):
+        for _ in range(CAMBIO_CLAVE_LIMITE):
+            self.assertNotContains(self.cambiar(actual="incorrecta"), "demasiados intentos")
+
+        for url in ("cambiar_clave", "admin:password_change"):
+            with self.subTest(url=url):
+                self.assertContains(self.cambiar(url=url), "demasiados intentos")
+                self.assert_clave(self.ACTUAL)
+
+    def test_si_no_puede_contar_no_la_cambia(self):
+        with patch(
+            "turnos.public_access.rate_limit._incrementar_contador_transaccional",
+            side_effect=DatabaseError,
+        ):
+            self.assertContains(self.cambiar(), "No pudimos completar la operación")
+
+        self.assert_clave(self.ACTUAL)
 
 
 class PerfilUsuarioTests(TestCase):

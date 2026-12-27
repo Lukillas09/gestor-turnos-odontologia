@@ -3,7 +3,7 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView, redirect_to_login
+from django.contrib.auth.views import LoginView, PasswordChangeView, redirect_to_login
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.generic import FormView, TemplateView
@@ -16,7 +16,7 @@ from turnos.solicitudes_publicas.selectors import (
 )
 
 from .forms import PerfilUsuarioForm
-from .login_limitado import LoginInternoForm
+from .login_limitado import CambioClaveForm, LoginInternoForm
 from .roles import (
     limitar_turnos_por_usuario,
     obtener_odontologo_del_usuario,
@@ -66,6 +66,20 @@ class PerfilUsuarioView(LoginRequiredMixin, FormView):
         form.save()
         messages.success(self.request, "Perfil actualizado correctamente.")
         return super().form_valid(form)
+
+
+class CambiarClaveView(PasswordChangeView):
+    template_name = "usuarios/cambiar_clave.html"
+    form_class = CambioClaveForm
+    success_url = reverse_lazy("perfil")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(
+            self.request,
+            "Contraseña actualizada. Si tenías la sesión abierta en otro dispositivo, se cerró.",
+        )
+        return response
 
 
 class InicioView(TemplateView):
