@@ -28,6 +28,7 @@ from ..excepciones import (
     validar_fecha_reserva_publica,
 )
 from ..forms import SolicitudTurnoBusquedaPublicaForm, SolicitudTurnoPublicaForm
+from ..integrations.turnstile import turnstile_habilitado
 from ..mixins import PublicShellMixin
 from ..models import IdempotenciaSolicitudPublica, Odontologo
 from ..parseo import parsear_fecha, parsear_hora
@@ -162,6 +163,11 @@ class LandingPublicaPacientesView(PublicShellMixin, TemplateView):
         context["motivos_publicos"] = motivos_publicos_con_duracion()
         context["fecha_minima_reserva_publica"] = obtener_rango_reserva_publica().fecha_minima
         return context
+
+
+class PrivacidadView(PublicShellMixin, TemplateView):
+    template_name = "turnos/public/privacidad.html"
+    extra_context = {"turnstile_activo": turnstile_habilitado}
 
 
 class SolicitudTurnoPublicaDisponibilidadMixin:

@@ -210,6 +210,19 @@
                     {% if form.politica_cancelacion.errors %}<div class="field-error">{{ form.politica_cancelacion.errors }}</div>{% endif %}
                 </section>
 
+                <section class="form-panel consultorio-section">
+                    <div class="section-header">
+                        <div>
+                            <h2>Privacidad</h2>
+                            <p class="subtitle">Quién responde por los datos de los pacientes. <a href="{% url 'privacidad' %}" target="_blank" rel="noopener">Ver la página de privacidad<span class="sr-only"> (abre en otra pestaña)</span></a></p>
+                        </div>
+                    </div>
+                    <label for="{{ form.responsable_datos.id_for_label }}">{{ form.responsable_datos.label }}</label>
+                    {{ form.responsable_datos }}
+                    {% if form.responsable_datos.help_text %}<p class="muted">{{ form.responsable_datos.help_text }}</p>{% endif %}
+                    {% if form.responsable_datos.errors %}<div class="field-error">{{ form.responsable_datos.errors }}</div>{% endif %}
+                </section>
+
                 <div class="form-actions sticky-form-actions consultorio-form-actions">
                     <button type="submit">{% include "includes/icon.html" with name="check" %} Guardar cambios</button>
                     <button class="button button-tertiary" type="submit" name="accion" value="restaurar_defaults" formnovalidate>{% include "includes/icon.html" with name="refresh" %} Restaurar predeterminados</button>

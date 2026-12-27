@@ -67,6 +67,7 @@ def datos_configuracion(**overrides):
         "titulo_portada": "Turnos odontológicos simples",
         "texto_bienvenida": "Elegí tu horario y enviá la solicitud.",
         "politica_cancelacion": "Cancelá con 24 horas de anticipación.",
+        "responsable_datos": "Norte Salud SRL, Av. Legal 1, Rosario",
         "color_principal": "#0f766e",
         "mostrar_direccion": "on",
         "mostrar_telefono": "on",
@@ -578,6 +579,17 @@ class ConfiguracionConsultorioViewTests(LogoStorageMixin, TestCase):
         self.assertEqual(configuracion.titulo_portada, TITULO_PORTADA_DEFAULT)
         self.assertEqual(configuracion.color_principal, COLOR_PRINCIPAL_DEFAULT)
         self.assertEqual(configuracion.actualizado_por, usuario)
+
+    def test_responsable_de_los_datos_se_guarda_se_publica_y_se_restaura(self):
+        self._login_recepcionista(username="recepcion.privacidad")
+        responsable = "Norte Salud SRL, Av. Legal 1, Rosario"
+
+        self.assertContains(self.client.get(self.url), 'name="responsable_datos"')
+        self.client.post(self.url, datos_configuracion())
+        self.assertContains(self.client.get(reverse("privacidad")), responsable)
+
+        self.client.post(self.url, {"accion": "restaurar_defaults"})
+        self.assertNotContains(self.client.get(reverse("privacidad")), responsable)
 
     def test_navegacion_muestra_enlace_solo_a_autorizados(self):
         self._login_recepcionista(username="recepcion.nav")

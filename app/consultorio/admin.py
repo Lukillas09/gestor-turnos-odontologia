@@ -41,6 +41,7 @@ class ConfiguracionConsultorioAdmin(admin.ModelAdmin):
                     "titulo_portada",
                     "texto_bienvenida",
                     "politica_cancelacion",
+                    "responsable_datos",
                 )
             },
         ),

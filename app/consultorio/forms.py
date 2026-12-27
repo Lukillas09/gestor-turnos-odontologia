@@ -27,6 +27,7 @@ class ConfiguracionConsultorioForm(forms.ModelForm):
             "titulo_portada",
             "texto_bienvenida",
             "politica_cancelacion",
+            "responsable_datos",
             "color_principal",
             "mostrar_direccion",
             "mostrar_telefono",
@@ -45,6 +46,7 @@ class ConfiguracionConsultorioForm(forms.ModelForm):
             "ventana_reserva_publica_dias": "Días hacia adelante para reservar",
             "anticipacion_minima_reserva_publica_minutos": "Anticipación mínima en minutos",
             "politica_cancelacion": "Política de cancelación",
+            "responsable_datos": "Responsable de los datos",
         }
         widgets = {
             "color_principal": forms.TextInput(attrs={"type": "color"}),
@@ -71,6 +73,10 @@ class ConfiguracionConsultorioForm(forms.ModelForm):
             ),
             "politica_cancelacion": (
                 "Texto público opcional. Se mostrará escapado, sin interpretar HTML."
+            ),
+            "responsable_datos": (
+                "Nombre o razón social, CUIT y domicilio legal. Se publica en la página de "
+                "privacidad. Si queda vacío, se muestran el nombre y la dirección del consultorio."
             ),
             "color_principal": "Formato HEX. Se usa en los PDF de indicaciones.",
             "ventana_reserva_publica_dias": (
