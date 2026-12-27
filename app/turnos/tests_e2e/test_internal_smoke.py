@@ -367,6 +367,44 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
         self.page.get_by_role("heading", name="Paciente Interno").wait_for()
         self._capture("patient-profile-desktop.png")
 
+    def test_aviso_de_turno_simultaneo_conserva_lo_elegido_y_permite_guardar(self):
+        usuario = get_user_model().objects.create_user(username="dr.b.e2e", last_name="Segundo")
+        otro_odontologo = Odontologo.objects.create(usuario=usuario, matricula="E2E-INT-B")
+        _crear_disponibilidad(otro_odontologo)
+        fecha = self.turno.fecha.isoformat()
+        self._login()
+        # La búsqueda inicial es de otro profesional y otro día: no debe pisar lo elegido después.
+        self.page.goto(
+            f"{self.live_server_url}{reverse('turnos:crear')}"
+            f"?odontologo={self.odontologo.pk}&fecha={timezone.localdate().isoformat()}"
+        )
+        formulario = self.page.locator("[data-horarios-form]")
+        hora = formulario.locator("[name='hora_inicio']")
+        formulario.locator("[name='paciente']").select_option(str(self.paciente.pk))
+        formulario.locator("[name='odontologo']").select_option(str(otro_odontologo.pk))
+        formulario.locator("[name='fecha']").fill(fecha)
+        formulario.locator("[name='fecha']").dispatch_event("change")
+        self.page.wait_for_load_state("networkidle")
+        hora.select_option("09:00")
+        formulario.get_by_role("button", name="Guardar turno").click()
+
+        self.page.get_by_role("alert").filter(has_text="ya tiene otro turno de 09:00").wait_for()
+        self.page.wait_for_load_state("networkidle")
+        self._capture("turno-simultaneo-aviso.png")
+        self.assertEqual(
+            formulario.locator("[name='odontologo']").input_value(), str(otro_odontologo.pk)
+        )
+        self.assertEqual(formulario.locator("[name='fecha']").input_value(), fecha)
+        self.assertEqual(hora.input_value(), "09:00")
+
+        formulario.get_by_role("button", name="Guardar igual").click()
+        self.page.wait_for_url(f"**{reverse('turnos:lista')}")
+        self.assertTrue(
+            Turno.objects.filter(
+                odontologo=otro_odontologo, fecha=self.turno.fecha, hora_inicio=time(9, 0)
+            ).exists()
+        )
+
     def test_navegacion_interna_mobile_no_tapa_contenido(self):
         self.context.close()
         self.context = self.browser.new_context(viewport={"width": 390, "height": 844})

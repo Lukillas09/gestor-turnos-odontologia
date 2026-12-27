@@ -19,6 +19,7 @@ from turnos.excepciones import (
 )
 from turnos.models import bloquear_agendas_de_turnos
 from turnos.notifications import notificar_codigo_acceso_publico_turnos
+from turnos.selectors import obtener_turno_simultaneo_del_paciente
 from turnos.services import cancelar_turno, reprogramar_turno
 
 from ..models import (
@@ -495,6 +496,7 @@ def reprogramar_turno_publico_seguro(accion_id, token, paciente_id, datos):
                 ]
             )
 
+            # Sin `of` también bloquea al paciente: así no reserva a la vez otro turno simultáneo.
             turno = (
                 Turno.objects.select_for_update()
                 .select_related("paciente", "odontologo", "odontologo__usuario")
@@ -545,6 +547,15 @@ def _validar_nuevo_horario_publico(turno, datos):
     )
     if datos["hora_inicio"] not in horarios:
         raise ValidationError("Ese horario ya no está disponible. Elegí otro horario.")
+
+    if obtener_turno_simultaneo_del_paciente(
+        turno.paciente,
+        datos["fecha"],
+        datos["hora_inicio"],
+        turno.duracion_atencion_efectiva_minutos,
+        turno_excluido=turno,
+    ):
+        raise ValidationError("Ya tenés otro turno a esa hora. Elegí otro horario.")
 
     return datos
 

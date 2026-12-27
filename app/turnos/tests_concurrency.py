@@ -264,6 +264,86 @@ class AgendaConcurrentePostgreSQLTests(TransactionTestCase):
         self.assertEqual(self._turnos_en(self.odontologo_a, time(12, 0)).count(), 1)
         self._assert_sin_solapamientos(self.odontologo_a)
 
+    def test_mismo_paciente_con_dos_profesionales_a_la_vez_obtiene_un_solo_turno(self):
+        self._crear_paciente("existente", "79999971")
+
+        for caso, documento in (("existente", "79999971"), ("nuevo", "79999972")):
+            with self.subTest(paciente=caso):
+                barrera = Barrier(2)
+
+                def reservar(odontologo_id, documento=documento, barrera=barrera):
+                    odontologo = Odontologo.objects.get(pk=odontologo_id)
+                    barrera.wait(timeout=10)
+                    try:
+                        crear_solicitud_publica_de_turno(
+                            self._datos_publicos(1, odontologo, time(10, 0), documento=documento)
+                        )
+                        return "creada"
+                    except ValidationError:
+                        return "conflicto"
+
+                with (
+                    patch("turnos.solicitudes_publicas.services._notificar_solicitud"),
+                    ThreadPoolExecutor(max_workers=2) as executor,
+                ):
+                    resultados = list(
+                        executor.map(
+                            lambda pk, reservar=reservar: self._en_worker(reservar, pk),
+                            (self.odontologo_a.pk, self.odontologo_b.pk),
+                        )
+                    )
+
+                self.assertCountEqual(resultados, ["creada", "conflicto"])
+                turnos = Turno.objects.filter(paciente__documento=documento)
+                self.assertEqual(turnos.count(), 1)
+                turnos.update(estado=Turno.Estado.CANCELADO)
+
+    def test_reprogramacion_y_reserva_del_mismo_paciente_no_quedan_simultaneas(self):
+        turno = self._crear_turno(self.odontologo_a, time(9, 0), "simultaneo")
+        accion, token = self._crear_accion(turno, AccionPublicaTurno.TipoAccion.REPROGRAMAR)
+        barrera = Barrier(2)
+
+        def reprogramar():
+            barrera.wait(timeout=10)
+            try:
+                return reprogramar_turno_publico_seguro(
+                    accion.pk,
+                    token,
+                    turno.paciente_id,
+                    {"fecha": self.fecha, "hora_inicio": time(10, 0)},
+                )[0]
+            except ValidationError:
+                return False
+
+        def reservar():
+            odontologo = Odontologo.objects.get(pk=self.odontologo_b.pk)
+            barrera.wait(timeout=10)
+            try:
+                crear_solicitud_publica_de_turno(
+                    self._datos_publicos(
+                        1, odontologo, time(10, 0), documento=turno.paciente.documento
+                    )
+                )
+                return True
+            except ValidationError:
+                return False
+
+        with (
+            patch("turnos.services.programar_integraciones_turno"),
+            patch("turnos.solicitudes_publicas.services._notificar_solicitud"),
+            ThreadPoolExecutor(max_workers=2) as executor,
+        ):
+            futuros = [
+                executor.submit(self._en_worker, reprogramar),
+                executor.submit(self._en_worker, reservar),
+            ]
+            resultados = [futuro.result(timeout=20) for futuro in futuros]
+
+        self.assertEqual(sum(resultados), 1)
+        self.assertEqual(
+            Turno.objects.filter(paciente=turno.paciente, hora_inicio=time(10, 0)).count(), 1
+        )
+
     def test_cancelacion_contra_confirmacion_deja_un_unico_resultado_valido(self):
         turno = self._crear_turno(self.odontologo_a, time(9, 0), "estado")
         accion, token = self._crear_accion(turno, AccionPublicaTurno.TipoAccion.CANCELAR)

@@ -42,6 +42,7 @@
         method="post"
         novalidate
         data-horarios-form
+        {% if form.is_bound %}data-horarios-enviado{% endif %}
         data-horarios-url="{% url 'turnos:horarios_disponibles' %}"
         {% if horarios_odontologo_id %}data-odontologo-id="{{ horarios_odontologo_id }}"{% endif %}
         {% if form.instance.pk %}data-turno-id="{{ form.instance.pk }}"{% endif %}
@@ -49,7 +50,10 @@
         {% csrf_token %}
 
         {% if form.non_field_errors %}
-            <div class="field-error">{{ form.non_field_errors }}</div>
+            <div class="field-error" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% if form.turno_simultaneo %}
+            <input type="hidden" name="confirmar_turno_simultaneo" value="{{ form.turno_simultaneo.pk }}">
         {% endif %}
 
         <section class="form-section">
@@ -68,7 +72,7 @@
         </section>
 
         <div class="form-actions sticky-form-actions">
-            <button type="submit">{% include "includes/icon.html" with name="check" %} {{ texto_boton }}</button>
+            <button type="submit">{% include "includes/icon.html" with name="check" %} {% if form.turno_simultaneo %}Guardar igual{% else %}{{ texto_boton }}{% endif %}</button>
             <a class="button button-secondary" href="{{ url_cancelar }}">Cancelar</a>
         </div>
     </form>

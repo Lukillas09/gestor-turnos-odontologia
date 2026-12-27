@@ -318,6 +318,8 @@ Reglas:
 
 El orden canónico de locks para mutaciones concurrentes es: agendas por
 `(odontologo_id, fecha)`, turnos por `pk`, solicitudes por `pk` y acciones públicas por `pk`.
+La reserva web y la reprogramación web también bloquean la fila del paciente, para que no obtenga a
+la vez dos turnos simultáneos con distintos odontólogos.
 Las referencias leídas antes de la transacción se revalidan después de adquirir esos locks.
 PostgreSQL es la referencia para estas garantías; SQLite permite pruebas funcionales, pero no
 equivale a `select_for_update()`.

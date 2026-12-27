@@ -70,6 +70,8 @@
             </article>
         </section>
 
+        {% include "turnos/includes/aviso_turno_simultaneo.html" %}
+
         <form class="review-form" method="post" novalidate data-review-confirm-form>
             {% csrf_token %}
 

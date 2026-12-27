@@ -196,7 +196,12 @@
                 }
             });
 
-            copiarBusquedaAlFormulario();
+            // Tras un aviso o un error manda lo que la persona cargó, no la búsqueda inicial.
+            if (turnoForm.hasAttribute("data-horarios-enviado")) {
+                copiarFormularioABusqueda();
+            } else {
+                copiarBusquedaAlFormulario();
+            }
         }
 
         [odontologoControl, tipoTurnoControl, fechaControl, duracionControl].forEach((campo) => {

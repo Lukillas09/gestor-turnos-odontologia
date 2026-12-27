@@ -1,0 +1,11 @@
+{% if turno_simultaneo %}
+    <section class="affected-appointments-panel" role="note">
+        <header>
+            <span>{% include "includes/icon.html" with name="alert" %}</span>
+            <div>
+                <h2>El paciente ya tiene otro turno a esa hora</h2>
+                <p>De {{ turno_simultaneo.hora_inicio|time:"H:i" }} a {{ turno_simultaneo.hora_fin_atencion|time:"H:i" }} ese día. Podés confirmar igual si corresponde.</p>
+            </div>
+        </header>
+    </section>
+{% endif %}
