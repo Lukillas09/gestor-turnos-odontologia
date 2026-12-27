@@ -25,6 +25,9 @@
                     <div class="turno-card-main">
                         <h2>{{ solicitud.apellido_enviado }}, {{ solicitud.nombre_enviado }}</h2>
                         <p>DNI {{ solicitud.documento_enviado }} · {{ solicitud.motivo_enviado|default:"Sin motivo cargado" }}</p>
+                        {% if solicitud.fecha_solicitada %}
+                            <p>Pidió el {{ solicitud.fecha_solicitada|date:"l d/m/Y"|lower }} a las {{ solicitud.hora_solicitada|time:"H:i" }}{% if solicitud.odontologo_solicitado %} con {{ solicitud.odontologo_solicitado.nombre_completo }}{% endif %}{% if solicitud.tipo_turno_nombre_snapshot %} · {{ solicitud.tipo_turno_nombre_snapshot }}{% endif %}</p>
+                        {% endif %}
                         <div class="turno-card-meta">
                             <span>Solicitud web</span>
                             <span>Sin turno asociado</span>

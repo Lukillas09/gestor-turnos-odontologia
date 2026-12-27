@@ -30,6 +30,39 @@
             </div>
         </div>
 
+        {% if solicitud_sin_turno and solicitud.fecha_solicitada %}
+            <section class="review-info-card" aria-labelledby="turno-pedido-title">
+                <div class="review-card-header">
+                    <div>
+                        <h2 id="turno-pedido-title">Turno que pidió</h2>
+                        <p>El horario no quedó reservado: comprobá que siga libre antes de ofrecerlo.</p>
+                    </div>
+                </div>
+                <dl class="review-data-list">
+                    <div>
+                        <dt>Fecha</dt>
+                        <dd>{{ solicitud.fecha_solicitada|date:"l d/m/Y"|capfirst }}</dd>
+                    </div>
+                    <div>
+                        <dt>Hora</dt>
+                        <dd>{{ solicitud.hora_solicitada|time:"H:i" }}</dd>
+                    </div>
+                    {% if solicitud.odontologo_solicitado %}
+                        <div>
+                            <dt>Odontólogo</dt>
+                            <dd>{{ solicitud.odontologo_solicitado.nombre_completo }}</dd>
+                        </div>
+                    {% endif %}
+                    {% if solicitud.tipo_turno_nombre_snapshot %}
+                        <div>
+                            <dt>Motivo</dt>
+                            <dd>{{ solicitud.tipo_turno_nombre_snapshot }}</dd>
+                        </div>
+                    {% endif %}
+                </dl>
+            </section>
+        {% endif %}
+
         {% if es_paciente_nuevo %}
             <section class="review-summary-grid" aria-label="Resumen de la solicitud">
                 <article class="review-info-card">

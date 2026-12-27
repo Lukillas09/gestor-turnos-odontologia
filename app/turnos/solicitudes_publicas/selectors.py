@@ -20,5 +20,6 @@ def obtener_solicitudes_publicas_para_bandeja():
         "turno",
         "turno__odontologo",
         "turno__odontologo__usuario",
+        "odontologo_solicitado__usuario",
         "revisada_por",
     )

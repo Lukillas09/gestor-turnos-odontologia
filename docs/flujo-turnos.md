@@ -200,6 +200,7 @@ Estas alertas:
 - aparecen en Hoy sólo cuando hay pendientes, y siempre en la pestaña Alertas administrativas de Solicitudes;
 - se revisan desde una pantalla secundaria;
 - mantienen `SolicitudTurnoPublica` como historial;
+- muestran el odontólogo, el día y la hora pedidos. Ese horario no queda reservado y las alertas anteriores a la migración `0020` no lo tienen;
 - no reactivan pacientes archivados automáticamente.
 
 Rutas:

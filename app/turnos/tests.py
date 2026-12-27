@@ -1758,6 +1758,44 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertRedirects(response, reverse("turnos:solicitud_publica_ok"))
         self.assertEqual(Turno.objects.filter(motivo="Reintento cancelado").count(), 2)
 
+    def test_alerta_de_paciente_archivado_muestra_el_turno_pedido(self):
+        paciente = Paciente.objects.create(
+            nombre="Archivado", apellido="Con horario", documento="84111250"
+        )
+        paciente.archivar_en_memoria(None, "Archivo previo")
+        paciente.save()
+        self.client.post(
+            reverse("turnos:solicitud_publica_datos"),
+            self._datos_solicitud_publica(documento="84111250", hora_inicio="12:30"),
+        )
+        alerta = SolicitudTurnoPublica.objects.get(paciente=paciente)
+        self.assertEqual(alerta.odontologo_solicitado, self.odontologo)
+        self.assertEqual(alerta.fecha_solicitada, self.fecha_turno)
+        self.assertEqual(alerta.hora_solicitada, time(12, 30))
+
+        self.client.force_login(self._crear_usuario_recepcion(username="recepcion.alerta"))
+        pantallas = (
+            reverse("turnos:alertas_administrativas"),
+            reverse("turnos:solicitud_publica_revision", args=[alerta.pk]),
+        )
+        for url in pantallas:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, f"{self.fecha_turno:%d/%m/%Y}")
+                self.assertContains(response, "12:30")
+                self.assertContains(response, self.odontologo.nombre_completo)
+
+        # Las alertas anteriores a estos campos se siguen abriendo.
+        SolicitudTurnoPublica.objects.update(
+            odontologo_solicitado=None, fecha_solicitada=None, hora_solicitada=None
+        )
+        for url in pantallas:
+            with self.subTest(url=url, sin_horario=True):
+                response = self.client.get(url)
+                self.assertContains(response, "Paciente archivado")
+                self.assertNotContains(response, "Pidió el")
+                self.assertNotContains(response, "Turno que pidió")
+
     def test_paciente_archivado_repetido_no_crea_alertas_ilimitadas(self):
         paciente = Paciente.objects.create(
             nombre="Archivado",
