@@ -178,13 +178,14 @@ El OTP publico consulta exclusivamente el email persistido en `Paciente.email`. 
 | --- | --- | --- |
 | `REDIS_URL` | vacío | URL opcional de Redis, exclusivamente para caché de rendimiento. |
 | `TURNOS_PUBLIC_REDIS_REQUIRED` | `False` | Compatibilidad operativa: si se activa explícitamente exige `REDIS_URL`, pero no mejora las garantías de seguridad almacenadas en PostgreSQL. |
-| `TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT` | `5` | Cantidad maxima de solicitudes de acceso por IP/DNI hasheados dentro de la ventana. |
+| `TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT` | `5` | Cantidad maxima de solicitudes de acceso por DNI hasheado dentro de la ventana. |
+| `TURNOS_PUBLIC_ACCESS_IP_LIMIT` | `20` | Solicitudes de acceso por IP hasheada dentro de su ventana y, contados aparte, reenvios dentro de la suya. Es mas alto que el limite por DNI porque varias personas pueden compartir la conexion. `0` deshabilita este limite. |
 | `TURNOS_PUBLIC_ACCESS_REQUEST_WINDOW_SECONDS` | `900` | Ventana de rate limit para solicitudes de acceso. |
 | `TURNOS_PUBLIC_OTP_ATTEMPTS` | `5` | Intentos maximos antes de invalidar un desafio OTP. |
 | `TURNOS_PUBLIC_OTP_SECONDS` | `600` | Tiempo de vida del codigo OTP. |
 | `TURNOS_PUBLIC_SESSION_SECONDS` | `900` | Duracion de la sesion publica verificada. |
 | `TURNOS_PUBLIC_RESEND_SECONDS` | `60` | Cooldown minimo entre reenvios de codigo. |
-| `TURNOS_PUBLIC_RESEND_LIMIT` | `3` | Reenvios maximos por IP/DNI hasheados dentro de la ventana. |
+| `TURNOS_PUBLIC_RESEND_LIMIT` | `3` | Reenvios maximos por DNI hasheado dentro de la ventana. |
 | `TURNOS_PUBLIC_RESEND_WINDOW_SECONDS` | `3600` | Ventana de rate limit para reenvios. |
 | `TURNOS_PUBLIC_ACTION_TOKEN_SECONDS` | `900` | Tiempo de vida de permisos de cancelar/reprogramar generados para la sesion. |
 | `TURNOS_PUBLIC_ACTION_LIMIT` | `20` | Cantidad maxima de acciones publicas verificadas por IP dentro de la ventana. |

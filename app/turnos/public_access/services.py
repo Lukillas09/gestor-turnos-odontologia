@@ -82,7 +82,7 @@ def registrar_intento_solicitud_acceso(request, documento):
     limite_ip = incrementar_limite(
         "solicitud_ip",
         ip_hash,
-        settings.TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT,
+        settings.TURNOS_PUBLIC_ACCESS_IP_LIMIT,
         settings.TURNOS_PUBLIC_ACCESS_REQUEST_WINDOW_SECONDS,
     )
     limite_dni = incrementar_limite(
@@ -247,7 +247,7 @@ def reenviar_codigo_acceso_publico(request):
     limite_ip = incrementar_limite(
         "reenvio_ip",
         ip_hash,
-        settings.TURNOS_PUBLIC_RESEND_LIMIT,
+        settings.TURNOS_PUBLIC_ACCESS_IP_LIMIT,
         settings.TURNOS_PUBLIC_RESEND_WINDOW_SECONDS,
     )
     limite_dni = incrementar_limite(

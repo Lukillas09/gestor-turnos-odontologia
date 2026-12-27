@@ -3666,6 +3666,47 @@ class SolicitudTurnoPublicaTests(TestCase):
         TURNSTILE_SECRET_KEY="secret-key",
         TURNSTILE_REQUIRED_AFTER_ATTEMPTS=0,
     )
+    def test_acceso_publico_sin_completar_turnstile_no_dice_que_se_envio_un_codigo(self):
+        with patch("turnos.public_access.views.validar_turnstile") as validar_turnstile:
+            validar_turnstile.return_value = SimpleNamespace(valido=False)
+            response = self.client.post(
+                reverse("turnos:acceso_publico_solicitar"), {"documento": "39111000"}
+            )
+
+        self.assertContains(response, "Completá la verificación de seguridad para continuar.")
+        self.assertNotContains(response, "recibirás un código")
+        self.assertContains(response, "cf-turnstile")
+        self.assertFalse(DesafioAccesoPublicoTurnos.objects.exists())
+
+    @override_settings(
+        TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT=1,
+        TURNOS_PUBLIC_RESEND_LIMIT=1,
+        TURNOS_PUBLIC_RESEND_SECONDS=0,
+    )
+    def test_personas_en_la_misma_conexion_reciben_y_reenvian_su_codigo(self):
+        for numero in range(3):
+            paciente = self._crear_paciente_publico(
+                documento=f"3911100{numero}", email=f"persona{numero}@example.com"
+            )
+            persona = Client()
+            for url, datos in (
+                ("turnos:acceso_publico_solicitar", {"documento": paciente.documento}),
+                ("turnos:acceso_publico_verificar", {"accion": "reenviar"}),
+            ):
+                with self.captureOnCommitCallbacks(execute=True):
+                    persona.post(reverse(url), datos)
+
+        self.assertEqual(
+            [email.to[0] for email in mail.outbox],
+            [f"persona{numero}@example.com" for numero in range(3) for _ in range(2)],
+        )
+
+    @override_settings(
+        TURNSTILE_ENABLED=True,
+        TURNSTILE_SITE_KEY="site-key",
+        TURNSTILE_SECRET_KEY="secret-key",
+        TURNSTILE_REQUIRED_AFTER_ATTEMPTS=0,
+    )
     def test_solicitar_acceso_publico_valida_turnstile_si_corresponde(self):
         paciente = self._crear_paciente_publico()
 
@@ -4483,7 +4524,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
     @override_settings(
-        TURNOS_PUBLIC_ACCESS_REQUEST_LIMIT=1,
+        TURNOS_PUBLIC_ACCESS_IP_LIMIT=1,
         TURNOS_PUBLIC_ACCESS_REQUEST_WINDOW_SECONDS=600,
     )
     def test_solicitud_acceso_publico_aplica_rate_limit_por_ip(self):
