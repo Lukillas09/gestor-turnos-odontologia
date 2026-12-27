@@ -1,8 +1,10 @@
 from datetime import date, time, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import DatabaseError
 from django.templatetags.static import static
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -11,10 +13,12 @@ from django.utils import timezone
 from pacientes.models import Paciente, PacienteOdontologo
 from turnos.models import (
     DisponibilidadOdontologo,
+    LimitePublico,
     Odontologo,
     Turno,
 )
 
+from .login_limitado import LOGIN_LIMITE_IP, LOGIN_LIMITE_USUARIO
 from .roles import (
     ROL_ADMINISTRADOR,
     ROL_ODONTOLOGO,
@@ -197,6 +201,96 @@ class LoginInternoTests(TestCase):
         )
 
         self.assertRedirects(response, reverse("inicio"))
+
+
+class LimiteIntentosLoginTests(TestCase):
+    AVISO = "demasiados intentos de ingreso"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.usuario = get_user_model().objects.create_superuser(
+            username="ana.limite", password="clave-correcta-123"
+        )
+
+    def setUp(self):
+        # Hora fija: los intentos de un test no pueden caer en dos ventanas distintas.
+        self.ahora = timezone.now().replace(minute=1, second=0, microsecond=0)
+        reloj = patch(
+            "turnos.public_access.rate_limit.timezone.now", side_effect=lambda: self.ahora
+        )
+        reloj.start()
+        self.addCleanup(reloj.stop)
+
+    def ingresar(self, url="login", username="ana.limite", password="incorrecta", ip="10.0.0.1"):
+        return self.client.post(
+            reverse(url), {"username": username, "password": password}, REMOTE_ADDR=ip
+        )
+
+    def assert_sin_sesion(self):
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_frena_al_usuario_aunque_cambie_de_ip_y_acierte_la_clave(self):
+        for intento in range(LOGIN_LIMITE_USUARIO):
+            response = self.ingresar(ip=f"10.0.1.{intento}")
+            self.assertNotContains(response, self.AVISO)
+
+        response = self.ingresar(password="clave-correcta-123", ip="10.0.2.1")
+
+        self.assertContains(response, self.AVISO)
+        self.assert_sin_sesion()
+
+    def test_el_admin_comparte_el_mismo_limite(self):
+        for _ in range(LOGIN_LIMITE_USUARIO):
+            self.ingresar(url="admin:login")
+
+        for url in ("admin:login", "login"):
+            with self.subTest(url=url):
+                response = self.ingresar(url=url, password="clave-correcta-123")
+                self.assertContains(response, self.AVISO)
+                self.assert_sin_sesion()
+
+    def test_frena_a_la_ip_sin_seguir_bloqueando_usuarios(self):
+        for intento in range(LOGIN_LIMITE_IP):
+            self.ingresar(username=f"otro-{intento}")
+
+        for _ in range(LOGIN_LIMITE_USUARIO + 1):
+            self.assertContains(self.ingresar(), self.AVISO)
+
+        response = self.ingresar(password="clave-correcta-123", ip="10.0.0.2")
+        self.assertRedirects(response, reverse("inicio"))
+
+    def test_responde_igual_si_el_usuario_no_existe(self):
+        for _ in range(LOGIN_LIMITE_USUARIO):
+            self.ingresar(username="no-existe")
+
+        self.assertContains(self.ingresar(username="no-existe"), self.AVISO)
+
+    def test_vuelve_a_permitir_cuando_pasa_la_ventana(self):
+        for _ in range(LOGIN_LIMITE_USUARIO + 1):
+            self.ingresar()
+
+        self.ahora += timedelta(minutes=15)
+        response = self.ingresar(password="clave-correcta-123")
+
+        self.assertRedirects(response, reverse("inicio"))
+
+    def test_no_guarda_usuario_ni_ip_en_texto_plano(self):
+        self.ingresar()
+
+        guardado = " ".join(LimitePublico.objects.values_list("sujeto_hash", flat=True))
+        self.assertEqual(LimitePublico.objects.count(), 2)
+        self.assertNotIn("ana.limite", guardado)
+        self.assertNotIn("10.0.0.1", guardado)
+
+    def test_si_no_puede_contar_no_deja_entrar(self):
+        with patch(
+            "turnos.public_access.rate_limit._incrementar_contador_transaccional",
+            side_effect=DatabaseError,
+        ):
+            response = self.ingresar(password="clave-correcta-123")
+
+        self.assertContains(response, "No pudimos completar la operación")
+        self.assert_sin_sesion()
 
 
 class PerfilUsuarioTests(TestCase):

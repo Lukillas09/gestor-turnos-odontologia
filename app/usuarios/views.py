@@ -16,6 +16,7 @@ from turnos.solicitudes_publicas.selectors import (
 )
 
 from .forms import PerfilUsuarioForm
+from .login_limitado import LoginInternoForm
 from .roles import (
     limitar_turnos_por_usuario,
     obtener_odontologo_del_usuario,
@@ -27,6 +28,7 @@ from .roles import (
 
 class LoginInternoView(LoginView):
     template_name = "registration/login.html"
+    authentication_form = LoginInternoForm
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)

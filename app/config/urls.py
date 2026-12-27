@@ -22,7 +22,10 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from turnos.views import LandingPublicaPacientesView
+from usuarios.login_limitado import LoginAdminForm
 from usuarios.views import InicioView, LoginInternoView, PerfilUsuarioView
+
+admin.site.login_form = LoginAdminForm
 
 urlpatterns = [
     path("", LandingPublicaPacientesView.as_view(), name="landing_publica"),
