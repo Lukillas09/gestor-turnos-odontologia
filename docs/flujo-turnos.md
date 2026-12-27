@@ -224,6 +224,8 @@ El paciente ingresa su DNI para iniciar un desafio de acceso. La respuesta siemp
 
 Un pedido que supera el limite responde igual que los demas, no envia codigo y no anula el que el paciente ya recibio.
 
+El tiempo de respuesta tampoco distingue: el servidor hace las mismas consultas y calculos para cualquier DNI, y el email sale en segundo plano, despues de guardar el desafio. Si el proceso se corta antes de enviarlo, el paciente puede pedir el reenvio.
+
 Luego de validar el codigo, se crea una sesion publica temporal. Desde esa sesion se muestran solo turnos activos del paciente:
 
 - pendientes;

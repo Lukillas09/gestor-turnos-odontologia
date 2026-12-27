@@ -90,7 +90,7 @@ Ningún texto promete algo que el backend no hace:
 - El reenvío de código muestra un aviso fijo con `TURNOS_PUBLIC_RESEND_SECONDS`, el mismo setting
   con el que el servidor aplica el cooldown. Se redacta como condición mínima ("tiene que pasar al
   menos") porque además rige `TURNOS_PUBLIC_RESEND_LIMIT` por ventana. No hay cuenta regresiva
-  porque el cooldown real solo se registra para DNIs con email y la revelaría.
+  porque el límite por ventana la haría inexacta. El cooldown corre igual para cualquier DNI.
 - No se muestra email enmascarado ni "Hola, {nombre}": el contexto no los provee.
 
 ## Accesibilidad

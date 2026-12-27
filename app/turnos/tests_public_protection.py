@@ -2,18 +2,19 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import time, timedelta
 from io import StringIO
 from secrets import token_urlsafe
-from threading import Barrier
+from threading import Barrier, Event
 from types import SimpleNamespace
 from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import check_password, make_password
 from django.core import mail
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import OperationalError, close_old_connections, connection, transaction
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -28,6 +29,7 @@ from turnos.models import (
     SolicitudTurnoPublica,
     Turno,
 )
+from turnos.notifications import notificar_codigo_acceso_publico_turnos
 from turnos.public_access.exceptions import (
     MENSAJE_PROTECCION_PUBLICA_NO_DISPONIBLE,
     RETRY_AFTER_PROTECCION_PUBLICA_SECONDS,
@@ -528,6 +530,63 @@ class ProteccionesPublicasFailClosedTests(TestCase):
         self.assertEqual(callbacks, [])
         self.assertEqual(len(mail.outbox), 0)
 
+    @override_settings(TURNOS_PUBLIC_RESEND_SECONDS=60)
+    def test_mis_turnos_hace_el_mismo_trabajo_para_cualquier_dni(self):
+        solicitar = reverse("turnos:acceso_publico_solicitar")
+        verificar = reverse("turnos:acceso_publico_verificar")
+        otro = {"nombre": "Otro", "apellido": "Paciente"}
+        Paciente.objects.create(documento="40111001", **otro)
+        Paciente.objects.create(
+            documento="40111002",
+            email="archivado@example.test",
+            activo=False,
+            archivado_en=timezone.now(),
+            motivo_archivado="Prueba",
+            **otro,
+        )
+
+        def medir(cliente, url, datos):
+            with (
+                CaptureQueriesContext(connection) as consultas,
+                patch(
+                    "turnos.public_access.services.make_password", wraps=make_password
+                ) as crear_hash,
+                patch(
+                    "turnos.public_access.services.check_password", wraps=check_password
+                ) as comparar_hash,
+            ):
+                cliente.post(url, datos)
+            return len(consultas), crear_hash.call_count, comparar_hash.call_count
+
+        def recorrer(documento):
+            sesion, otra_sesion = Client(), Client()
+            trabajo = [
+                medir(sesion, solicitar, {"documento": documento}),
+                medir(sesion, verificar, {"accion": "reenviar"}),
+            ]
+            DesafioAccesoPublicoTurnos.objects.update(
+                ultimo_envio_en=timezone.now() - timedelta(minutes=2)
+            )
+            return trabajo + [
+                medir(sesion, verificar, {"accion": "reenviar"}),
+                medir(sesion, verificar, {"codigo": "000000"}),
+                medir(otra_sesion, solicitar, {"documento": documento}),
+                medir(sesion, verificar, {"codigo": "000000"}),
+                medir(sesion, verificar, {"accion": "reenviar"}),
+            ]
+
+        recorrer("40111000")  # El primer pedido crea los contadores por conexión.
+        inexistente = recorrer("40111009")
+
+        self.assertEqual([hashes for _, hashes, _ in inexistente], [1, 0, 1, 0, 1, 0, 0])
+        for caso, documento in (
+            ("con email", self.paciente.documento),
+            ("sin email", "40111001"),
+            ("archivado", "40111002"),
+        ):
+            with self.subTest(caso):
+                self.assertEqual(recorrer(documento), inexistente)
+
     def test_verificacion_otp_falla_cerrado_sin_consumir_desafio(self):
         desafio = self._crear_desafio_pendiente()
 
@@ -991,6 +1050,11 @@ class ProteccionesPublicasPostgreSQLTests(TransactionTestCase):
             email="reenvio@example.test",
         )
         respuestas = []
+        ejecutor = ThreadPoolExecutor(max_workers=1)
+        self.addCleanup(ejecutor.shutdown)
+        envios = patch("turnos.public_access.services._ejecutor_envios", ejecutor)
+        envios.start()
+        self.addCleanup(envios.stop)
 
         for destinatario in (paciente, None):
             canal = DesafioAccesoPublicoTurnos.Canal
@@ -1010,8 +1074,42 @@ class ProteccionesPublicasPostgreSQLTests(TransactionTestCase):
             )
             respuestas.append((respuesta.status_code, respuesta.headers.get("Location")))
 
+        ejecutor.shutdown(wait=True)
         self.assertEqual(respuestas, [(302, reverse("turnos:acceso_publico_verificar"))] * 2)
         self.assertEqual([correo.to for correo in mail.outbox], [["reenvio@example.test"]])
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_el_codigo_se_envia_fuera_del_pedido_y_libera_la_conexion(self):
+        paciente = Paciente.objects.create(
+            nombre="Paciente",
+            apellido="Segundo plano",
+            documento="76543113",
+            email="segundo-plano@example.test",
+        )
+        respondido = Event()
+
+        def enviar(**kwargs):
+            respondido.wait(timeout=10)
+            return notificar_codigo_acceso_publico_turnos(**kwargs)
+
+        with (
+            ThreadPoolExecutor(max_workers=1) as ejecutor,
+            patch("turnos.public_access.services._ejecutor_envios", ejecutor),
+            patch(
+                "turnos.public_access.services.notificar_codigo_acceso_publico_turnos",
+                side_effect=enviar,
+            ),
+        ):
+            respuesta = self.client.post(
+                reverse("turnos:acceso_publico_solicitar"), {"documento": paciente.documento}
+            )
+            self.assertEqual(respuesta.status_code, 302)
+            self.assertEqual(mail.outbox, [])
+            respondido.set()
+            self.assertIsNone(ejecutor.submit(lambda: connection.connection).result(timeout=20))
+
+        self.assertEqual([correo.to for correo in mail.outbox], [["segundo-plano@example.test"]])
+        self.assertEqual(DesafioAccesoPublicoTurnos.objects.get().cantidad_envios, 1)
 
     def test_incrementos_concurrentes_mismo_sujeto_son_exactos(self):
         cantidad = 6
