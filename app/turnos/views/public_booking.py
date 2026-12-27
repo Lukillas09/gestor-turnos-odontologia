@@ -29,13 +29,14 @@ from ..excepciones import (
 )
 from ..forms import SolicitudTurnoBusquedaPublicaForm, SolicitudTurnoPublicaForm
 from ..mixins import PublicShellMixin
-from ..models import Odontologo
+from ..models import IdempotenciaSolicitudPublica, Odontologo
 from ..parseo import parsear_fecha, parsear_hora
 from ..public_access.exceptions import RETRY_AFTER_PROTECCION_PUBLICA_SECONDS
 from ..services import crear_solicitud_turno_publica_resultado
 from ..solicitudes_publicas.proteccion import (
     MENSAJE_PROTECCION_NO_DISPONIBLE,
     ProteccionSolicitudPublicaError,
+    SolicitudPublicaEnProcesoError,
     TurnstileSolicitudPublicaInvalido,
     adquirir_idempotencia,
     completar_idempotencia,
@@ -725,6 +726,10 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
             )
 
             if resultado_idempotencia.es_repetido:
+                if resultado_idempotencia.estado != IdempotenciaSolicitudPublica.Estado.COMPLETED:
+                    # El primer envío todavía puede fallar: no se confirma nada.
+                    raise SolicitudPublicaEnProcesoError(retry_after=5)
+                self.request.session.setdefault(SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY, None)
                 # El reenvío puede traer otros datos: se conserva lo que ya se registró.
                 return redirect(self.get_success_url())
 
@@ -899,6 +904,12 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
 
 class SolicitudTurnoPublicaOkView(PublicShellMixin, TemplateView):
     template_name = "turnos/solicitud_publica_ok.html"
+
+    def get(self, request, *args, **kwargs):
+        # `None` es un envío real sin detalle para mostrar; sin la clave no se envió nada.
+        if SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY not in request.session:
+            return redirect("turnos:solicitud_publica")
+        return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

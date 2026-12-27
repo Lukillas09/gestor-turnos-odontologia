@@ -36,6 +36,10 @@ MENSAJE_TURNSTILE_SOLICITUD_PUBLICA = "Completá la verificación de seguridad p
 MENSAJE_PROTECCION_NO_DISPONIBLE = (
     "No pudimos registrar la solicitud en este momento. Intentá nuevamente en unos minutos."
 )
+MENSAJE_SOLICITUD_EN_PROCESO = (
+    "Todavía estamos procesando tu solicitud. Esperá unos segundos y volvé a enviarla: "
+    "no se va a duplicar."
+)
 
 
 class ProteccionSolicitudPublicaError(Exception):
@@ -51,6 +55,11 @@ class ProteccionSolicitudPublicaError(Exception):
 class SolicitudPublicaLimitadaError(ProteccionSolicitudPublicaError):
     mensaje = MENSAJE_LIMITE_SOLICITUD_PUBLICA
     status_code = 429
+
+
+class SolicitudPublicaEnProcesoError(ProteccionSolicitudPublicaError):
+    mensaje = MENSAJE_SOLICITUD_EN_PROCESO
+    status_code = 409
 
 
 class TurnstileSolicitudPublicaInvalido(ProteccionSolicitudPublicaError):

@@ -50,6 +50,7 @@ from turnos.public_access.tokens import (
     hash_valor_publico,
 )
 from turnos.solicitudes_publicas.proteccion import (
+    MENSAJE_SOLICITUD_EN_PROCESO,
     SESSION_IDEMPOTENCY_KEY,
     IdempotenciaSolicitudPublicaInvalida,
     ProteccionSolicitudPublicaNoDisponible,
@@ -750,6 +751,29 @@ class ProteccionesPublicasFailClosedTests(TestCase):
             IdempotenciaSolicitudPublica.objects.get().estado,
             IdempotenciaSolicitudPublica.Estado.PROCESSING,
         )
+
+    def test_reenvio_con_el_primero_en_proceso_no_confirma_y_se_puede_reintentar(self):
+        datos = self._datos_reserva_publica()
+        url = reverse("turnos:solicitud_publica_datos")
+        turnos_previos = Turno.objects.count()
+        idempotencia = IdempotenciaSolicitudPublica.objects.create(
+            token_hash=hash_valor_publico(datos["idempotency_token"], "booking_idempotency"),
+            estado=IdempotenciaSolicitudPublica.Estado.PROCESSING,
+            procesamiento_expira_en=timezone.now() + timedelta(minutes=1),
+            expira_en=timezone.now() + timedelta(minutes=5),
+        )
+
+        respuesta = self.client.post(url, datos)
+
+        self.assertContains(respuesta, MENSAJE_SOLICITUD_EN_PROCESO, status_code=409)
+        self.assertContains(respuesta, datos["idempotency_token"], status_code=409)
+        self.assertEqual(respuesta.headers["Retry-After"], "5")
+        self.assertEqual(Turno.objects.count(), turnos_previos)
+
+        # El primer envío falló y liberó el formulario: el reintento registra la solicitud.
+        idempotencia.delete()
+        self.assertRedirects(self.client.post(url, datos), reverse("turnos:solicitud_publica_ok"))
+        self.assertEqual(Turno.objects.count(), turnos_previos + 1)
 
     def _error_de_base(self, sqlstate=None):
         error = OperationalError("dni=88777111 token=secreto")
