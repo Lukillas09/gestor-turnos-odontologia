@@ -202,7 +202,7 @@ Detalle completo: [docs/configuracion.md](docs/configuracion.md).
 
 PostgreSQL es la autoridad para rate limiting e idempotencia pública. Redis es opcional y sólo
 se usa como caché de horarios cuando el TTL es mayor a cero. La limpieza acotada de registros
-expirados se ejecuta con `python manage.py limpiar_protecciones_publicas`.
+expirados la hace `scripts/start.sh` al arrancar y una vez por día.
 
 ## Flujos Principales
 

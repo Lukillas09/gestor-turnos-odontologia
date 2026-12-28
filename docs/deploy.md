@@ -133,14 +133,14 @@ La migración crea `LimitePublico` e `IdempotenciaSolicitudPublica`; `scripts/re
 
 Redis puede agregarse en el futuro como acelerador configurando `REDIS_URL` y un TTL de horarios mayor a cero. Sin Redis, Django usa `LocMemCache` únicamente para esa optimización. Ninguna caché interviene en OTP, acciones, rate limiting, idempotencia o la validación final de una reserva.
 
-Para limpiar filas expiradas durante mantenimiento:
+`scripts/start.sh` limpia solo las filas expiradas, al rato de arrancar y una vez por día. Para hacerlo a mano:
 
 ```bash
 python manage.py limpiar_protecciones_publicas --dry-run
 python manage.py limpiar_protecciones_publicas --batch-size 500 --max-batches 20
 ```
 
-El comando puede ejecutarse manualmente o desde el mecanismo periódico ya disponible. No se deben agregar pings para mantener Railway despierto.
+No se deben agregar pings para mantener Railway despierto.
 
 ### Turnstile opcional
 
