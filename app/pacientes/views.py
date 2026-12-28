@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import CharField, Count, Exists, OuterRef, Prefetch, Q, Subquery, Value
 from django.db.models.functions import Coalesce, NullIf, Trim
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -75,14 +76,39 @@ class PacienteListView(VerPacientesRequeridoMixin, ListView):
             self.request.user,
         )
         estado = self._estado_actual()
-        ahora = timezone.localtime()
 
         if estado == "archivados":
             queryset = queryset.archivados()
         elif estado == "activos":
             queryset = queryset.activos()
 
-        busqueda = self._busqueda()
+        queryset = queryset.buscar(self._busqueda(), "localidad", "obra_social")
+
+        if self._filtro_con_proximo_turno():
+            queryset = queryset.filter(Exists(self._turnos_proximos(timezone.localtime())))
+
+        if self._filtro_sin_obra_social():
+            queryset = queryset.alias(
+                obra_social_normalizada=Trim("obra_social"),
+            ).filter(
+                Q(obra_social_normalizada="") | Q(obra_social__isnull=True),
+            )
+
+        # El pk desempata a los homónimos: sin él, uno puede repetirse o faltar entre páginas.
+        return queryset.order_by("apellido", "nombre", "pk")
+
+    def paginate_queryset(self, queryset, page_size):
+        paginador, pagina, pacientes, hay_mas_paginas = super().paginate_queryset(
+            queryset, page_size
+        )
+        # Los turnos se buscan solo para los pacientes de esta página, no para los anteriores.
+        pagina.object_list = self._con_datos_de_turnos(
+            Paciente.objects.filter(pk__in=pacientes.values("pk"))
+        )
+        return paginador, pagina, pagina.object_list, hay_mas_paginas
+
+    def _con_datos_de_turnos(self, queryset):
+        ahora = timezone.localtime()
         ultimo_turno = (
             Turno.objects.filter(paciente=OuterRef("pk"))
             .exclude(estado=Turno.Estado.CANCELADO)
@@ -95,17 +121,6 @@ class PacienteListView(VerPacientesRequeridoMixin, ListView):
         proximo_turno = self._turnos_proximos(ahora).annotate(
             detalle_directorio=self._detalle_turno(),
         )
-
-        if busqueda:
-            queryset = queryset.filter(
-                Q(nombre__icontains=busqueda)
-                | Q(apellido__icontains=busqueda)
-                | Q(documento__icontains=busqueda)
-                | Q(telefono__icontains=busqueda)
-                | Q(email__icontains=busqueda)
-                | Q(localidad__icontains=busqueda)
-                | Q(obra_social__icontains=busqueda)
-            )
 
         queryset = queryset.only(
             "id",
@@ -134,20 +149,8 @@ class PacienteListView(VerPacientesRequeridoMixin, ListView):
             proximo_turno_detalle=Subquery(
                 proximo_turno.values("detalle_directorio")[:1],
             ),
-            tiene_proximo_turno=Exists(proximo_turno),
         )
-
-        if self._filtro_con_proximo_turno():
-            queryset = queryset.filter(tiene_proximo_turno=True)
-
-        if self._filtro_sin_obra_social():
-            queryset = queryset.alias(
-                obra_social_normalizada=Trim("obra_social"),
-            ).filter(
-                Q(obra_social_normalizada="") | Q(obra_social__isnull=True),
-            )
-
-        return queryset
+        return queryset.order_by("apellido", "nombre", "pk")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -327,6 +330,50 @@ class PacienteListView(VerPacientesRequeridoMixin, ListView):
             )
 
         return self._puede_ver_archivados_cache
+
+
+class PacienteBuscarJsonView(GestionConsultorioRequeridaMixin, View):
+    """Pacientes activos para elegir en un formulario. Solo POST: el DNI no va en la dirección."""
+
+    http_method_names = ["post"]
+    MINIMO = 2
+    MAXIMO = 10
+
+    def post(self, request):
+        texto = request.POST.get("q", "").replace("\x00", "").strip()[:100]
+        if len(texto) < self.MINIMO:
+            return JsonResponse(
+                {"pacientes": [], "mensaje": "Escribí al menos 2 letras o números."}
+            )
+
+        pacientes = list(
+            limitar_pacientes_por_usuario(Paciente.objects.activos(), request.user)
+            .buscar(texto)
+            .only("nombre", "apellido", "documento", "telefono")
+            .order_by("apellido", "nombre", "pk")[: self.MAXIMO + 1]
+        )
+        if len(pacientes) > self.MAXIMO:
+            mensaje = (
+                f"Se muestran los primeros {self.MAXIMO}. Escribí más para afinar la búsqueda."
+            )
+        elif pacientes:
+            mensaje = "1 paciente." if len(pacientes) == 1 else f"{len(pacientes)} pacientes."
+        else:
+            mensaje = "No hay pacientes activos con esos datos."
+
+        return JsonResponse(
+            {
+                "pacientes": [
+                    {
+                        "id": paciente.pk,
+                        "nombre": str(paciente),
+                        "detalle": paciente.datos_para_identificar,
+                    }
+                    for paciente in pacientes[: self.MAXIMO]
+                ],
+                "mensaje": mensaje,
+            }
+        )
 
 
 class PacienteCreateView(GestionConsultorioRequeridaMixin, CreateView):

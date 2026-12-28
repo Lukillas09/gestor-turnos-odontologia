@@ -9,11 +9,27 @@ from .normalizacion import normalizar_documento, validar_dni
 
 
 class PacienteQuerySet(models.QuerySet):
+    CAMPOS_DE_BUSQUEDA = ("nombre", "apellido", "documento", "telefono", "email")
+    MAXIMO_PALABRAS_DE_BUSQUEDA = 6
+
     def activos(self):
         return self.filter(activo=True)
 
     def archivados(self):
         return self.filter(activo=False)
+
+    def buscar(self, texto, *otros_campos):
+        """Cada palabra tiene que estar en algún dato: "Ana Pérez" une nombre y apellido."""
+        queryset = self
+        # PostgreSQL rechaza el carácter nulo. La coma es la de "Pérez, Ana", como se muestra.
+        palabras = texto.replace("\x00", "").replace(",", " ").split()
+        for palabra in palabras[: self.MAXIMO_PALABRAS_DE_BUSQUEDA]:
+            # El DNI se guarda sin puntos: "30.111.222" tiene que encontrarlo.
+            condicion = Q(documento__icontains=normalizar_documento(palabra) or palabra)
+            for campo in (*self.CAMPOS_DE_BUSQUEDA, *otros_campos):
+                condicion |= Q(**{f"{campo}__icontains": palabra})
+            queryset = queryset.filter(condicion)
+        return queryset
 
     def delete(self):
         raise ProtectedError(
@@ -112,6 +128,11 @@ class Paciente(models.Model):
     @property
     def nombre_completo(self):
         return f"{self.apellido}, {self.nombre}"
+
+    @property
+    def datos_para_identificar(self):
+        documento = f"DNI {self.documento}" if self.documento else "Sin DNI"
+        return " · ".join(filter(None, (documento, self.telefono)))
 
     def clean(self):
         self.documento = self._normalizar_documento(self.documento)

@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     FichaOdontologicaUpdateView,
     PacienteArchiveView,
+    PacienteBuscarJsonView,
     PacienteCreateView,
     PacienteDeleteView,
     PacienteDerivarView,
@@ -18,6 +19,7 @@ app_name = "pacientes"
 
 urlpatterns = [
     path("", PacienteListView.as_view(), name="lista"),
+    path("buscar/", PacienteBuscarJsonView.as_view(), name="buscar"),
     path("nuevo/", PacienteCreateView.as_view(), name="crear"),
     path("<int:pk>/", PacienteDetailView.as_view(), name="detalle"),
     path("<int:pk>/editar/", PacienteUpdateView.as_view(), name="editar"),

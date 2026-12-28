@@ -1,5 +1,6 @@
 from django import forms
 from django.db.models import Q
+from django.utils.functional import cached_property
 
 from config.form_widgets import HtmlDateInput
 from pacientes.models import Paciente
@@ -104,13 +105,14 @@ class TurnoForm(AvisoTurnoSimultaneoMixin, forms.ModelForm):
         self._tipo_original_id = self.instance.tipo_turno_id if self.instance.pk else None
         self._odontologo_original_id = self.instance.odontologo_id if self.instance.pk else None
         self._duracion_original = self.instance.duracion_minutos if self.instance.pk else None
-        self.fields["paciente"].empty_label = "Seleccionar paciente"
         pacientes = Paciente.objects.activos()
 
         if self.instance and self.instance.paciente_id:
             pacientes = Paciente.objects.filter(Q(activo=True) | Q(pk=self.instance.paciente_id))
 
         self.fields["paciente"].queryset = pacientes
+        # Se elige con el buscador: un selector con todos los pacientes pesa y tarda de más.
+        self.fields["paciente"].widget = forms.HiddenInput()
         odontologos = Odontologo.objects.filter(activo=True)
 
         if self.instance and self.instance.odontologo_id:
@@ -121,6 +123,13 @@ class TurnoForm(AvisoTurnoSimultaneoMixin, forms.ModelForm):
         self.fields["odontologo"].queryset = odontologos
         self.fields["odontologo"].empty_label = "Seleccionar odontólogo"
         self._configurar_tipos_turno()
+
+    @cached_property
+    def paciente_elegido(self):
+        try:
+            return self.fields["paciente"].clean(self["paciente"].value())
+        except forms.ValidationError:
+            return None
 
     def _configurar_tipos_turno(self):
         odontologo = self._obtener_odontologo_para_tipo()

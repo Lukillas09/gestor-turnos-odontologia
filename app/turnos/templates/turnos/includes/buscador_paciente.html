@@ -1,0 +1,20 @@
+{% with elegido=form.paciente_elegido %}
+<div class="form-field field-full paciente" data-buscador-paciente data-url="{% url 'pacientes:buscar' %}">
+    <label for="id_paciente_busqueda">{{ field.label }}<span class="required-mark" aria-hidden="true">*</span><span class="visually-hidden"> obligatorio</span></label>
+    {# autocomplete="off": al volver atrás, el navegador no debe reponer un paciente distinto del que se ve. #}
+    <input type="hidden" name="paciente" value="{{ elegido.pk|default:'' }}" autocomplete="off">
+
+    <div class="patient-picker-chosen" data-paciente-elegido{% if not elegido %} hidden{% endif %}>
+        <div><strong data-paciente-nombre>{{ elegido|default:'' }}</strong><span data-paciente-detalle>{{ elegido.datos_para_identificar }}</span></div>
+        <button class="button button-secondary button-small" type="button" data-paciente-cambiar>Cambiar paciente</button>
+    </div>
+
+    <div data-paciente-busqueda{% if elegido %} hidden{% endif %}>
+        <input type="search" id="id_paciente_busqueda" placeholder="Nombre, DNI, teléfono o email" maxlength="100" autocomplete="off" aria-describedby="id_paciente_estado">
+        <ul class="patient-picker-results" data-paciente-resultados></ul>
+        <p class="field-help" id="id_paciente_estado" role="status" data-paciente-estado>Escribí al menos 2 letras o números y tocá al paciente.</p>
+        <noscript><p class="field-help">Sin JavaScript, abrí la ficha del paciente y tocá Nuevo turno.</p></noscript>
+    </div>
+    {% if field.errors %}<div class="field-error" role="alert">{{ field.errors }}</div>{% endif %}
+</div>
+{% endwith %}

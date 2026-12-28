@@ -1107,6 +1107,45 @@ class TurnoViewsTests(TestCase):
         self.assertEqual(turno.estado, Turno.Estado.CANCELADO)
         self.assertEqual(Turno.objects.count(), 1)
 
+    def test_nuevo_turno_no_lista_a_los_pacientes_y_elige_al_de_la_ficha(self):
+        url = reverse("turnos:crear")
+
+        sin_elegir = self.client.get(url)
+        elegido = self.client.get(url, {"paciente": self.paciente.pk})
+
+        self.assertNotContains(sin_elegir, str(self.paciente))
+        self.assertEqual(elegido.context["form"].paciente_elegido, self.paciente)
+        self.assertContains(elegido, str(self.paciente))
+        # La búsqueda de horarios lo conserva y no muestra errores antes de usarse.
+        self.assertContains(elegido, f'name="paciente" value="{self.paciente.pk}"', count=2)
+        self.assertNotContains(elegido, "field-error")
+
+        busqueda_vacia = self.client.get(url, {"paciente": "", "odontologo": "", "fecha": ""})
+        self.assertContains(busqueda_vacia, "Este campo es obligatorio.", count=2)
+
+    def test_nuevo_turno_ignora_un_paciente_archivado_o_invalido(self):
+        archivado = Paciente.objects.create(
+            nombre="Zoe",
+            apellido="Archivada",
+            documento="20111222",
+            activo=False,
+            archivado_en=timezone.now(),
+            motivo_archivado="Prueba",
+        )
+
+        for valor in (archivado.pk, 999999, "abc", ""):
+            with self.subTest(valor=valor):
+                response = self.client.get(reverse("turnos:crear"), {"paciente": valor})
+                self.assertEqual(response.status_code, 200)
+                self.assertIsNone(response.context["form"].paciente_elegido)
+                self.assertNotContains(response, "Archivada")
+
+    def test_nuevo_turno_con_error_conserva_al_paciente_elegido(self):
+        response = self.client.post(reverse("turnos:crear"), {"paciente": self.paciente.pk})
+
+        self.assertEqual(response.context["form"].paciente_elegido, self.paciente)
+        self.assertContains(response, str(self.paciente))
+
     def test_cancelar_pide_confirmacion_antes_de_cambiar_el_turno(self):
         turno = Turno.objects.create(
             paciente=self.paciente,

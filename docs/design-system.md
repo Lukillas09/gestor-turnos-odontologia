@@ -73,6 +73,7 @@ La sección activa la calcula `obtener_seccion_panel` (`usuarios/context_process
 - Un solo botón lleno por pantalla: la acción principal. Las acciones de cada fila, "Aplicar" y el botón de un estado vacío son secundarias.
 - Lo que cancela o desactiva dentro de una lista o un detalle usa `.button-soft-danger`; el rojo lleno queda para la pantalla que confirma una acción sensible.
 - El estado siempre lleva color y palabra (`.status-badge`).
+- Para elegir un paciente se usa `turnos/includes/buscador_paciente.html` con `js/patient-picker.js`, no un selector con todos. Busca por `POST` en `pacientes:buscar`, para que el DNI no quede en la dirección.
 - Los filtros van en `<details data-clinical-filter-panel>` con `includes/filter_summary.html`: plegados en celular, con la cantidad de filtros activos, y siempre a la vista desde 768 px. No usan JavaScript; en un navegador sin `::details-content` el botón también aparece en escritorio.
 
 ## Iconografía e ilustraciones
