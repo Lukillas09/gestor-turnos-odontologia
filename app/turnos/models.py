@@ -25,6 +25,22 @@ EXTENSIONES_FOTO_ODONTOLOGO_PERMITIDAS = {".jpeg", ".jpg", ".png", ".webp"}
 CONTENT_TYPES_FOTO_ODONTOLOGO_PERMITIDOS = {"image/jpeg", "image/png", "image/webp"}
 
 
+DURACION_MINIMA_MINUTOS = 10
+DURACION_MAXIMA_MINUTOS = 240
+DURACION_PASO_MINUTOS = 5
+
+
+def error_de_duracion(minutos):
+    if minutos is None or not DURACION_MINIMA_MINUTOS <= minutos <= DURACION_MAXIMA_MINUTOS:
+        return (
+            f"La duración debe estar entre {DURACION_MINIMA_MINUTOS} y "
+            f"{DURACION_MAXIMA_MINUTOS} minutos."
+        )
+    if minutos % DURACION_PASO_MINUTOS:
+        return f"La duración debe ser múltiplo de {DURACION_PASO_MINUTOS} minutos."
+    return ""
+
+
 def ruta_foto_odontologo(instance, filename):
     nombre_archivo = get_valid_filename(Path(filename).name)
     odontologo_id = instance.pk or "sin-id"
@@ -83,8 +99,9 @@ class Odontologo(models.Model):
     def clean(self):
         errors = {}
 
-        if self.duracion_turno_minutos <= 0:
-            errors["duracion_turno_minutos"] = "La duración debe ser mayor a 0."
+        error_duracion = error_de_duracion(self.duracion_turno_minutos)
+        if error_duracion:
+            errors["duracion_turno_minutos"] = error_duracion
 
         if self.hora_inicio_atencion >= self.hora_fin_atencion:
             errors["hora_fin_atencion"] = "La hora de fin debe ser posterior al inicio."
@@ -249,10 +266,9 @@ class TipoTurnoOdontologo(models.Model):
         duracion = self.duracion_atencion_minutos
         margen = self.margen_posterior_minutos
 
-        if duracion is None or not 10 <= duracion <= 240:
-            errors["duracion_atencion_minutos"] = "La duración debe estar entre 10 y 240 minutos."
-        elif duracion % 5:
-            errors["duracion_atencion_minutos"] = "La duración debe ser múltiplo de 5 minutos."
+        error_duracion = error_de_duracion(duracion)
+        if error_duracion:
+            errors["duracion_atencion_minutos"] = error_duracion
 
         if margen is None or not 0 <= margen <= 60:
             errors["margen_posterior_minutos"] = "El margen debe estar entre 0 y 60 minutos."

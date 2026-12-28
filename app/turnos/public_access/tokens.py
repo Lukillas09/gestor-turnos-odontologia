@@ -11,10 +11,11 @@ PUBLIC_ACTION_TOKENS_SESSION_KEY = "turnos_public_action_tokens"
 
 
 def hash_valor_publico(valor, proposito):
-    return salted_hmac(
-        f"turnos.public_access.{proposito}",
-        normalizar_documento(valor),
-    ).hexdigest()
+    # Una IP no se normaliza como un DNI: sin los puntos, 10.1.11.5 y 10.11.1.5 son iguales.
+    if proposito not in {"ip", "booking_ip"}:
+        valor = normalizar_documento(valor)
+
+    return salted_hmac(f"turnos.public_access.{proposito}", valor).hexdigest()
 
 
 def obtener_ip_cliente(request):

@@ -1,4 +1,7 @@
+from datetime import date
+
 from django import forms
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 from config.form_widgets import HtmlDateInput
 
@@ -7,8 +10,13 @@ from .turnos import limitar_odontologos_por_usuario
 
 
 class AgendaFiltroForm(forms.Form):
+    # La agenda calcula los días vecinos: sin límites, los extremos del calendario dan error.
     fecha = forms.DateField(
         required=False,
+        validators=[
+            MinValueValidator(date(1900, 1, 1)),
+            MaxValueValidator(date(2999, 12, 31)),
+        ],
         widget=HtmlDateInput(),
     )
     odontologo = forms.ModelChoiceField(

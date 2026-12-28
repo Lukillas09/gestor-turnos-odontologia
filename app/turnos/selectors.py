@@ -437,7 +437,8 @@ def _obtener_horarios_del_bloque(
     fin_bloque = datetime.combine(fecha, hora_fin)
     inicio = inicio_bloque
 
-    while inicio + timedelta(minutes=duracion_minutos) <= fin_bloque:
+    # Se comparan minutos enteros: sumar una duración gigante a la fecha la saca de rango.
+    while duracion_minutos <= (fin_bloque - inicio) // timedelta(minutes=1):
         fin = inicio + timedelta(minutes=duracion_minutos)
 
         if not _se_solapa_con_turnos(

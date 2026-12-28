@@ -1625,6 +1625,17 @@ class PacienteDniTests(TestCase):
         self.assertTrue(self._formulario("").is_valid())
 
 
+class PacienteBusquedaTests(TestCase):
+    def test_ignora_el_caracter_nulo_que_postgresql_rechaza(self):
+        Paciente.objects.create(nombre="Ana", apellido="Prueba", documento="30111222")
+        self.client.force_login(get_user_model().objects.create_superuser(username="admin"))
+
+        response = self.client.get(reverse("pacientes:lista"), {"q": "An\x00a"})
+
+        self.assertEqual(response.context["busqueda"], "Ana")
+        self.assertEqual(len(response.context["pacientes"]), 1)
+
+
 class PacienteFormTextosTests(TestCase):
     def test_opcion_vacia_en_espanol(self):
         self.assertIn(

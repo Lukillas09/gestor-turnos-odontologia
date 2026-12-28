@@ -1,6 +1,12 @@
 from django import forms
 
-from turnos.models import Odontologo, validar_foto_odontologo
+from turnos.models import (
+    DURACION_MAXIMA_MINUTOS,
+    DURACION_MINIMA_MINUTOS,
+    DURACION_PASO_MINUTOS,
+    Odontologo,
+    validar_foto_odontologo,
+)
 
 
 class PerfilUsuarioForm(forms.Form):
@@ -30,7 +36,9 @@ class PerfilUsuarioForm(forms.Form):
     especialidad = forms.CharField(max_length=100, required=False)
     matricula = forms.CharField(max_length=50, required=False)
     duracion_turno_minutos = forms.IntegerField(
-        min_value=1,
+        min_value=DURACION_MINIMA_MINUTOS,
+        max_value=DURACION_MAXIMA_MINUTOS,
+        step_size=DURACION_PASO_MINUTOS,
         required=False,
         label="Duración del turno",
         help_text="En minutos. Define cada cuánto se ofrecen horarios, también en la web.",
