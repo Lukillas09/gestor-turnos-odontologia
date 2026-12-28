@@ -4,6 +4,7 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 
+from config.imagenes import achicar_imagen
 from config.storage_backends import url_de_imagen_publica
 
 from .validators import normalizar_color_hex, validar_color_hex, validar_logo_consultorio
@@ -118,6 +119,8 @@ class ConfiguracionConsultorio(models.Model):
             self.pk = CONFIGURACION_CONSULTORIO_PK
 
         self.full_clean()
+        if self.logo and not self.logo._committed:
+            self.logo = achicar_imagen(self.logo.file)
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):

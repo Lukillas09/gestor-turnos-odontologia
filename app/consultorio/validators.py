@@ -3,6 +3,8 @@ from pathlib import Path
 
 from django.core.exceptions import ValidationError
 
+from config.imagenes import validar_imagen
+
 COLOR_HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 EXTENSIONES_LOGO_PERMITIDAS = {".png", ".jpg", ".jpeg", ".webp"}
 LOGO_MAX_BYTES = 2 * 1024 * 1024
@@ -39,6 +41,8 @@ def validar_logo_consultorio(archivo):
 
     if not _cabecera_es_imagen_permitida(cabecera):
         raise ValidationError("El archivo no parece ser una imagen válida.")
+
+    validar_imagen(archivo)
 
 
 def _leer_cabecera(archivo, bytes_a_leer=16):

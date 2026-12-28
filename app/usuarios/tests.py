@@ -1,4 +1,5 @@
 from datetime import date, time, timedelta
+from io import BytesIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -9,6 +10,7 @@ from django.templatetags.static import static
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from pacientes.models import Paciente, PacienteOdontologo
 from turnos.models import (
@@ -405,9 +407,11 @@ class PerfilUsuarioTests(TestCase):
             matricula="MN-PERFIL",
             especialidad="Odontologia general",
         )
+        jpg = BytesIO()
+        Image.new("RGB", (1000, 2000), "white").save(jpg, "JPEG")
         foto = SimpleUploadedFile(
             "perfil.jpg",
-            b"imagen-de-prueba",
+            jpg.getvalue(),
             content_type="image/jpeg",
         )
         self.client.force_login(usuario)
@@ -441,6 +445,24 @@ class PerfilUsuarioTests(TestCase):
         self.assertEqual(odontologo.foto_posicion_x, 35)
         self.assertEqual(odontologo.foto_posicion_y, 70)
         self.assertTrue(odontologo.foto_perfil.name.startswith("odontologos/"))
+        self.assertTrue(odontologo.foto_perfil.name.endswith("_perfil.webp"))
+        with odontologo.foto_perfil.open() as archivo, Image.open(archivo) as imagen:
+            self.assertEqual(imagen.size, (400, 800))
+
+        danada = SimpleUploadedFile("otra.jpg", jpg.getvalue()[:300], content_type="image/jpeg")
+        response = self.client.post(
+            reverse("perfil"),
+            {
+                "matricula": "MN-PERFIL-2",
+                "duracion_turno_minutos": "45",
+                "foto_perfil": danada,
+            },
+        )
+
+        self.assertContains(response, "No pudimos leer la imagen")
+        nombre = odontologo.foto_perfil.name
+        odontologo.refresh_from_db()
+        self.assertEqual(odontologo.foto_perfil.name, nombre)
 
 
 class MenuDelPanelTests(TestCase):
