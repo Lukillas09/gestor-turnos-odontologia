@@ -534,6 +534,14 @@ class ProteccionesPublicasFailClosedTests(TestCase):
     def test_mis_turnos_hace_el_mismo_trabajo_para_cualquier_dni(self):
         solicitar = reverse("turnos:acceso_publico_solicitar")
         verificar = reverse("turnos:acceso_publico_verificar")
+        inicio = timezone.now()
+        # Con la ventana real, si cambia la hora a mitad de la prueba se crea otro contador.
+        self.enterContext(
+            patch(
+                "turnos.public_access.rate_limit.calcular_ventana_fija",
+                lambda _ahora, segundos: (inicio, inicio + timedelta(seconds=segundos)),
+            )
+        )
         otro = {"nombre": "Otro", "apellido": "Paciente"}
         Paciente.objects.create(documento="40111001", **otro)
         Paciente.objects.create(
