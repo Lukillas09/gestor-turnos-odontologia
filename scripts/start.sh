@@ -3,6 +3,17 @@ set -o errexit
 
 cd app
 
+# Borra codigos, permisos, limites y sesiones vencidos: al rato de arrancar y despues una vez por dia.
+# Va aca porque el plan gratis de Railway no tiene tareas programadas. Si falla, la web sigue.
+(
+    while sleep 30; do
+        for comando in limpiar_desafios_acceso_publico limpiar_protecciones_publicas clearsessions; do
+            python manage.py "$comando" || true
+        done
+        sleep 86400
+    done
+) &
+
 # GUNICORN_TIMEOUT tambien lo lee config/settings.py: statement_timeout + lock_timeout deben ser
 # menores, asi la base corta una consulta o una espera de lock antes de que gunicorn mate al worker
 # a mitad de una transaccion. --max-requests recicla los workers (0 lo desactiva).

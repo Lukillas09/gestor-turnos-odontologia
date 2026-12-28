@@ -210,7 +210,7 @@ El OTP publico consulta exclusivamente el email persistido en `Paciente.email`. 
 
 `LocMemCache` y Redis son opcionales y no autoritativos. Sólo almacenan cálculos de horarios cuando el TTL es mayor a cero; el POST final siempre bloquea y revalida en PostgreSQL. La aplicación puede usar `WEB_CONCURRENCY=2` sin `REDIS_URL`.
 
-Los registros expirados se eliminan de forma manual o periódica, sin imprimir hashes:
+`scripts/start.sh` elimina los registros expirados 30 segundos después de arrancar y luego una vez por día: códigos y permisos (`limpiar_desafios_acceso_publico`), límites e idempotencias (`limpiar_protecciones_publicas`) y sesiones (`clearsessions`). También se pueden correr a mano, sin imprimir hashes:
 
 ```bash
 python manage.py limpiar_protecciones_publicas --dry-run

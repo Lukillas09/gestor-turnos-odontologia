@@ -58,8 +58,7 @@ Antes de produccion real:
 - Dejar `TURNOS_PUBLIC_REDIS_REQUIRED=False`; configurar Redis sólo si se desea acelerar cálculos no críticos.
 - Verificar límites de solicitud, OTP, reenvío, acciones públicas, creación pública por IP/DNI y máximo de pendientes según el tráfico real.
 - Evaluar `TURNSTILE_ENABLED=True` y cargar `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`.
-- Programar `python manage.py limpiar_desafios_acceso_publico` para limpiar OTP vencidos y permisos inactivos.
-- Ejecutar periódicamente `python manage.py limpiar_protecciones_publicas` con lotes acotados para rate limits e idempotencias vencidas.
+- Comprobar en los logs que `scripts/start.sh` limpia los OTP, permisos, límites, idempotencias y sesiones vencidos. Si el servicio no usa ese script, programar `limpiar_desafios_acceso_publico`, `limpiar_protecciones_publicas` y `clearsessions`.
 - Capacitar a recepcion para actualizar el email del paciente desde el panel interno si no tiene contacto utilizable.
 - Revisar periodicamente los turnos filtrados por `Datos por revisar` y aplicar cambios solo campo por campo.
 - Revisar `/turnos/alertas-administrativas/` cuando Hoy avise que hay solicitudes sin turno.
