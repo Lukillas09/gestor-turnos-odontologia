@@ -10,7 +10,7 @@ from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -22,6 +22,7 @@ from turnos.notifications import notificar_turno_confirmado
 from usuarios.roles import ROL_ODONTOLOGO, ROL_RECEPCIONISTA
 
 from .forms import ConfiguracionConsultorioForm
+from .middleware import configuracion_por_pedido
 from .models import (
     COLOR_PRINCIPAL_DEFAULT,
     CONFIGURACION_CONSULTORIO_PK,
@@ -777,3 +778,36 @@ class PerfilConsultorioPublicoTests(TestCase):
             duracion_minutos=30,
             estado=Turno.Estado.PENDIENTE,
         )
+
+
+class ConfiguracionPorPedidoTests(TestCase):
+    def setUp(self):
+        self.configuracion = obtener_o_crear_configuracion_consultorio()
+
+    def _nombres_leidos(self, metodo):
+        """Nombre visto antes y después de que otra persona lo cambie, en el mismo pedido."""
+
+        def vista(request):
+            antes = obtener_configuracion_consultorio().nombre_comercial
+            ConfiguracionConsultorio.objects.update(nombre_comercial="Nuevo")
+            return [antes, obtener_configuracion_consultorio().nombre_comercial]
+
+        ConfiguracionConsultorio.objects.update(nombre_comercial="Anterior")
+        return configuracion_por_pedido(vista)(RequestFactory().generic(metodo, "/"))
+
+    def test_una_pagina_la_lee_una_sola_vez(self):
+        self.assertEqual(self._nombres_leidos("GET"), ["Anterior", "Anterior"])
+
+    def test_un_envio_siempre_usa_el_valor_actual(self):
+        self.assertEqual(self._nombres_leidos("POST"), ["Anterior", "Nuevo"])
+
+    def test_no_queda_guardada_para_el_pedido_siguiente(self):
+        def falla(request):
+            obtener_configuracion_consultorio()
+            raise RuntimeError
+
+        with self.assertRaises(RuntimeError):
+            configuracion_por_pedido(falla)(RequestFactory().get("/"))
+
+        ConfiguracionConsultorio.objects.update(nombre_comercial="Nuevo")
+        self.assertEqual(obtener_configuracion_consultorio().nombre_comercial, "Nuevo")
