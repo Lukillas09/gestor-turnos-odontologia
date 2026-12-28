@@ -395,6 +395,7 @@ Los archivos clinicos se guardan tal cual.
 
 ```env
 WEB_CONCURRENCY=2
+GUNICORN_THREADS=3
 GUNICORN_TIMEOUT=30
 GUNICORN_MAX_REQUESTS=1000
 GUNICORN_MAX_REQUESTS_JITTER=100
@@ -402,7 +403,8 @@ GUNICORN_MAX_REQUESTS_JITTER=100
 
 Gunicorn usa estas variables en `scripts/start.sh`. `GUNICORN_TIMEOUT` también lo lee Django:
 con PostgreSQL, `DATABASE_STATEMENT_TIMEOUT_SECONDS + DATABASE_LOCK_TIMEOUT_SECONDS` debe ser
-menor, o el arranque falla. `GUNICORN_MAX_REQUESTS` y su jitter reciclan los workers (`0` lo
+menor, o el arranque falla. `GUNICORN_THREADS` son los hilos de cada worker y cada uno usa una
+conexión a la base: ver el límite en [deploy.md](deploy.md). `GUNICORN_MAX_REQUESTS` y su jitter reciclan los workers (`0` lo
 desactiva).
 
 ## Validación de Configuración

@@ -1,7 +1,12 @@
 import json
+import runpy
+import socket
+import struct
+import sys
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import skipUnless
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
@@ -246,6 +251,20 @@ def error_de_base(sqlstate=None, detalle="dni=88777111 token=secreto"):
         causa.sqlstate = sqlstate
         error.__cause__ = causa
     return error
+
+
+@skipUnless(sys.platform == "linux", "Gunicorn solo corre en Linux.")
+class GunicornTests(SimpleTestCase):
+    def test_las_conexiones_aceptadas_heredan_el_limite_de_espera(self):
+        conf = runpy.run_path(str(settings.BASE_DIR / "gunicorn.conf.py"))
+        with socket.create_server(("127.0.0.1", 0)) as escucha:
+            conf["when_ready"](SimpleNamespace(LISTENERS=[SimpleNamespace(sock=escucha)]))
+            with socket.create_connection(escucha.getsockname()):
+                conexion, _ = escucha.accept()
+                with conexion:
+                    for opcion in (socket.SO_RCVTIMEO, socket.SO_SNDTIMEO):
+                        valor = conexion.getsockopt(socket.SOL_SOCKET, opcion, 16)
+                        self.assertEqual(struct.unpack("ll", valor)[0], 20)
 
 
 class EsperaDeBaseAgotadaTests(SimpleTestCase):

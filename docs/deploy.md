@@ -162,6 +162,7 @@ Puede mantenerse apagado en staging inicial con `TURNSTILE_ENABLED=False`. Turns
 
 ```env
 WEB_CONCURRENCY=2
+GUNICORN_THREADS=3
 GUNICORN_TIMEOUT=30
 GUNICORN_MAX_REQUESTS=1000
 GUNICORN_MAX_REQUESTS_JITTER=100
@@ -173,10 +174,14 @@ menor, para que la base corte una consulta o una espera de lock antes de que gun
 worker a mitad de una transaccion. `GUNICORN_MAX_REQUESTS` recicla cada worker pasado ese numero de
 requests (mas el jitter, para que no se reinicien todos a la vez); `0` lo desactiva.
 
-Conexiones a la base: los workers `sync` usan una conexion cada uno, asi que el total es
-`WEB_CONCURRENCY` mas las de `release.sh` y los cron (unas 4 con los valores por defecto), muy
-por debajo del limite del pooler y de `max_connections`. Si se cambia el tipo de worker o se
-sube `WEB_CONCURRENCY`, recalcular contra el limite del plan de Supabase.
+Cada worker atiende con `GUNICORN_THREADS` hilos, para que un celular lento o una subida pesada no
+ocupen un proceso entero. Railway deja pasar los pedidos a medias, asi que `app/gunicorn.conf.py`
+corta la conexion que pasa 20 s sin enviar ni recibir nada. Una subida lenta que avanza no se corta.
+
+Conexiones a la base: cada hilo usa una, asi que el maximo es `WEB_CONCURRENCY * GUNICORN_THREADS`
+(6 con los valores por defecto), y el doble mientras un deploy reemplaza al anterior. Sumando
+`release.sh`, los cron y la copia diaria queda debajo del limite del pooler en modo sesion, que por
+defecto es de 15 por usuario de la base. Recalcular antes de subir cualquiera de los dos.
 
 `scripts/release.sh` aplica las migraciones sin `statement_timeout` y con `lock_timeout` de 30 s
 (`DATABASE_MIGRATION_STATEMENT_TIMEOUT_SECONDS`, `DATABASE_MIGRATION_LOCK_TIMEOUT_SECONDS`).

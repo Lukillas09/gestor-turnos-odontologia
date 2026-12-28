@@ -196,7 +196,8 @@ def obtener_logo_bytes(configuracion):
 
 
 def _registrar_fuentes():
-    if "Vera" in pdfmetrics.getRegisteredFontNames():
+    # Se mira la última que se registra: otro hilo puede estar todavía cargándolas.
+    if "Vera-Bold" in pdfmetrics.getRegisteredFontNames():
         return
     directorio_fuentes = Path(reportlab.__file__).resolve().parent / "fonts"
     pdfmetrics.registerFont(TTFont("Vera", directorio_fuentes / "Vera.ttf"))
