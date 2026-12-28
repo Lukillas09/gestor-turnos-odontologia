@@ -366,6 +366,9 @@ Ruta:
 /turnos/<id>/cancelar/
 ```
 
+Abrir la ruta (`GET`) muestra una pantalla de confirmación y no cambia nada; el turno se cancela
+recién con el `POST` de esa pantalla.
+
 Servicio:
 
 ```python

@@ -193,10 +193,7 @@
                 {% endif %}
 
                 {% if puede_gestionar_turnos and turno.estado != turno.Estado.CANCELADO %}
-                    <form method="post" action="{% url 'turnos:cancelar' turno.pk %}">
-                        {% csrf_token %}
-                        <button class="button-soft-danger" type="submit">{% include "includes/icon.html" with name="close" %} Cancelar turno</button>
-                    </form>
+                    <a class="button button-soft-danger" href="{% url 'turnos:cancelar' turno.pk %}">{% include "includes/icon.html" with name="close" %} Cancelar turno</a>
                 {% endif %}
 
                 {% if puede_gestionar_turnos and turno.estado != turno.Estado.CANCELADO %}

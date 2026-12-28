@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía de uso del sistema de turnos</title>
+<style>
+@page { size: A4; margin: 15mm 16mm 16mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #1b2b23; font: 10.5pt/1.45 "Segoe UI", system-ui, sans-serif; }
+h1, h2 { font-family: Georgia, serif; font-weight: 600; color: #16382a; line-height: 1.15; }
+h1 { font-size: 25pt; margin: 0 0 2mm; }
+h2 { font-size: 18pt; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: 1.5pt solid #1f4d3a; break-after: avoid; }
+h3 { font-size: 12pt; margin: 5mm 0 1mm; color: #1f4d3a; break-after: avoid; }
+p { margin: 0 0 2mm; }
+ol, ul { margin: 0 0 2mm; padding-left: 6mm; }
+li { margin-bottom: .8mm; }
+.parte { break-before: page; }
+.tarea { break-inside: avoid; }
+.bajada { font-size: 12pt; color: #51635a; margin-bottom: 4mm; }
+.aviso { break-inside: avoid; margin: 4mm 0; padding: 3mm 4mm; background: #fbf1dd; border: .75pt solid #e0c897; border-radius: 2.5mm; }
+.aviso p:last-child, .aviso ul:last-child { margin-bottom: 0; }
+figure { margin: 3mm 0 4mm; break-inside: avoid; }
+img { display: block; width: 100%; border: .75pt solid #c9d6ce; border-radius: 2mm; }
+figcaption { font-size: 9pt; color: #51635a; margin-top: 1mm; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 10pt; break-inside: avoid; }
+th, td { text-align: left; vertical-align: top; padding: 1.6mm 2mm; border-bottom: .75pt solid #d5dfd9; }
+th { color: #1f4d3a; }
+td.si, th.si { width: 26mm; text-align: center; }
+.datos { display: flex; gap: 6mm; margin: 3mm 0 4mm; }
+.datos span { flex: 1; border-bottom: .75pt solid #7b8c83; padding-bottom: 6mm; font-size: 9pt; color: #51635a; }
+</style>
+</head>
+<body>
+
+<h1>Guía de uso del sistema de turnos</h1>
+<p class="bajada">Para recepción y odontólogos. Lo que está en <strong>negrita</strong> es el texto que vas a ver en la pantalla.</p>
+
+<h3>Entrar</h3>
+<p>Abrí la dirección del sistema, escribí tu usuario y tu contraseña y tocá <strong>Ingresar</strong>. Funciona en la computadora y en el celular. En el celular, lo que no entra en el menú de abajo está en <strong>Más</strong>.</p>
+<div class="datos"><span>Dirección del sistema</span><span>Tu usuario</span></div>
+<ul>
+<li>Cada persona usa su propio usuario. No lo compartas: la historia clínica queda firmada con el nombre de quien entró.</li>
+<li>La primera vez, tocá tu nombre, arriba a la derecha, y después <strong>Cambiar contraseña</strong>.</li>
+<li>En una computadora compartida, terminá siempre con <strong>Cerrar sesión</strong>, en esa misma pantalla.</li>
+</ul>
+
+<figure><img src="hoy.png" alt="Pantalla Hoy, con el menú a la izquierda, los botones principales y los turnos del día">
+<figcaption>La pantalla <strong>Hoy</strong> es la primera que aparece. Los datos de esta guía son inventados.</figcaption></figure>
+
+<h3>Quién hace qué</h3>
+<table>
+<tr><th>Tarea</th><th class="si">Recepción</th><th class="si">Odontólogo</th></tr>
+<tr><td>Cargar turnos y pacientes nuevos, cancelar turnos</td><td class="si">Sí</td><td class="si">No</td></tr>
+<tr><td>Revisar los pedidos que llegan por la web</td><td class="si">Sí</td><td class="si">No</td></tr>
+<tr><td>Reprogramar un turno</td><td class="si">Sí</td><td class="si">Los suyos</td></tr>
+<tr><td>Bloquear días u horarios</td><td class="si">Todos</td><td class="si">Los suyos</td></tr>
+<tr><td>Ver y escribir la historia clínica</td><td class="si">No</td><td class="si">Sus pacientes</td></tr>
+</table>
+
+<section class="parte">
+<h2>Recepción</h2>
+
+<div class="aviso"><p><strong>Por ahora el sistema no manda emails.</strong> Cuando confirmes, cambies o canceles un turno, avisale al paciente por teléfono o WhatsApp. Por el mismo motivo, los pacientes todavía no reciben el código para entrar a “Mis turnos” en la web.</p></div>
+
+<div class="tarea"><h3>Todos los días, al empezar</h3>
+<ol>
+<li>Mirá en <strong>Hoy</strong> los turnos del día.</li>
+<li>Si <strong>Datos por revisar</strong> no está en cero, tocalo: son pedidos que llegaron por la web.</li>
+<li>Si aparece <strong>Alertas administrativas</strong>, tocalo: son pedidos de la web que no pudieron convertirse en turno.</li>
+</ol></div>
+
+<div class="tarea"><h3>Confirmar un pedido de la web</h3>
+<p>El pedido llega como <strong>Pendiente</strong> y ya ocupa su horario en la agenda.</p>
+<ol>
+<li>En <strong>Solicitudes</strong>, tocá <strong>Ver detalle</strong> y después <strong>Revisar y confirmar turno</strong>.</li>
+<li>Elegí la <strong>Duración real del turno</strong>.</li>
+<li>Si el paciente es nuevo, controlá que sus datos estén bien. Si ya estaba cargado y mandó algún dato distinto, elegí:
+<ul><li><strong>Conservar datos actuales</strong>, para no cambiar nada.</li>
+<li><strong>Actualizar campos seleccionados</strong>, y marcá <strong>Actualizar este campo</strong> en cada dato que quieras cambiar. Antes confirmalo con el paciente.</li></ul></li>
+<li>Tocá <strong>Revisar y confirmar turno</strong> y avisale al paciente.</li>
+</ol>
+<p>Si no lo pueden atender, en el detalle del turno está <strong>Rechazar solicitud</strong>: cancela el turno y libera el horario.</p></div>
+<figure><img src="revisar.png" alt="Opciones para conservar los datos actuales del paciente o actualizar los campos seleccionados">
+<figcaption>El paciente ya estaba cargado y mandó otro teléfono: el sistema muestra los dos y vos decidís.</figcaption></figure>
+
+<div class="tarea"><h3>Dar un turno</h3>
+<ol>
+<li>Si el paciente es nuevo, cargalo primero: <strong>Pacientes</strong> → <strong>Nuevo paciente</strong> → <strong>Guardar paciente</strong>. Antes buscalo por DNI, para no repetirlo.</li>
+<li>En <strong>Agenda</strong>, vista <strong>Día</strong>, buscá la fecha y tocá <strong>Nuevo turno</strong> al lado del odontólogo. Así la fecha y el profesional ya vienen puestos.</li>
+<li>Elegí el paciente, la <strong>Hora de inicio</strong> (solo aparecen horarios libres) y la duración.</li>
+<li>Tocá <strong>Guardar turno</strong>. Queda <strong>Confirmado</strong>.</li>
+</ol></div>
+<figure><img src="agenda.png" alt="Agenda del día con turnos confirmados y horarios disponibles">
+<figcaption>Agenda del día. Los botones de cada turno están debajo de sus datos.</figcaption></figure>
+
+<div class="tarea"><h3>Cambiar o cancelar un turno</h3>
+<ul>
+<li><strong>Reprogramar</strong>: elegí la fecha y la hora nuevas y guardá con <strong>Reprogramar turno</strong>.</li>
+<li><strong>Cancelar turno</strong>: te muestra el turno y pide confirmar con <strong>Sí, cancelar turno</strong>. Después no se puede deshacer: si te equivocaste, cargalo de nuevo.</li>
+</ul></div>
+
+<div class="tarea"><h3>Bloquear un feriado, vacaciones o una ausencia</h3>
+<ol>
+<li>Tocá <strong>Nuevo bloqueo</strong> en la pantalla <strong>Hoy</strong>.</li>
+<li>Elegí el tipo y el odontólogo. Si dejás <strong>Todo el consultorio</strong>, se bloquea para todos.</li>
+<li>Poné las fechas. Si es solo una parte del día, destildá <strong>Todo el día</strong> y cargá el horario.</li>
+<li>Tocá <strong>Guardar bloqueo</strong>.</li>
+</ol>
+<p>Si ya había turnos en esas fechas, el sistema te los muestra y pide <strong>Confirmar y guardar</strong>. <strong>Esos turnos no se cancelan solos</strong>: reprogramalos y avisales a los pacientes. El <strong>Mensaje para pacientes</strong> se ve en la web, así que no pongas datos personales.</p></div>
+
+<div class="tarea"><h3>Archivar un paciente</h3>
+<p>Los pacientes no se borran, se archivan, y su historia se conserva. En la ficha del paciente, abajo de todo, está <strong>Archivar paciente</strong>. No se puede si tiene turnos pendientes o confirmados. Para encontrarlo después, en <strong>Pacientes</strong> filtrá por <strong>Archivados</strong>.</p></div>
+
+<div class="tarea"><h3>Un paciente archivado pide turno por la web</h3>
+<p>Aparece en <strong>Alertas administrativas</strong> y <strong>su horario no queda reservado</strong>. Tocá <strong>Revisar alerta</strong>, llamalo y, si vuelve a atenderse, reactivalo desde su ficha y cargale el turno.</p></div>
+</section>
+
+<section class="parte">
+<h2>Odontólogos</h2>
+
+<div class="tarea"><h3>Tu día</h3>
+<p>En <strong>Hoy</strong> y en <strong>Agenda</strong> ves tus turnos y los de los pacientes que compartís con otro profesional. Los turnos nuevos y las cancelaciones los hace recepción. Vos podés, en los tuyos:</p>
+<ul>
+<li><strong>Confirmar turno</strong>, si está <strong>Pendiente</strong>. Si además dice <strong>Datos por revisar</strong>, primero lo tiene que revisar recepción.</li>
+<li><strong>Reprogramar</strong>. Avisale a recepción, para que hable con el paciente.</li>
+</ul></div>
+
+<div class="tarea"><h3>Antes de atender</h3>
+<p>Abrí <strong>Pacientes</strong> → <strong>Ver ficha</strong>. Arriba están las <strong>Alertas clínicas</strong>, como alergias o medicación. Para cargarlas o corregirlas, entrá a <strong>Ficha odontológica</strong> y tocá <strong>Guardar ficha odontológica</strong>.</p></div>
+<figure><img src="ficha.png" alt="Ficha de un paciente con una alergia a la penicilina en Alertas clínicas">
+<figcaption>Ficha del paciente. A la derecha, los accesos a la evolución, la ficha y la historia.</figcaption></figure>
+
+<div class="tarea"><h3>Escribir la historia clínica</h3>
+<ol>
+<li>En la ficha del paciente, tocá <strong>Nueva evolución</strong>.</li>
+<li>Completá el motivo, el diagnóstico y el tratamiento. Podés adjuntar radiografías, imágenes o PDF de hasta 10 MB cada uno.</li>
+<li>Tocá <strong>Guardar borrador</strong>. Mientras sea borrador, lo podés corregir con <strong>Editar borrador</strong>.</li>
+<li>Cuando esté completo, tocá <strong>Finalizar</strong>, marcá la confirmación y tocá <strong>Finalizar y bloquear</strong>.</li>
+</ol>
+<div class="aviso"><p><strong>Finalizar es definitivo.</strong> La entrada no se puede editar ni borrar más. Si después falta o está mal algo, usá <strong>Agregar enmienda</strong>: la corrección queda al lado del original, con fecha y motivo.</p></div></div>
+
+<div class="tarea"><h3>Compartir un paciente con otro profesional</h3>
+<p>En la ficha del paciente, tocá <strong>Derivar paciente</strong>, elegí el odontólogo y escribí el motivo. Desde ese momento también puede atenderlo y cargar su historia clínica.</p></div>
+
+<div class="tarea"><h3>Tus días libres</h3>
+<p><strong>Bloqueos</strong> → <strong>Nuevo bloqueo</strong>. Solo bloquea tu agenda. Los turnos que ya tenías no se cancelan: pedile a recepción que los reprograme.</p></div>
+
+<div class="tarea"><h3>Lo que ven los pacientes en la web</h3>
+<ul>
+<li><strong>Servicios</strong>: los motivos de visita que se pueden reservar con vos y cuánto duran.</li>
+<li><strong>Mi perfil</strong> (tocando tu nombre): tu foto, tu especialidad y cada cuántos minutos se ofrecen turnos.</li>
+</ul></div>
+</section>
+
+<section>
+<h2 style="margin-top:8mm">Si algo no sale</h2>
+<table>
+<tr><th style="width:62mm">Qué pasa</th><th>Qué hacer</th></tr>
+<tr><td>Olvidaste la contraseña</td><td>Pedile una nueva a quien administra el sistema.</td></tr>
+<tr><td>Dice que hubo demasiados intentos</td><td>Esperá 15 minutos y volvé a probar.</td></tr>
+<tr><td>Un horario no aparece al dar un turno</td><td>Ya está ocupado, está bloqueado o ese odontólogo no atiende a esa hora. Mirá la <strong>Agenda</strong> y los <strong>Bloqueos</strong>.</td></tr>
+<tr><td>Dice que no tenés acceso a la página</td><td>Esa tarea es de otro rol. Fijate en “Quién hace qué”, en la primera página.</td></tr>
+<tr><td>Hay que cambiar los días u horarios de atención</td><td>Lo hace quien administra el sistema.</td></tr>
+</table>
+</section>
+</body>
+</html>

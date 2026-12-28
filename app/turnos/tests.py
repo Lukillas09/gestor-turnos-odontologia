@@ -1107,6 +1107,35 @@ class TurnoViewsTests(TestCase):
         self.assertEqual(turno.estado, Turno.Estado.CANCELADO)
         self.assertEqual(Turno.objects.count(), 1)
 
+    def test_cancelar_pide_confirmacion_antes_de_cambiar_el_turno(self):
+        turno = Turno.objects.create(
+            paciente=self.paciente,
+            odontologo=self.odontologo,
+            fecha=date(2026, 5, 8),
+            hora_inicio=time(10, 0),
+            duracion_minutos=30,
+        )
+        url = reverse("turnos:cancelar", kwargs={"pk": turno.pk})
+        url_detalle = reverse("turnos:detalle", kwargs={"pk": turno.pk})
+        url_agenda = f"{reverse('turnos:agenda_dia')}?fecha=2026-05-08"
+
+        for pagina in (url_detalle, url_agenda):
+            with self.subTest(pagina=pagina):
+                response = self.client.get(pagina)
+                self.assertContains(response, f'href="{url}"')
+                self.assertNotContains(response, f'action="{url}"')
+
+        response = self.client.get(url)
+        turno.refresh_from_db()
+
+        self.assertContains(response, "¿Cancelar este turno?")
+        self.assertContains(response, str(self.paciente))
+        self.assertContains(response, "10:00 a 10:30")
+        self.assertNotEqual(turno.estado, Turno.Estado.CANCELADO)
+
+        self.client.post(url)
+        self.assertRedirects(self.client.get(url), url_detalle)
+
 
 @override_settings(
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
@@ -5644,15 +5673,16 @@ class TurnoRoleTests(TestCase):
         response_confirmar = self.client.post(
             reverse("turnos:confirmar", kwargs={"pk": self.turno_propio.pk})
         )
-        response_cancelar = self.client.post(
-            reverse("turnos:cancelar", kwargs={"pk": self.turno_propio.pk})
-        )
+        url_cancelar = reverse("turnos:cancelar", kwargs={"pk": self.turno_propio.pk})
+        response_ver_cancelar = self.client.get(url_cancelar)
+        response_cancelar = self.client.post(url_cancelar)
 
         self.turno_propio.refresh_from_db()
 
         self.assertEqual(response_crear.status_code, 403)
         self.assertEqual(response_editar.status_code, 403)
         self.assertEqual(response_confirmar.status_code, 200)
+        self.assertEqual(response_ver_cancelar.status_code, 403)
         self.assertEqual(response_cancelar.status_code, 403)
         self.assertEqual(self.turno_propio.estado, Turno.Estado.PENDIENTE)
 
