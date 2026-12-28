@@ -43,6 +43,16 @@
         });
     }
 
+    // Portada: el botón fijo sobra, y puede tapar al principal, mientras ese está a la vista.
+    const botonFijo = document.querySelector(".public-home-sticky-cta");
+    const botonPrincipal = document.querySelector(".public-home-hero .public-primary-button");
+
+    if (botonFijo && botonPrincipal && "IntersectionObserver" in window) {
+        new IntersectionObserver(function (entradas) {
+            botonFijo.hidden = entradas[entradas.length - 1].isIntersecting;
+        }).observe(botonPrincipal);
+    }
+
     // Portada: lo que está más abajo aparece al llegar. Sin este script, todo queda visible.
     if (
         !document.querySelector(".public-home-hero") ||

@@ -634,7 +634,8 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         Turno.objects.create(
             paciente=paciente,
             odontologo=self.odontologo,
-            fecha=self.fecha,
+            # Lejos: en el celular, su día arranca fuera de la tira que se desliza.
+            fecha=self.fecha + timedelta(days=7),
             hora_inicio=time(11, 0),
             duracion_minutos=30,
             estado=Turno.Estado.PENDIENTE,
@@ -679,6 +680,13 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
                     self.page.get_by_role("heading", name="Cambiar horario").wait_for()
                     # Sin JavaScript "Guardar" queda habilitado: lo desactiva un script diferido.
                     self.page.wait_for_load_state("load")
+                    self.page.wait_for_function("""() => {
+                        const dia = document.querySelector('.public-date-strip [aria-current]');
+                        if (!dia) return false;
+                        const tira = dia.parentElement.getBoundingClientRect();
+                        const caja = dia.getBoundingClientRect();
+                        return caja.left >= tira.left - 1 && caja.right <= tira.right + 1;
+                    }""")
                     guardar = self.page.locator("[data-public-slot-continue]")
                     self.assertTrue(guardar.is_disabled())
                     nuevo = "12:00" if nombre == "mobile" else "12:30"
@@ -693,9 +701,12 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.goto(f"{self.live_server_url}{reverse('landing_publica')}")
         self.page.locator(".public-home-final-card.is-waiting").wait_for(state="attached")
+        # El botón fijo aparece recién cuando el principal deja de verse.
+        self.page.locator(".public-home-sticky-cta").wait_for(state="hidden")
 
         self.page.mouse.move(195, 400)
         self.page.mouse.wheel(0, 900)
+        self.page.locator(".public-home-sticky-cta").wait_for()
         self.page.locator(".public-topbar.is-hidden").wait_for(state="attached")
         self.page.mouse.wheel(0, -200)
         self.page.locator(".public-topbar:not(.is-hidden)").wait_for()

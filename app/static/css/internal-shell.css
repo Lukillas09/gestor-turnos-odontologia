@@ -1859,8 +1859,9 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Con menos de 16 px, el iPhone agranda la pantalla al tocar el campo. */
     .internal-shell .patient-directory-search input[type="search"] {
-        font-size: 0.8rem;
+        font-size: 1rem;
     }
 
     .internal-shell .patient-directory-filters {
@@ -1928,6 +1929,12 @@
     .internal-shell .patient-directory-contact > a,
     .internal-shell .patient-directory-contact > span {
         width: 100%;
+        font-size: var(--font-sm);
+    }
+
+    .internal-shell .patient-directory-badges > span,
+    .internal-shell .patient-directory-appointment small {
+        font-size: var(--font-xs);
     }
 
     .internal-shell .patient-directory-appointment {
@@ -1941,26 +1948,28 @@
         display: block;
         margin-bottom: 0.4rem;
         color: var(--primary);
-        font-size: 0.64rem;
+        font-size: var(--font-xs);
         font-weight: 800;
         text-transform: uppercase;
     }
 
     .internal-shell .patient-directory-appointment strong {
-        font-size: 0.76rem;
+        font-size: var(--font-sm);
     }
 
     .internal-shell .patient-directory-actions {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
         justify-content: stretch;
     }
 
     .internal-shell .patient-directory-actions a {
         width: 100%;
+        min-height: 44px;
+        font-size: var(--font-sm);
     }
 
     .internal-shell .patient-directory-actions .patient-directory-action-phone {
-        width: 40px;
+        width: 44px;
     }
 
     .internal-shell .patient-directory-empty {
@@ -2005,7 +2014,7 @@
     }
 
     .internal-shell .patient-directory-actions {
-        grid-template-columns: minmax(0, 1fr) 40px;
+        grid-template-columns: minmax(0, 1fr) 44px;
     }
 
     .internal-shell .patient-directory-action-new {
@@ -2706,6 +2715,11 @@
     .internal-shell .clinical-agenda,
     .internal-shell .clinical-turnos {
         padding-bottom: 1rem;
+    }
+
+    .internal-shell .clinical-agenda .agenda-summary-strip small,
+    .internal-shell .clinical-turnos .agenda-summary-strip small {
+        font-size: var(--font-xs);
     }
 
     .internal-shell .clinical-agenda .agenda-page-heading,
