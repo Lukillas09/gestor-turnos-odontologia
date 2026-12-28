@@ -30,6 +30,7 @@ from turnos.excepciones import (
     TurnosAfectadosPorExcepcionError,
     crear_excepcion_agenda,
     obtener_horarios_publicos_disponibles,
+    obtener_horarios_publicos_por_dia,
     validar_intervalo_reserva_publica,
 )
 from turnos.forms import (
@@ -2134,10 +2135,7 @@ class SolicitudTurnoPublicaTests(TestCase):
             )
         )
 
-    @override_settings(
-        TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS=0,
-        TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT=14,
-    )
+    @override_settings(TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT=14)
     def test_endpoint_publico_horarios_calcula_los_dias_cercanos_en_bloque(self):
         ConfiguracionConsultorio.objects.update_or_create(
             pk=1,
@@ -2149,8 +2147,8 @@ class SolicitudTurnoPublicaTests(TestCase):
         )
 
         with patch(
-            "turnos.views.public_booking.obtener_horarios_publicos_disponibles",
-            wraps=obtener_horarios_publicos_disponibles,
+            "turnos.views.public_booking.obtener_horarios_publicos_por_dia",
+            wraps=obtener_horarios_publicos_por_dia,
         ) as calcular_horarios:
             response = self.client.get(
                 reverse("turnos:solicitud_publica_horarios"),
@@ -2164,10 +2162,7 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertTrue(response.json()["ok"])
         self.assertEqual(calcular_horarios.call_count, 1)
 
-    @override_settings(
-        TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS=0,
-        TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT=7,
-    )
+    @override_settings(TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT=7)
     def test_endpoint_publico_horarios_respeta_limite_de_dias_cercanos_con_ventana_amplia(
         self,
     ):
@@ -2201,24 +2196,6 @@ class SolicitudTurnoPublicaTests(TestCase):
         self.assertTrue(data["ok"])
         self.assertLessEqual(len(data["dias_cercanos"]), 7)
         self.assertTrue(all(dia["cantidad"] is None for dia in data["dias_cercanos"]))
-
-    @override_settings(TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS=60)
-    def test_endpoint_publico_horarios_usa_cache_corto_por_odontologo_y_fecha(self):
-        with patch(
-            "turnos.views.public_booking.obtener_horarios_publicos_disponibles",
-            wraps=obtener_horarios_publicos_disponibles,
-        ) as calcular_horarios:
-            for _ in range(2):
-                response = self.client.get(
-                    reverse("turnos:solicitud_publica_horarios"),
-                    {
-                        "odontologo": self.odontologo.pk,
-                        "fecha": self.fecha_turno.isoformat(),
-                    },
-                )
-                self.assertEqual(response.status_code, 200)
-
-        self.assertEqual(calcular_horarios.call_count, 1)
 
     def test_endpoint_publico_horarios_devuelve_json_controlado_si_falla_calculo(self):
         with patch(

@@ -5,15 +5,13 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import OperationalError, transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
-from django.utils import timezone
-from django.utils.dateparse import parse_time
 from django.utils.formats import date_format
+from django.utils.functional import cached_property
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -61,75 +59,8 @@ from ..tipos_turno import (
 
 SOLICITUD_PUBLICA_CONFIRMADA_SESSION_KEY = "solicitud_turno_publica_enviada"
 PUBLIC_BOOKING_NEARBY_DAYS_LIMIT_DEFAULT = 14
-PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS_DEFAULT = 0
 
 logger = logging.getLogger(__name__)
-
-
-def obtener_horarios_publicos_disponibles_cacheados(
-    *,
-    odontologo,
-    fecha,
-    duracion_minutos,
-    intervalo_minutos=None,
-    ahora=None,
-):
-    ttl = _obtener_entero_configurado(
-        "TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS",
-        PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS_DEFAULT,
-    )
-
-    if ttl <= 0:
-        return (
-            obtener_horarios_publicos_disponibles(
-                odontologo=odontologo,
-                fecha=fecha,
-                duracion_minutos=duracion_minutos,
-                intervalo_minutos=intervalo_minutos,
-                ahora=ahora,
-            ),
-            False,
-        )
-
-    momento = timezone.localtime(ahora or timezone.now())
-    bucket = int(momento.timestamp() // ttl)
-    cache_key = (
-        "turnos:public_booking:horarios:v1:"
-        f"{odontologo.pk}:{fecha.isoformat()}:{duracion_minutos}:{intervalo_minutos or ''}:{bucket}"
-    )
-
-    try:
-        cached = cache.get(cache_key)
-    except Exception as error:
-        _registrar_warning_cache("get", error)
-        cached = None
-
-    if cached is not None:
-        return [parse_time(valor) for valor in cached if parse_time(valor)], True
-
-    horarios = obtener_horarios_publicos_disponibles(
-        odontologo=odontologo,
-        fecha=fecha,
-        duracion_minutos=duracion_minutos,
-        intervalo_minutos=intervalo_minutos,
-        ahora=ahora,
-    )
-
-    try:
-        cache.set(cache_key, [horario.strftime("%H:%M:%S") for horario in horarios], ttl)
-    except Exception as error:
-        _registrar_warning_cache("set", error)
-
-    return horarios, False
-
-
-def _registrar_warning_cache(etapa, error):
-    logger.warning(
-        "No se pudo usar cache de horarios publicos. etapa=%s cache=%s error_type=%s",
-        etapa,
-        cache.__class__.__name__,
-        error.__class__.__name__,
-    )
 
 
 def _obtener_entero_configurado(nombre, default):
@@ -173,11 +104,8 @@ class PrivacidadView(PublicShellMixin, TemplateView):
 class SolicitudTurnoPublicaDisponibilidadMixin:
     def _crear_disponibilidad_publica(self, odontologo, fecha, configuracion_tipo=None):
         atencion, bloqueada = duraciones_por_modulos(odontologo, configuracion_tipo)
-        horarios, cache_hit = obtener_horarios_publicos_disponibles_cacheados(
-            odontologo=odontologo,
-            fecha=fecha,
-            duracion_minutos=bloqueada,
-        )
+        horarios_por_dia = self._obtener_horarios_de_la_ventana(odontologo, bloqueada)
+        horarios = horarios_por_dia.get(fecha, [])
         proximo_disponible = None
         mensaje_sin_horarios = ""
         if not horarios:
@@ -195,7 +123,6 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
                 )
             )
 
-        horarios_por_dia = self._obtener_horarios_de_la_ventana(odontologo, bloqueada)
         return {
             "odontologo": odontologo,
             "fecha": fecha,
@@ -223,7 +150,6 @@ class SolicitudTurnoPublicaDisponibilidadMixin:
                 dia.isoformat() for dia, libres in horarios_por_dia.items() if not libres
             ],
             "avisos_cierre": obtener_avisos_publicos_de_cierre(odontologo),
-            "cache_hit": cache_hit,
         }
 
     def _buscar_proximo_modulo_disponible(self, odontologo, fecha, configuracion_tipo):
@@ -341,7 +267,8 @@ class SolicitudTurnoPublicaView(
             list(configuraciones_tipos_publicos(odontologo)) if odontologo else []
         )
         context["busqueda_form"] = busqueda_form
-        context["hay_odontologos"] = Odontologo.objects.filter(activo=True).exists()
+        # Evalúa el listado que después recorre la plantilla, sin otra consulta.
+        context["hay_odontologos"] = bool(busqueda_form.fields["odontologo"].queryset)
         context["configuraciones_tipos_iniciales"] = configuraciones_tipos
         context["motivos_habilitados"] = tipos_turno_publicos().exists()
         context["mostrar_motivos"] = bool(configuraciones_tipos)
@@ -518,7 +445,7 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
         logger.info(
             (
                 "Horarios publicos cargados. odontologo_id=%s fecha=%s duracion_ms=%s "
-                "horarios_manana=%s horarios_tarde=%s dias_cercanos=%s cache_hit=%s"
+                "horarios_manana=%s horarios_tarde=%s dias_cercanos=%s"
             ),
             odontologo.pk,
             fecha.isoformat(),
@@ -526,7 +453,6 @@ class SolicitudTurnoPublicaHorariosView(SolicitudTurnoPublicaDisponibilidadMixin
             len(horarios_manana),
             len(horarios_tarde),
             len(disponibilidad["dias_cercanos"]),
-            disponibilidad.get("cache_hit", False),
         )
 
         return JsonResponse(
@@ -642,7 +568,7 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
 
     def get_initial(self):
         initial = super().get_initial()
-        reserva = self._obtener_reserva_desde_get()
+        reserva = self._reserva_desde_get
 
         if reserva:
             initial.update(reserva)
@@ -653,7 +579,7 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
         return initial
 
     def get(self, request, *args, **kwargs):
-        if not self._obtener_reserva_desde_get():
+        if not self._reserva_desde_get:
             messages.error(
                 request,
                 "Elegí un horario disponible antes de completar tus datos.",
@@ -670,7 +596,7 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        reserva = self._obtener_reserva_desde_get() or self._obtener_reserva_desde_post()
+        reserva = self._reserva_desde_get or self._obtener_reserva_desde_post()
         context.update(reserva or {})
         documento = self.request.POST.get("documento") if self.request.method == "POST" else ""
         if self.proteccion_no_disponible:
@@ -854,7 +780,8 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
     def _existe_duplicado_exacto_desde_post(self):
         return obtener_solicitud_duplicada_exacta(self.request.POST) is not None
 
-    def _obtener_reserva_desde_get(self):
+    @cached_property
+    def _reserva_desde_get(self):
         return self._obtener_reserva(self.request.GET, validar_disponibilidad=True)
 
     def _obtener_reserva_desde_post(self):
@@ -875,7 +802,11 @@ class SolicitudTurnoPublicaDatosView(PublicShellMixin, FormView):
             return None
 
         try:
-            odontologo = Odontologo.objects.filter(pk=odontologo_id, activo=True).first()
+            odontologo = (
+                Odontologo.objects.select_related("usuario")
+                .filter(pk=odontologo_id, activo=True)
+                .first()
+            )
         except (TypeError, ValueError):
             return None
 

@@ -400,7 +400,7 @@ class TurnoReprogramacionForm(
 
 class TurnoHorarioBusquedaForm(forms.Form):
     odontologo = forms.ModelChoiceField(
-        queryset=Odontologo.objects.filter(activo=True),
+        queryset=Odontologo.objects.filter(activo=True).select_related("usuario"),
         empty_label="Seleccionar odontólogo",
     )
     fecha = forms.DateField(

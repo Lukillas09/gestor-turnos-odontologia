@@ -12,7 +12,6 @@ from django.db import IntegrityError, connection
 from django.db.models.deletion import ProtectedError
 from django.test import (
     TestCase,
-    override_settings,
 )
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -988,15 +987,6 @@ class ReservaConMotivoUiPublicaTests(TestCase):
         self.assertEqual(consultas[14], consultas[60])
         self.assertLessEqual(consultas[14], 8)
 
-    @override_settings(TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS=60)
-    def test_cache_caida_no_impide_mostrar_horarios(self):
-        with (
-            patch("turnos.views.public_booking.cache.get", side_effect=OSError("fallo")),
-            patch("turnos.views.public_booking.cache.set", side_effect=OSError("fallo")),
-        ):
-            contenido = self.consultar_json(self.fecha)
-        self.assertEqual(contenido["horarios_manana"][0]["label"], "09:00")
-
     def test_calculo_por_rango_equivale_al_calculo_dia_por_dia(self):
         # "Ahora" fijo a las 10:00: la anticipación mínima recorta la mañana del primer día.
         ahora = timezone.make_aware(datetime.combine(self.hoy, time(10, 0)))
@@ -1279,3 +1269,44 @@ class CrearTiposTurnoInicialesCommandTests(TestCase):
         self.assertEqual(beto.configuraciones_tipos_turno.count(), 2)
         oculto.refresh_from_db()
         self.assertFalse(oculto.visible_publicamente)
+
+
+class ConsultasDeReservaPublicaTests(TestCase):
+    """En producción cada consulta cuesta un viaje largo hasta la base."""
+
+    def setUp(self):
+        self.fecha = timezone.localdate() + timedelta(days=7)
+        self.tipo = crear_tipo()
+        for nombre in ("uno", "dos", "tres"):
+            _usuario, self.odontologo = crear_usuario_odontologo(nombre)
+            DisponibilidadOdontologo.objects.create(
+                odontologo=self.odontologo,
+                dia_semana=self.fecha.weekday(),
+                hora_inicio=time(9, 0),
+                hora_fin=time(13, 0),
+            )
+            TipoTurnoOdontologo.objects.create(
+                odontologo=self.odontologo,
+                tipo_turno=self.tipo,
+                duracion_atencion_minutos=30,
+                reserva_publica=True,
+            )
+
+    def test_las_paginas_no_repiten_consultas(self):
+        eleccion = {
+            "odontologo": self.odontologo.pk,
+            "tipo_turno": self.tipo.pk,
+            "fecha": self.fecha.isoformat(),
+        }
+        casos = (
+            ("turnos:solicitud_publica", {}, 5),
+            ("turnos:solicitud_publica", eleccion, 15),
+            ("turnos:solicitud_publica_horarios", eleccion, 7),
+            ("turnos:solicitud_publica_datos", {**eleccion, "hora_inicio": "09:00"}, 15),
+        )
+        for vista, datos, maximo in casos:
+            with self.subTest(vista=vista, datos=bool(datos)):
+                with CaptureQueriesContext(connection) as capturadas:
+                    response = self.client.get(reverse(vista), datos)
+                self.assertEqual(response.status_code, 200)
+                self.assertLessEqual(len(capturadas), maximo)

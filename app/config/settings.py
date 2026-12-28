@@ -84,6 +84,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "config.middleware.ErrorEsperaBaseMiddleware",
+    "consultorio.middleware.configuracion_por_pedido",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -308,10 +309,6 @@ TURNOS_PUBLIC_BOOKING_DUPLICATE_WINDOW_SECONDS = env_nonnegative_int(
 TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT = env_nonnegative_int(
     "TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT",
     14,
-)
-TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS = env_nonnegative_int(
-    "TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS",
-    0,
 )
 TURNSTILE_ENABLED = env_bool("TURNSTILE_ENABLED", False)
 TURNSTILE_SITE_KEY = env("TURNSTILE_SITE_KEY")

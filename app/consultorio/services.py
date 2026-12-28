@@ -1,4 +1,5 @@
 import logging
+from contextvars import ContextVar
 
 from django.core.exceptions import ValidationError
 from django.db import OperationalError, ProgrammingError, transaction
@@ -28,7 +29,22 @@ ERRORES_LIMPIEZA_LOGO = (
 )
 
 
+# La completa `consultorio.middleware`; sin pedido (o al enviar un formulario) queda en None.
+configuracion_del_pedido: ContextVar[dict | None] = ContextVar(
+    "configuracion_del_pedido", default=None
+)
+
+
 def obtener_configuracion_consultorio():
+    leida = configuracion_del_pedido.get()
+    if leida is None:
+        return _leer_configuracion_consultorio()
+    if "configuracion" not in leida:
+        leida["configuracion"] = _leer_configuracion_consultorio()
+    return leida["configuracion"]
+
+
+def _leer_configuracion_consultorio():
     try:
         return ConfiguracionConsultorio.objects.get(pk=CONFIGURACION_CONSULTORIO_PK)
     except ConfiguracionConsultorio.DoesNotExist:

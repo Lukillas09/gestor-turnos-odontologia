@@ -200,7 +200,6 @@ El OTP publico consulta exclusivamente el email persistido en `Paciente.email`. 
 | `TURNOS_PUBLIC_BOOKING_PROCESSING_SECONDS` | `120` | Lease del worker que procesa un token. Al vencer, otro worker puede recuperar una operación interrumpida. Debe ser positivo y no superar la vigencia total. |
 | `TURNOS_PUBLIC_BOOKING_DUPLICATE_WINDOW_SECONDS` | `86400` | Ventana para reutilizar alertas administrativas sin turno y evitar duplicados repetidos. Los turnos activos exactos se deduplican mientras sigan pendientes o confirmados. |
 | `TURNOS_PUBLIC_BOOKING_NEARBY_DAYS_LIMIT` | `14` | Cantidad maxima de dias cercanos que se evaluan en el selector publico. Solo se muestran los que tienen lugar. No cambia la ventana real de reserva. |
-| `TURNOS_PUBLIC_BOOKING_HORARIOS_CACHE_SECONDS` | `0` | TTL opcional del caché de horarios por odontólogo, fecha y duración. `0` lo deshabilita; un valor obsoleto nunca evita la revalidación transaccional del POST. |
 | `TURNSTILE_ENABLED` | `False` | Activa Cloudflare Turnstile como desafío complementario; no reemplaza rate limiting ni máximos duros. |
 | `TURNSTILE_SITE_KEY` | vacio | Site key publica de Turnstile. |
 | `TURNSTILE_SECRET_KEY` | vacio | Secret key privada de Turnstile. |
