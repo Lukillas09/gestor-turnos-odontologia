@@ -94,7 +94,7 @@ class Odontologo(models.Model):
 
     def save(self, *args, **kwargs):
         self.full_clean()
-        if self.foto_perfil and not self.foto_perfil._committed:
+        if self.foto_perfil and not getattr(self.foto_perfil, "_committed", True):
             self.foto_perfil = achicar_imagen(self.foto_perfil.file)
         super().save(*args, **kwargs)
 
