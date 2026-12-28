@@ -18,6 +18,7 @@ from turnos.models import DisponibilidadOdontologo, Odontologo, Turno
 from usuarios.roles import ROL_ADMINISTRADOR, ROL_ODONTOLOGO, ROL_RECEPCIONISTA
 
 from .models import AccesoClinicoAuditoria, HistoriaClinica, HistoriaClinicaAdjunto
+from .services import construir_snapshot_historia
 
 
 def asignar_rol(usuario, nombre_rol):
@@ -578,7 +579,21 @@ class HistoriaClinicaViewsTests(TransactionTestCase):
         self.assertRedirects(response, reverse("historias:detalle", kwargs={"pk": historia.pk}))
         self.assertEqual(adjunto.historia, historia)
         self.assertEqual(adjunto.subido_por, self.usuario_odontologo)
-        self.assertTrue(adjunto.nombre_archivo.endswith("radiografia.png"))
+        self.assertTrue(adjunto.nombre_archivo.endswith("_radiografia.png"))
+
+        detalle = self.client.get(reverse("historias:detalle", kwargs={"pk": historia.pk}))
+        self.assertContains(detalle, "<strong>radiografia.png</strong>", html=True)
+        self.assertNotContains(detalle, adjunto.nombre_archivo)
+
+        descarga = self.client.get(
+            reverse("historias:descargar_adjunto", kwargs={"pk": adjunto.pk})
+        )
+        descarga.close()
+        self.assertEqual(descarga["Content-Disposition"], 'inline; filename="radiografia.png"')
+
+        # Lo sellado conserva el nombre guardado: si cambia, las versiones previas no verifican.
+        sellado = construir_snapshot_historia(historia)["adjuntos"][0]["nombre"]
+        self.assertEqual(sellado, Path(adjunto.archivo.name).name)
 
     def test_rechaza_adjunto_no_permitido(self):
         fecha = timezone.localdate()

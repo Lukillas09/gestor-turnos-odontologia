@@ -608,7 +608,7 @@ class HistoriaClinicaAdjuntoDownloadView(HistoriaClinicaOdontologoRequeridoMixin
         return FileResponse(
             adjunto.archivo.open("rb"),
             as_attachment=False,
-            filename=adjunto.nombre_archivo,
+            filename=adjunto.nombre_original,
         )
 
     @staticmethod

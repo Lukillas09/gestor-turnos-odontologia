@@ -270,7 +270,7 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
         self.page.set_input_files(
             "input[name='adjuntos']",
             {
-                "name": "radiografia-panoramica.png",
+                "name": "radiografia_panoramica_control_anual_2026.png",
                 "mimeType": "image/png",
                 "buffer": imagen.getvalue(),
             },
@@ -281,7 +281,7 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
         self.page.get_by_text("Borrador editable", exact=True).wait_for()
         self.page.get_by_text("Versión 1", exact=True).wait_for()
         # Un nombre largo no puede empujar la tarjeta fuera de la pantalla.
-        adjunto = self.page.locator(".compact-item", has_text="radiografia-panoramica.png")
+        adjunto = self.page.locator(".compact-item", has_text="radiografia_panoramica")
         caja = adjunto.bounding_box()
         self.assertLessEqual(caja["x"] + caja["width"], self.page.viewport_size["width"])
         self._assert_no_horizontal_overflow()
