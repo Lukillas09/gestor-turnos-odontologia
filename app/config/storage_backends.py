@@ -1,13 +1,17 @@
 import json
+import logging
 from io import BytesIO
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage, Storage
+
+logger = logging.getLogger(__name__)
 
 
 class PrivateClinicalFileSystemStorage(FileSystemStorage):
@@ -22,6 +26,38 @@ class PrivateClinicalFileSystemStorage(FileSystemStorage):
 
 class SupabaseStorageError(RuntimeError):
     pass
+
+
+def url_de_imagen_publica(archivo):
+    """URL reutilizable del logo o de una foto de perfil. No usar con archivos clínicos.
+
+    Con Supabase cada `.url` es una llamada HTTP, y una misma página nombra varias veces la imagen.
+    """
+    clave = f"imagen_publica:{archivo.name}"
+
+    try:
+        url = cache.get(clave)
+    except Exception as error:
+        _registrar_fallo_cache("get", error)
+        return archivo.url
+
+    if not url:
+        url = archivo.url
+        try:
+            # La mitad de la vigencia: tiene que seguir sirviendo cuando el navegador la pida.
+            cache.set(clave, url, settings.SUPABASE_STORAGE_SIGNED_URL_SECONDS // 2)
+        except Exception as error:
+            _registrar_fallo_cache("set", error)
+
+    return url
+
+
+def _registrar_fallo_cache(operacion, error):
+    logger.warning(
+        "Caché de imágenes no disponible. operation=%s error_type=%s",
+        operacion,
+        error.__class__.__name__,
+    )
 
 
 class SupabaseStorage(Storage):
