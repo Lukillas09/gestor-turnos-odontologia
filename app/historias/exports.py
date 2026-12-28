@@ -51,8 +51,6 @@ ETIQUETAS_TIPO_ARCHIVO = {
     "image/webp": "WebP",
 }
 PATRON_CONTENT_TYPE = re.compile(r"^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$")
-PATRON_PREFIJO_STORAGE = re.compile(r"^[0-9a-fA-F]{32}_(?P<nombre>.+)$")
-PATRON_CARACTERES_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 @dataclass(frozen=True)
@@ -359,7 +357,7 @@ def _serializar_asiento(historia, versiones, enmiendas, adjuntos_exportados):
 
 
 def _copiar_adjunto(archivo_zip, *, adjunto, clave_asiento):
-    nombre_original = _nombre_original_visible(adjunto.archivo.name, adjunto.pk)
+    nombre_original = adjunto.nombre_original
     nombre_exportado = _nombre_exportado_seguro(nombre_original, adjunto.pk)
     ruta = f"adjuntos/{clave_asiento}/{nombre_exportado}"
     content_type = _normalizar_content_type(adjunto.content_type)
@@ -452,15 +450,6 @@ def _normalizar_content_type(content_type):
     if PATRON_CONTENT_TYPE.fullmatch(normalizado):
         return normalizado
     return "application/octet-stream"
-
-
-def _nombre_original_visible(nombre, adjunto_id):
-    nombre_base = str(nombre or "").replace("\\", "/").rsplit("/", 1)[-1]
-    nombre_base = PATRON_CARACTERES_CONTROL.sub("", nombre_base).strip()
-    coincidencia = PATRON_PREFIJO_STORAGE.fullmatch(nombre_base)
-    if coincidencia:
-        nombre_base = coincidencia.group("nombre")
-    return nombre_base[:255] or f"adjunto-{adjunto_id}"
 
 
 def _nombre_exportado_seguro(nombre_original, adjunto_id):

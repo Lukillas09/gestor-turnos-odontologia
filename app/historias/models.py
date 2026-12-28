@@ -1,4 +1,5 @@
 import hashlib
+import re
 from datetime import datetime, time
 from pathlib import Path
 from uuid import uuid4
@@ -10,6 +11,8 @@ from django.db.models.deletion import ProtectedError
 from django.utils import timezone
 from django.utils.text import get_valid_filename
 
+PATRON_PREFIJO_STORAGE = re.compile(r"^[0-9a-fA-F]{32}_(?P<nombre>.+)$")
+PATRON_CARACTERES_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 MAX_ADJUNTO_HISTORIA_BYTES = 10 * 1024 * 1024
 EXTENSIONES_ADJUNTOS_PERMITIDAS = {
     ".bmp",
@@ -413,7 +416,18 @@ class HistoriaClinicaAdjunto(models.Model):
 
     @property
     def nombre_archivo(self):
+        # Forma parte del contenido sellado de cada versión: cambiarlo rompería la verificación.
         return Path(self.archivo.name).name
+
+    @property
+    def nombre_original(self):
+        """El nombre con el que se subió, sin el código que agrega el almacenamiento."""
+        nombre = str(self.archivo.name or "").replace("\\", "/").rsplit("/", 1)[-1]
+        nombre = PATRON_CARACTERES_CONTROL.sub("", nombre).strip()
+        coincidencia = PATRON_PREFIJO_STORAGE.fullmatch(nombre)
+        if coincidencia:
+            nombre = coincidencia.group("nombre")
+        return nombre[:255] or f"adjunto-{self.pk}"
 
     @property
     def extension(self):
