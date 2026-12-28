@@ -433,6 +433,10 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "formatter": "simple",
         },
+        "guardar_errores": {
+            "class": "consultorio.errores.GuardarErrores",
+            "level": "ERROR",
+        },
     },
     "loggers": {
         "django": {
@@ -440,42 +444,42 @@ LOGGING = {
             "level": DJANGO_LOG_LEVEL,
         },
         "django.request": {
-            "handlers": ["console"],
+            "handlers": ["console", "guardar_errores"],
             "level": "ERROR",
             "propagate": False,
         },
         "pacientes": {
-            "handlers": ["console"],
+            "handlers": ["console", "guardar_errores"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,
         },
         "turnos": {
-            "handlers": ["console"],
+            "handlers": ["console", "guardar_errores"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,
         },
         "historias": {
-            "handlers": ["console"],
+            "handlers": ["console", "guardar_errores"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,
         },
         "indicaciones": {
-            "handlers": ["console"],
+            "handlers": ["console", "guardar_errores"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,
         },
         "odontogramas": {
-            "handlers": ["console"],
+            "handlers": ["console", "guardar_errores"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,
         },
         "consultorio": {
-            "handlers": ["console"],
+            "handlers": ["console", "guardar_errores"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,
         },
         "usuarios": {
-            "handlers": ["console"],
+            "handlers": ["console", "guardar_errores"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,
         },

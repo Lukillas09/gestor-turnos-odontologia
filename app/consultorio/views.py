@@ -1,17 +1,29 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
+from django.db.models import Max
+from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 from django.views.generic import TemplateView
 
 from .forms import ConfiguracionConsultorioForm
+from .models import ErrorInterno
 from .permissions import puede_configurar_identidad_consultorio
 from .services import (
     guardar_configuracion_consultorio,
     obtener_o_crear_configuracion_consultorio,
     restaurar_configuracion_consultorio,
 )
+
+
+@require_safe
+@never_cache
+def estado(request):
+    """Lo lee el control automático. Es público: dice cuándo hubo un error, nunca cuál."""
+    return JsonResponse(ErrorInterno.objects.aggregate(ultimo_error=Max("ultima_vez")))
 
 
 class ConfiguracionConsultorioView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):

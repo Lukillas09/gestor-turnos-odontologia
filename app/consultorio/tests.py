@@ -1,3 +1,4 @@
+import logging
 from datetime import time, timedelta
 from io import BytesIO
 from unittest.mock import patch
@@ -8,9 +9,9 @@ from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import transaction
+from django.db import OperationalError, transaction
 from django.db.models.deletion import ProtectedError
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -30,6 +31,7 @@ from .models import (
     TEXTO_BIENVENIDA_DEFAULT,
     TITULO_PORTADA_DEFAULT,
     ConfiguracionConsultorio,
+    ErrorInterno,
 )
 from .services import (
     _borrar_logo_seguro,
@@ -811,3 +813,67 @@ class ConfiguracionPorPedidoTests(TestCase):
 
         ConfiguracionConsultorio.objects.update(nombre_comercial="Nuevo")
         self.assertEqual(obtener_configuracion_consultorio().nombre_comercial, "Nuevo")
+
+
+class ErroresInternosTests(TestCase):
+    def setUp(self):
+        self.client = Client(raise_request_exception=False)
+
+    def _romper_portada(self, error):
+        with patch("turnos.views.LandingPublicaPacientesView.get", side_effect=error):
+            return self.client.get("/?dni=30111222")
+
+    def test_un_error_500_queda_anotado_sin_datos_y_se_ve_en_estado(self):
+        self.assertEqual(self.client.get(reverse("estado")).json(), {"ultimo_error": None})
+
+        for _ in range(2):
+            respuesta = self._romper_portada(RuntimeError("Ana Pérez, DNI 30111222"))
+            self.assertEqual(respuesta.status_code, 500)
+
+        error = ErrorInterno.objects.get()
+        self.assertEqual(
+            (error.pantalla, error.tipo, error.cantidad), ("landing_publica", "RuntimeError", 2)
+        )
+        self.assertGreater(error.ultima_vez, error.primera_vez)
+
+        respuesta = self.client.get(reverse("estado"))
+        self.assertEqual(list(respuesta.json()), ["ultimo_error"])
+        # El control lo compara como texto contra una hora UTC terminada en Z.
+        self.assertRegex(respuesta.json()["ultimo_error"], r"^\d{4}-\d\d-\d\dT[\d:.]+Z$")
+        self.assertIn("no-store", respuesta["Cache-Control"])
+
+    def test_si_no_se_puede_anotar_la_respuesta_no_cambia(self):
+        with patch(
+            "consultorio.models.ErrorInterno.objects.update_or_create",
+            side_effect=OperationalError,
+        ):
+            self.assertEqual(self._romper_portada(RuntimeError()).status_code, 500)
+
+        self.assertFalse(ErrorInterno.objects.exists())
+
+    def test_anota_los_errores_atrapados_pero_no_los_datos_rechazados(self):
+        for error in (KeyError("dni"), ValidationError("Dato inválido")):
+            try:
+                raise error
+            except Exception:
+                logging.getLogger("pacientes.views").exception("No se pudo guardar.")
+        logging.getLogger("turnos.notifications").error("Aviso sin excepción.")
+
+        self.assertEqual(ErrorInterno.objects.get().tipo, "KeyError")
+
+    def test_una_pagina_inexistente_no_es_un_error(self):
+        self.assertEqual(self.client.get("/no-existe/").status_code, 404)
+        self.assertFalse(ErrorInterno.objects.exists())
+
+    def test_la_lista_es_de_solo_lectura_y_solo_para_administradores(self):
+        url = reverse("admin:consultorio_errorinterno_changelist")
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+        self.client.force_login(
+            get_user_model().objects.create_superuser("jefe", password="Clave-larga-123")
+        )
+        self._romper_portada(RuntimeError())
+        self.assertContains(self.client.get(url), "landing_publica")
+        self.assertEqual(
+            self.client.get(reverse("admin:consultorio_errorinterno_add")).status_code, 403
+        )

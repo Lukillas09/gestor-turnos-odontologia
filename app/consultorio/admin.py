@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied
 
-from .models import CONFIGURACION_CONSULTORIO_PK, ConfiguracionConsultorio
+from .models import CONFIGURACION_CONSULTORIO_PK, ConfiguracionConsultorio, ErrorInterno
 
 
 @admin.register(ConfiguracionConsultorio)
@@ -90,3 +90,14 @@ class ConfiguracionConsultorioAdmin(admin.ModelAdmin):
         obj.pk = CONFIGURACION_CONSULTORIO_PK
         obj.actualizado_por = request.user if request.user.is_authenticated else None
         super().save_model(request, obj, form, change)
+
+
+@admin.register(ErrorInterno)
+class ErrorInternoAdmin(admin.ModelAdmin):
+    list_display = ["pantalla", "tipo", "cantidad", "primera_vez", "ultima_vez"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
