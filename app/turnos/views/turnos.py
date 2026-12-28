@@ -339,6 +339,7 @@ class TurnoCreateView(GestionConsultorioRequeridaMixin, CreateView):
             initial["fecha"] = busqueda_form.cleaned_data["fecha"]
             initial["duracion_minutos"] = odontologo.duracion_turno_minutos
 
+        initial["paciente"] = self.request.GET.get("paciente")
         return initial
 
     def get_context_data(self, **kwargs):
@@ -361,7 +362,12 @@ class TurnoCreateView(GestionConsultorioRequeridaMixin, CreateView):
         return redirect(self.get_success_url())
 
     def _obtener_busqueda_form(self):
-        return TurnoHorarioBusquedaForm(self.request.GET or None, auto_id="id_busqueda_%s")
+        # Con solo el paciente (desde su ficha) todavía no hay búsqueda que validar.
+        hay_busqueda = any(campo in self.request.GET for campo in ("odontologo", "fecha"))
+        return TurnoHorarioBusquedaForm(
+            self.request.GET if hay_busqueda else None,
+            auto_id="id_busqueda_%s",
+        )
 
 
 class TurnoDetailView(VerTurnosRequeridoMixin, DetailView):

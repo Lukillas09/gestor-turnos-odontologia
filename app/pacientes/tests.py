@@ -94,7 +94,9 @@ class PacienteAccessTests(TestCase):
         response_lista = self.client.get(reverse("pacientes:lista"))
         response_crear = self.client.get(reverse("pacientes:crear"))
         response_editar = self.client.get(reverse("pacientes:editar", kwargs={"pk": paciente.pk}))
+        response_buscar = self.client.post(reverse("pacientes:buscar"), {"q": "ramos"})
 
+        self.assertEqual(response_buscar.status_code, 403)
         self.assertEqual(response_lista.status_code, 200)
         self.assertNotContains(response_lista, "Nuevo paciente")
         self.assertEqual(response_crear.status_code, 403)
@@ -844,6 +846,79 @@ class PacienteViewsTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Perez")
         self.assertNotContains(response, "Gomez")
+
+    def test_busqueda_une_datos_y_acepta_dni_con_puntos(self):
+        ana = Paciente.objects.create(
+            nombre="Ana", apellido="Gomez", documento="12345678", localidad="San Rafael"
+        )
+        Paciente.objects.create(nombre="Ana", apellido="Perez", documento="87654321")
+
+        for texto in ("ana gomez", "Gomez, Ana", "12.345.678", "ana rafael"):
+            with self.subTest(texto=texto):
+                response = self.client.get(reverse("pacientes:lista"), {"q": texto})
+                self.assertEqual(list(response.context["pacientes"]), [ana])
+
+    def test_paginas_no_repiten_ni_pierden_homonimos(self):
+        Paciente.objects.bulk_create(
+            Paciente(nombre="Juan", apellido="Perez", documento=f"30111{numero:03d}")
+            for numero in range(25)
+        )
+
+        vistos = [
+            paciente.pk
+            for pagina in (1, 2, 3)
+            for paciente in self.client.get(reverse("pacientes:lista"), {"page": pagina}).context[
+                "pacientes"
+            ]
+        ]
+
+        self.assertEqual(len(vistos), 25)
+        self.assertEqual(vistos, sorted(set(vistos)))
+
+    def test_buscador_devuelve_solo_pacientes_activos(self):
+        ana = Paciente.objects.create(
+            nombre="Ana", apellido="Gomez", documento="12345678", telefono="260 400-0000"
+        )
+        Paciente.objects.create(
+            nombre="Ana",
+            apellido="Archivada",
+            documento="22345678",
+            activo=False,
+            archivado_en=timezone.now(),
+            motivo_archivado="Prueba",
+        )
+
+        response = self.client.post(reverse("pacientes:buscar"), {"q": "ana"})
+
+        self.assertEqual(
+            response.json(),
+            {
+                "pacientes": [
+                    {
+                        "id": ana.pk,
+                        "nombre": "Gomez, Ana",
+                        "detalle": "DNI 12345678 · 260 400-0000",
+                    }
+                ],
+                "mensaje": "1 paciente.",
+            },
+        )
+
+    def test_buscador_limita_resultados_y_consultas_cortas(self):
+        Paciente.objects.bulk_create(
+            Paciente(nombre="Juan", apellido="Perez", documento=f"30111{numero:03d}")
+            for numero in range(12)
+        )
+        url = reverse("pacientes:buscar")
+
+        muchos = self.client.post(url, {"q": "perez"}).json()
+        self.assertEqual(len(muchos["pacientes"]), 10)
+        self.assertIn("Se muestran los primeros 10", muchos["mensaje"])
+        for texto in ("", "p", " p\x00 "):
+            with self.subTest(texto=texto):
+                self.assertEqual(self.client.post(url, {"q": texto}).json()["pacientes"], [])
+        # El DNI no puede quedar en la dirección.
+        self.assertEqual(self.client.get(url, {"q": "perez"}).status_code, 405)
 
     def test_creacion_de_paciente_valido(self):
         response = self.client.post(

@@ -351,6 +351,60 @@ tr:last-child td {
     min-height: 112px;
 }
 
+.patient-picker-results {
+    max-height: 320px;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.patient-picker-results button,
+.patient-picker-chosen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    flex-wrap: wrap;
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    text-align: left;
+}
+
+.patient-picker-results button {
+    margin-bottom: var(--space-1);
+    font-weight: 400;
+}
+
+.patient-picker-results button:hover,
+.patient-picker-results button:focus-visible {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.patient-picker-chosen {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.patient-picker-chosen[hidden] {
+    display: none;
+}
+
+.patient-picker-chosen strong {
+    margin-right: var(--space-3);
+}
+
+.patient-picker-results span,
+.patient-picker-chosen span {
+    color: var(--muted);
+    font-size: var(--font-sm);
+}
+
 .form-field input:focus,
 .form-field select:focus,
 .form-field textarea:focus {

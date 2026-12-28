@@ -380,7 +380,12 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
         )
         formulario = self.page.locator("[data-horarios-form]")
         hora = formulario.locator("[name='hora_inicio']")
-        formulario.locator("[name='paciente']").select_option(str(self.paciente.pk))
+        formulario.get_by_label("Paciente").fill("interno paciente")
+        formulario.get_by_role("button", name="Interno, Paciente").click()
+        formulario.get_by_role("button", name="Cambiar paciente").wait_for()
+        self.assertEqual(
+            formulario.locator("[name='paciente']").input_value(), str(self.paciente.pk)
+        )
         formulario.locator("[name='odontologo']").select_option(str(otro_odontologo.pk))
         formulario.locator("[name='fecha']").fill(fecha)
         formulario.locator("[name='fecha']").dispatch_event("change")
