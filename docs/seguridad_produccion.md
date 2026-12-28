@@ -201,6 +201,17 @@ Reglas:
 - No registrar contenido clinico sensible.
 - Revisar logs de errores de Google Calendar y email sin exponer secretos.
 
+### Aviso de errores
+
+Cada error inesperado queda anotado en `ErrorInterno` con la pantalla, el tipo y la hora, sin
+mensaje, ruta ni datos (`consultorio/errores.py`). La lista está en `/admin/`, en **Errores
+internos**; el detalle completo queda solo en los logs de Railway.
+
+`/estado/` es público y devuelve únicamente la hora del último error. Lo lee cada hora el
+repositorio privado `gestor-turnos-copias`, que avisa por email si hubo uno nuevo o si la web no
+responde. No usar un control cada pocos minutos: mantiene despierta la web y gasta el cupo gratis de
+Railway.
+
 ## 6. Dominio real
 
 Staging puede usar `tu-app.up.railway.app`.

@@ -22,6 +22,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import TemplateView
 
+from consultorio.views import estado
 from turnos.views import LandingPublicaPacientesView, PrivacidadView
 from usuarios.login_limitado import CambioClaveAdminForm, LoginAdminForm
 from usuarios.views import CambiarClaveView, InicioView, LoginInternoView, PerfilUsuarioView
@@ -36,6 +37,7 @@ urlpatterns = [
         "robots.txt",
         TemplateView.as_view(template_name="robots.txt", content_type="text/plain; charset=utf-8"),
     ),
+    path("estado/", estado, name="estado"),
     path("inicio/", InicioView.as_view(), name="inicio"),
     path("cuentas/login/", LoginInternoView.as_view(), name="login"),
     path("cuentas/logout/", auth_views.LogoutView.as_view(), name="logout"),

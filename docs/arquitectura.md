@@ -156,6 +156,7 @@ Responsabilidades:
 - Context processor global de solo lectura para templates.
 - Pantalla interna `/configuracion/consultorio/` para usuarios con permiso de gestión del consultorio.
 - Datos explícitos para emails transaccionales, sin cambiar `DEFAULT_FROM_EMAIL`.
+- Registro de errores inesperados sin datos personales (`ErrorInterno`) y `/estado/`, que lee el control automático.
 
 Reglas:
 

@@ -3,7 +3,9 @@ from contextvars import ContextVar
 
 from django.core.exceptions import ValidationError
 from django.db import OperationalError, ProgrammingError, transaction
+from django.db.models import F
 from django.db.models.deletion import ProtectedError
+from django.utils import timezone
 
 from config.storage_backends import SupabaseStorageError
 
@@ -16,6 +18,7 @@ from .models import (
     TITULO_PORTADA_DEFAULT,
     VENTANA_RESERVA_PUBLICA_DIAS_DEFAULT,
     ConfiguracionConsultorio,
+    ErrorInterno,
 )
 
 logger = logging.getLogger(__name__)
@@ -174,4 +177,14 @@ def _registrar_warning_limpieza_logo(etapa, storage, error):
         etapa,
         storage.__class__.__name__,
         error.__class__.__name__,
+    )
+
+
+def registrar_error(pantalla, tipo):
+    ahora = timezone.now()
+    ErrorInterno.objects.update_or_create(
+        pantalla=pantalla[:150],
+        tipo=tipo[:100],
+        defaults={"cantidad": F("cantidad") + 1, "ultima_vez": ahora},
+        create_defaults={"primera_vez": ahora, "ultima_vez": ahora},
     )

@@ -175,3 +175,27 @@ class ConfiguracionConsultorio(models.Model):
 
     def __str__(self):
         return self.nombre_visible
+
+
+class ErrorInterno(models.Model):
+    """Errores inesperados agrupados por pantalla y tipo, sin datos de pacientes."""
+
+    pantalla = models.CharField(max_length=150)
+    tipo = models.CharField(max_length=100)
+    cantidad = models.PositiveIntegerField(default=1)
+    primera_vez = models.DateTimeField()
+    ultima_vez = models.DateTimeField()
+
+    class Meta:
+        verbose_name = "error interno"
+        verbose_name_plural = "errores internos"
+        ordering = ["-ultima_vez"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["pantalla", "tipo"],
+                name="error_interno_unico_por_pantalla_y_tipo",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.pantalla}: {self.tipo}"
