@@ -133,6 +133,7 @@
     }
 
     .public-brand {
+        min-height: 44px;
         gap: 0.6rem;
     }
 
@@ -467,6 +468,10 @@
         border-top: 1px solid var(--public-border);
         padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
         background: rgba(255, 255, 255, 0.96);
+    }
+
+    .public-home-sticky-cta[hidden] {
+        display: none;
     }
 
     .public-home-sticky-cta .button {

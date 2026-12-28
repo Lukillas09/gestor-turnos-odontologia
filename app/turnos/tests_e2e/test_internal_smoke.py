@@ -1,5 +1,6 @@
 import os
 from datetime import time, timedelta
+from io import BytesIO
 from pathlib import Path
 
 os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
@@ -10,6 +11,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 from pacientes.models import Paciente, PacienteOdontologo
@@ -41,7 +43,7 @@ def _crear_disponibilidad(odontologo):
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     MEDIA_STORAGE_BACKEND="django.core.files.storage.FileSystemStorage",
     STORAGES={
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
     },
     TURNOS_PUBLIC_REDIS_REQUIRED=False,
@@ -263,11 +265,25 @@ class InternalSmokeE2ETests(StaticLiveServerTestCase):
         self.page.get_by_label("Diagnóstico").fill("Diagnóstico inicial E2E")
         self.page.get_by_label("Tratamiento realizado").fill("Evaluación preventiva")
         self.page.get_by_label("Observaciones").fill("Registro de navegador")
+        imagen = BytesIO()
+        Image.new("RGB", (8, 8)).save(imagen, "PNG")
+        self.page.set_input_files(
+            "input[name='adjuntos']",
+            {
+                "name": "radiografia-panoramica.png",
+                "mimeType": "image/png",
+                "buffer": imagen.getvalue(),
+            },
+        )
         self.page.get_by_role("button", name="Guardar borrador").click()
 
         self.page.get_by_role("heading", name="Entrada de historia clínica").wait_for()
         self.page.get_by_text("Borrador editable", exact=True).wait_for()
         self.page.get_by_text("Versión 1", exact=True).wait_for()
+        # Un nombre largo no puede empujar la tarjeta fuera de la pantalla.
+        adjunto = self.page.locator(".compact-item", has_text="radiografia-panoramica.png")
+        caja = adjunto.bounding_box()
+        self.assertLessEqual(caja["x"] + caja["width"], self.page.viewport_size["width"])
         self._assert_no_horizontal_overflow()
 
         self.page.get_by_role("link", name="Editar borrador").click()

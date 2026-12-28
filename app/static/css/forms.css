@@ -435,3 +435,12 @@ tr:last-child td {
 .form-clinical-section {
     background: var(--surface-subtle);
 }
+
+.form-field > input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    min-height: 0;
+    justify-self: start;
+    margin: 0;
+    accent-color: var(--primary);
+}

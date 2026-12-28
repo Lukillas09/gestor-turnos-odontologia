@@ -5430,6 +5430,24 @@ class ExcepcionAgendaTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_lista_solo_ofrece_editar_los_bloqueos_que_cada_uno_puede_modificar(self):
+        propio = self._crear_excepcion(odontologo=self.odontologo, todo_el_dia=True)
+        general = self._crear_excepcion(odontologo=None, todo_el_dia=True)
+
+        for usuario, puede_general in (
+            (self.usuario_odontologo, False),
+            (self.usuario_recepcion, True),
+        ):
+            with self.subTest(usuario=usuario.username):
+                self.client.force_login(usuario)
+                response = self.client.get(reverse("turnos:excepciones"))
+
+                self.assertEqual(set(response.context["excepciones"]), {propio, general})
+                for excepcion, visible in ((propio, True), (general, puede_general)):
+                    for accion in ("excepcion_editar", "excepcion_desactivar"):
+                        url = reverse(f"turnos:{accion}", args=[excepcion.pk])
+                        (self.assertContains if visible else self.assertNotContains)(response, url)
+
     def test_recepcionista_puede_crear_excepcion_global(self):
         self.client.force_login(self.usuario_recepcion)
 

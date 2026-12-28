@@ -9,6 +9,7 @@ from usuarios.mixins import VerTurnosRequeridoMixin
 
 from ..excepcion_permissions import (
     limitar_excepciones_por_usuario,
+    puede_gestionar_excepciones_globales,
     puede_modificar_excepcion_agenda,
     puede_ver_excepciones_agenda,
 )
@@ -56,6 +57,10 @@ class ExcepcionAgendaListView(ExcepcionAgendaPermisoMixin, ListView):
         context = super().get_context_data(**kwargs)
         context["estado_actual"] = self.request.GET.get("estado", "activas")
         context["puede_crear_excepcion"] = True
+        # Una sola consulta: la lista ya trae solo los bloqueos propios y los generales.
+        gestiona_todos = puede_gestionar_excepciones_globales(self.request.user)
+        for excepcion in context["excepciones"]:
+            excepcion.puede_modificar = gestiona_todos or excepcion.odontologo_id is not None
         return context
 
 

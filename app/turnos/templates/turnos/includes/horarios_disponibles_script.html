@@ -23,7 +23,8 @@
         let sincronizando = false;
 
         function obtenerEstadoHorarios() {
-            let elemento = turnoForm.querySelector("[data-horarios-status]");
+            let elemento = turnoForm.querySelector("[data-horarios-status]")
+                || document.getElementById(`${horaControl.id}-help`);
 
             if (elemento) {
                 return elemento;

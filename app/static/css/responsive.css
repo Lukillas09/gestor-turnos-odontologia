@@ -584,6 +584,20 @@
         grid-template-columns: 1fr;
     }
 
+    .agenda-turno-compact .status-badge,
+    .agenda-turno-compact .agenda-field-label {
+        font-size: var(--font-xs);
+    }
+
+    .agenda-turno-compact .agenda-turno-actions .button {
+        min-height: 44px;
+    }
+
+    .agenda-week-empty a {
+        width: 44px;
+        height: 44px;
+    }
+
     .profile-identity-card {
         position: static;
         grid-template-columns: auto minmax(0, 1fr);
@@ -597,6 +611,7 @@
         font-size: var(--font-2xl);
     }
 
+    .profile-layout-v2 .profile-password-link,
     .profile-layout-v2 .logout-form {
         grid-column: 1 / -1;
     }

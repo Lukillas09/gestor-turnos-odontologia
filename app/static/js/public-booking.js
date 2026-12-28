@@ -477,6 +477,17 @@
         renderCalendar();
     }
 
+    // La tira de días se desliza: el elegido puede quedar fuera de la vista.
+    function showChosenDay() {
+        const chosen = results.querySelector(".public-date-strip [aria-current]");
+        if (chosen) {
+            const strip = chosen.parentElement;
+            const day = chosen.getBoundingClientRect();
+            const box = strip.getBoundingClientRect();
+            strip.scrollLeft += day.left - box.left - (box.width - day.width) / 2;
+        }
+    }
+
     function renderSlotLists(data) {
         const groups = renderSlotGroup("Mañana", "manana", data.horarios_manana)
             + renderSlotGroup("Tarde", "tarde", data.horarios_tarde);
@@ -485,6 +496,7 @@
             ${renderSelectedDate(data.fecha)}
             ${groups || renderNoSlots(data)}
         `;
+        showChosenDay();
         results.querySelectorAll(".public-slot-group, .public-booking-empty").forEach(function (group, index) {
             enter(group, "translateY(16px)", index * 90);
         });
@@ -882,6 +894,7 @@
     syncRovingTabindex(form.querySelector("[data-professional-picker]"));
     syncRovingTabindex(servicePicker);
     initializeCalendar();
+    showChosenDay();
     hideAction();
     if (horaControl) {
         updateAvailability();

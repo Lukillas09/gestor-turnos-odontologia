@@ -1129,6 +1129,16 @@
     font-size: 13px;
 }
 
+.compact-item,
+.compact-item > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.compact-item > div > span {
+    display: block;
+}
+
 .dashboard-actions {
     display: flex;
     flex-wrap: wrap;
@@ -2901,6 +2911,10 @@
     display: flex;
     gap: var(--space-3);
     color: var(--warning-text);
+}
+
+.affected-appointments-panel > header > span {
+    flex: none;
 }
 
 .affected-appointments-panel h2,
