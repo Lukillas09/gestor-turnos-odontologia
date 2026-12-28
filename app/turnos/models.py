@@ -13,6 +13,8 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import get_valid_filename, slugify
 
+from config.storage_backends import url_de_imagen_publica
+
 from .fields import EncryptedTextField
 
 logger = logging.getLogger(__name__)
@@ -100,7 +102,7 @@ class Odontologo(models.Model):
     def foto_perfil_url(self):
         if self.foto_perfil:
             try:
-                return self.foto_perfil.url
+                return url_de_imagen_publica(self.foto_perfil)
             except Exception:
                 logger.warning(
                     "No se pudo obtener la URL de la foto del odontologo %s.",

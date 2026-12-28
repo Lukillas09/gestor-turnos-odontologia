@@ -4,6 +4,8 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 
+from config.storage_backends import url_de_imagen_publica
+
 from .validators import normalizar_color_hex, validar_color_hex, validar_logo_consultorio
 
 CONFIGURACION_CONSULTORIO_PK = 1
@@ -152,7 +154,7 @@ class ConfiguracionConsultorio(models.Model):
             return ""
 
         try:
-            return self.logo.url
+            return url_de_imagen_publica(self.logo)
         except Exception:
             return ""
 

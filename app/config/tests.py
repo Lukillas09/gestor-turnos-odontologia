@@ -1,13 +1,15 @@
 import json
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.messages import constants
 from django.contrib.messages.storage.base import Message
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
 from django.db import OperationalError
@@ -28,7 +30,7 @@ from .middleware import (
     RETRY_AFTER_BASE_OCUPADA_SECONDS,
     ErrorEsperaBaseMiddleware,
 )
-from .storage_backends import SupabaseStorage
+from .storage_backends import SupabaseStorage, SupabaseStorageError, url_de_imagen_publica
 
 
 class FakeHttpResponse:
@@ -450,6 +452,36 @@ class SupabaseStorageTests(SimpleTestCase):
             "https://proyecto.supabase.co/storage/v1/object/sign/"
             "historias-clinicas/archivo.pdf?token=abc",
         )
+
+    @override_settings(SUPABASE_STORAGE_SIGNED_URL_SECONDS=300)
+    def test_imagen_publica_reutiliza_la_url_mientras_sirve(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        firmar = Mock(side_effect=["/logo?token=1", SupabaseStorageError("caído"), "/logo?token=2"])
+        archivo = type("Archivo", (), {"name": "logo.png", "url": property(lambda _: firmar())})()
+
+        with patch("django.core.cache.backends.locmem.time.time") as reloj:
+            reloj.return_value = 1000
+            self.assertEqual(
+                [url_de_imagen_publica(archivo) for _ in range(3)], ["/logo?token=1"] * 3
+            )
+            reloj.return_value = 1151
+            with self.assertRaises(SupabaseStorageError):
+                url_de_imagen_publica(archivo)
+            self.assertEqual(url_de_imagen_publica(archivo), "/logo?token=2")
+
+    def test_imagen_publica_se_muestra_aunque_falle_la_cache(self):
+        archivo = SimpleNamespace(name="logo.png", url="/logo?token=1")
+
+        for operacion in ("get", "set"):
+            with (
+                self.subTest(operacion),
+                patch("config.storage_backends.cache", Mock(get=Mock(return_value=None))) as falla,
+                self.assertLogs("config.storage_backends", level="WARNING") as logs,
+            ):
+                getattr(falla, operacion).side_effect = OSError("redis://clave@host")
+                self.assertEqual(url_de_imagen_publica(archivo), "/logo?token=1")
+                self.assertNotIn("clave", " ".join(logs.output))
 
     @override_settings(
         SUPABASE_STORAGE_URL="",

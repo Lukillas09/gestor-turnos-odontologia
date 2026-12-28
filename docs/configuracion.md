@@ -385,6 +385,9 @@ SUPABASE_STORAGE_SIGNED_URL_SECONDS=300
 ```
 
 El bucket debe ser privado. Django genera URLs firmadas temporales para abrir adjuntos.
+La del logo y las de fotos de perfil se reutilizan durante la mitad de
+`SUPABASE_STORAGE_SIGNED_URL_SECONDS`, para no pedir una nueva en cada página; las de archivos
+clinicos no se guardan.
 
 ## Deploy
 
