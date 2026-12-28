@@ -1,4 +1,5 @@
 from datetime import time, timedelta
+from io import BytesIO
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -12,6 +13,7 @@ from django.db.models.deletion import ProtectedError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from config.storage_backends import SupabaseStorageError
 from pacientes.models import Paciente
@@ -45,7 +47,9 @@ TEST_STORAGES = {
 }
 
 
-PNG_BYTES = b"\x89PNG\r\n\x1a\nlogo"
+_png = BytesIO()
+Image.new("RGB", (2, 2), "white").save(_png, "PNG")
+PNG_BYTES = _png.getvalue()
 
 
 def asignar_rol(usuario, nombre_rol):
@@ -422,6 +426,27 @@ class ConfiguracionConsultorioViewTests(LogoStorageMixin, TestCase):
         self.assertRedirects(response_remove, self.url)
         configuracion.refresh_from_db()
         self.assertFalse(configuracion.logo)
+
+    def test_logo_se_achica_al_subirlo_y_no_se_reprocesa_al_guardar_de_nuevo(self):
+        self._login_recepcionista()
+        png = BytesIO()
+        Image.new("RGB", (1600, 800), "white").save(png, "PNG")
+
+        self.client.post(
+            self.url, {**datos_configuracion(), "logo": archivo_logo(contenido=png.getvalue())}
+        )
+
+        configuracion = ConfiguracionConsultorio.objects.get(pk=CONFIGURACION_CONSULTORIO_PK)
+        self.assertTrue(configuracion.logo.name.endswith(".webp"))
+        with configuracion.logo.open() as archivo, Image.open(archivo) as imagen:
+            self.assertEqual(imagen.size, (800, 400))
+
+        nombre = configuracion.logo.name
+        with patch("consultorio.models.achicar_imagen") as achicar:
+            self.client.post(self.url, datos_configuracion())
+        achicar.assert_not_called()
+        configuracion.refresh_from_db()
+        self.assertEqual(configuracion.logo.name, nombre)
 
     def test_reemplazo_logo_programa_limpieza_despues_del_commit(self):
         self._login_recepcionista()

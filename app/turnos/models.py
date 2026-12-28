@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.text import get_valid_filename, slugify
 
+from config.imagenes import achicar_imagen, validar_imagen
 from config.storage_backends import url_de_imagen_publica
 
 from .fields import EncryptedTextField
@@ -45,6 +46,8 @@ def validar_foto_odontologo(archivo):
 
     if archivo.size > MAX_FOTO_ODONTOLOGO_BYTES:
         raise ValidationError("La foto no puede superar los 5 MB.")
+
+    validar_imagen(archivo)
 
 
 class Odontologo(models.Model):
@@ -91,6 +94,8 @@ class Odontologo(models.Model):
 
     def save(self, *args, **kwargs):
         self.full_clean()
+        if self.foto_perfil and not self.foto_perfil._committed:
+            self.foto_perfil = achicar_imagen(self.foto_perfil.file)
         super().save(*args, **kwargs)
 
     @property

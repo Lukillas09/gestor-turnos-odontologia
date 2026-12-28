@@ -10,13 +10,15 @@ from django.contrib.auth import get_user_model
 from django.contrib.messages import constants
 from django.contrib.messages.storage.base import Message
 from django.core.cache import cache
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import OperationalError
 from django.template.loader import render_to_string
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.views.defaults import server_error
+from PIL import Image
 
 from .database import (
     AjustesConexionPostgres,
@@ -25,6 +27,7 @@ from .database import (
     validar_coherencia_con_gunicorn,
 )
 from .db_errors import es_espera_de_base_agotada, sqlstate_de
+from .imagenes import achicar_imagen, validar_imagen
 from .middleware import (
     MENSAJE_BASE_OCUPADA,
     RETRY_AFTER_BASE_OCUPADA_SECONDS,
@@ -494,6 +497,66 @@ class SupabaseStorageTests(SimpleTestCase):
     def test_requiere_url_de_supabase(self):
         with self.assertRaises(ImproperlyConfigured):
             SupabaseStorage()
+
+
+class AchicarImagenTests(SimpleTestCase):
+    def _archivo(self, imagen, formato, nombre, **opciones):
+        salida = BytesIO()
+        imagen.save(salida, formato, **opciones)
+        return SimpleUploadedFile(nombre, salida.getvalue())
+
+    def _abrir(self, archivo):
+        return Image.open(BytesIO(archivo.read()))
+
+    def test_foto_de_celular_queda_chica_derecha_y_sin_ubicacion(self):
+        exif = Image.Exif()
+        exif[0x0112] = 6  # girada, como la guarda un celular en vertical
+        exif.get_ifd(0x8825)[1] = "S"
+        original = self._archivo(Image.new("RGB", (2400, 1200), "red"), "JPEG", "a.jpg", exif=exif)
+        self.assertTrue(self._abrir(original).getexif().get_ifd(0x8825))
+
+        achicada = achicar_imagen(original)
+        imagen = self._abrir(achicada)
+
+        self.assertEqual((achicada.name, achicada.content_type), ("a.webp", "image/webp"))
+        self.assertEqual((imagen.format, imagen.size), ("WEBP", (400, 800)))
+        self.assertFalse(imagen.getexif())
+
+    def test_logo_conserva_la_transparencia_y_no_se_agranda(self):
+        for modo in ("RGBA", "LA", "P"):
+            with self.subTest(modo):
+                logo = Image.new("RGBA", (300, 100), (0, 0, 0, 0)).convert(modo)
+                opciones = {"transparency": 0} if modo == "P" else {}
+                imagen = self._abrir(
+                    achicar_imagen(self._archivo(logo, "PNG", "logo.png", **opciones))
+                )
+                self.assertEqual(imagen.size, (300, 100))
+                self.assertEqual(imagen.convert("RGBA").getpixel((5, 5))[3], 0)
+
+    def test_rechaza_lo_que_no_puede_procesar_en_vez_de_guardar_el_original(self):
+        entera = self._archivo(Image.effect_noise((900, 900), 90), "JPEG", "a.jpg").read()
+        grises = self._archivo(Image.new("I;16", (900, 900), 9000), "PNG", "a.png")
+        casos = (
+            ("cortada", SimpleUploadedFile("a.jpg", entera[: len(entera) // 2]), "No pudimos leer"),
+            ("falsa", SimpleUploadedFile("a.png", b"no es una imagen"), "No pudimos leer"),
+            ("grises de 16 bits", grises, "No pudimos leer"),
+            (
+                "enorme",
+                self._archivo(Image.new("1", (10_000, 5_001)), "PNG", "a.png"),
+                "50 megapíxeles",
+            ),
+        )
+
+        for nombre, archivo, mensaje in casos:
+            for funcion in (validar_imagen, achicar_imagen):
+                with (
+                    self.subTest(nombre, funcion=funcion.__name__),
+                    self.assertRaisesMessage(ValidationError, mensaje),
+                ):
+                    funcion(archivo)
+
+    def test_no_vuelve_a_leer_una_imagen_ya_guardada(self):
+        validar_imagen(SimpleNamespace(_committed=True))
 
 
 class MensajesCompartidosTests(SimpleTestCase):
