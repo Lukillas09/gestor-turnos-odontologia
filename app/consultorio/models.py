@@ -119,7 +119,7 @@ class ConfiguracionConsultorio(models.Model):
             self.pk = CONFIGURACION_CONSULTORIO_PK
 
         self.full_clean()
-        if self.logo and not self.logo._committed:
+        if self.logo and not getattr(self.logo, "_committed", True):
             self.logo = achicar_imagen(self.logo.file)
         super().save(*args, **kwargs)
 
