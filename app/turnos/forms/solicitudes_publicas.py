@@ -3,7 +3,12 @@ from django.core.exceptions import ValidationError
 
 from config.form_widgets import HtmlDateInput
 from pacientes.models import Paciente
-from pacientes.normalizacion import normalizar_documento, validar_dni
+from pacientes.normalizacion import (
+    normalizar_documento,
+    validar_dni,
+    validar_nombre_persona,
+    validar_telefono,
+)
 
 from ..excepciones import (
     obtener_horarios_publicos_disponibles,
@@ -97,6 +102,7 @@ class SolicitudTurnoPublicaForm(
     nombre = forms.CharField(
         max_length=100,
         label="Nombre",
+        validators=[validar_nombre_persona],
         error_messages={"required": "Ingresá tu nombre."},
         widget=forms.TextInput(
             attrs={
@@ -108,6 +114,7 @@ class SolicitudTurnoPublicaForm(
     apellido = forms.CharField(
         max_length=100,
         label="Apellido",
+        validators=[validar_nombre_persona],
         error_messages={"required": "Ingresá tu apellido."},
         widget=forms.TextInput(
             attrs={
@@ -119,6 +126,7 @@ class SolicitudTurnoPublicaForm(
     telefono = forms.CharField(
         max_length=30,
         label="Teléfono",
+        validators=[validar_telefono],
         help_text="Incluí el código de área.",
         error_messages={"required": "Ingresá tu teléfono."},
         widget=forms.TextInput(

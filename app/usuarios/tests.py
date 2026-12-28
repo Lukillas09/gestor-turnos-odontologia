@@ -460,6 +460,14 @@ class PerfilUsuarioTests(TestCase):
         )
 
         self.assertContains(response, "No pudimos leer la imagen")
+
+        for minutos in ("7", "300"):
+            response = self.client.post(
+                reverse("perfil"),
+                {"matricula": "MN-PERFIL-2", "duracion_turno_minutos": minutos},
+            )
+            self.assertIn("duracion_turno_minutos", response.context["form"].errors)
+
         nombre = odontologo.foto_perfil.name
         odontologo.refresh_from_db()
         self.assertEqual(odontologo.foto_perfil.name, nombre)

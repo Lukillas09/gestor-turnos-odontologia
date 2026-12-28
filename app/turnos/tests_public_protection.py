@@ -13,7 +13,7 @@ from django.core import mail
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import OperationalError, close_old_connections, connection, transaction
-from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -1321,3 +1321,18 @@ class ProteccionesPublicasPostgreSQLTests(TransactionTestCase):
 
         self.assertIn(estado_retry, {"processing", "processing_existing"})
         self.assertLessEqual(IdempotenciaSolicitudPublica.objects.count(), 1)
+
+
+class HashDeSujetoTests(SimpleTestCase):
+    def test_ips_que_solo_difieren_en_los_puntos_no_comparten_contador(self):
+        for proposito in ("ip", "booking_ip"):
+            with self.subTest(proposito):
+                self.assertNotEqual(
+                    hash_valor_publico("10.1.11.5", proposito),
+                    hash_valor_publico("10.11.1.5", proposito),
+                )
+
+    def test_un_dni_cuenta_igual_con_o_sin_puntos(self):
+        self.assertEqual(
+            hash_valor_publico("30.111.222", "dni"), hash_valor_publico("30111222", "dni")
+        )

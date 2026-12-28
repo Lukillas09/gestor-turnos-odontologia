@@ -6620,3 +6620,72 @@ class AgendaPorModulosTests(TestCase):
         [item] = self._entrar_a_mis_turnos().context["turnos_pasados"]
         self.assertEqual(item["turno"], turno)
         self.assertIsNone(item["cancelar_accion"])
+
+
+class ValoresExtremosTests(TestCase):
+    """Valores que no salen de los controles normales, pero se pueden escribir en la dirección."""
+
+    def setUp(self):
+        usuario = get_user_model().objects.create_user(username="extremos")
+        self.odontologo = Odontologo.objects.create(usuario=usuario, matricula="MN-EXTREMOS")
+        crear_disponibilidad_laboral(self.odontologo, time(9), time(10))
+        self.client.force_login(get_user_model().objects.create_superuser(username="admin"))
+        self.fecha = date(2030, 1, 7)  # lunes
+
+    def test_agenda_con_fechas_del_borde_del_calendario_muestra_hoy(self):
+        for vista in ("turnos:agenda_dia", "turnos:agenda_semana"):
+            for fecha in ("0001-01-01", "9999-12-31"):
+                with self.subTest(vista=vista, fecha=fecha):
+                    response = self.client.get(reverse(vista), {"fecha": fecha})
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn("fecha", response.context["filtros_form"].errors)
+
+    def test_duracion_gigante_no_ofrece_horarios(self):
+        for duracion in (61, 10**12, 10**30):
+            with self.subTest(duracion):
+                horarios = obtener_horarios_disponibles(
+                    self.odontologo, self.fecha, duracion_minutos=duracion
+                )
+                self.assertEqual(horarios, [])
+
+        self.assertEqual(
+            obtener_horarios_disponibles(self.odontologo, self.fecha, duracion_minutos=60),
+            [time(9)],
+        )
+
+    def test_modulo_del_odontologo_usa_los_mismos_limites_que_los_motivos(self):
+        for minutos, valido in ((10, True), (240, True), (0, False), (7, False), (300, False)):
+            with self.subTest(minutos):
+                self.odontologo.duracion_turno_minutos = minutos
+                if valido:
+                    self.odontologo.full_clean()
+                else:
+                    with self.assertRaises(ValidationError) as error:
+                        self.odontologo.full_clean()
+                    self.assertEqual(list(error.exception.error_dict), ["duracion_turno_minutos"])
+
+    def test_solicitud_publica_exige_nombre_y_telefono_con_sentido(self):
+        validos = (
+            ("nombre", "María José"),
+            ("nombre", "Jose\u0301"),
+            ("apellido", "O'Connor-D’Angelo Jr."),
+            ("apellido", "Ñandú"),
+            ("telefono", "+54 9 (260) 400-0000"),
+            ("telefono", "2604 15-000000"),
+        )
+        invalidos = (
+            ("nombre", "12345"),
+            ("nombre", "😀"),
+            ("nombre", "..."),
+            ("apellido", '=HYPERLINK("http://example.com")'),
+            ("apellido", "<b>Pérez</b>"),
+            ("telefono", "no tengo"),
+            ("telefono", "1234"),
+            ("telefono", "1" * 16),
+        )
+
+        for casos, con_error in ((validos, False), (invalidos, True)):
+            for campo, valor in casos:
+                with self.subTest(campo=campo, valor=valor):
+                    form = SolicitudTurnoPublicaForm({campo: valor})
+                    self.assertEqual(campo in form.errors, con_error)

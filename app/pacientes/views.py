@@ -82,7 +82,7 @@ class PacienteListView(VerPacientesRequeridoMixin, ListView):
         elif estado == "activos":
             queryset = queryset.activos()
 
-        busqueda = self.request.GET.get("q", "").strip()
+        busqueda = self._busqueda()
         ultimo_turno = (
             Turno.objects.filter(paciente=OuterRef("pk"))
             .exclude(estado=Turno.Estado.CANCELADO)
@@ -151,7 +151,7 @@ class PacienteListView(VerPacientesRequeridoMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        busqueda = self.request.GET.get("q", "").strip()
+        busqueda = self._busqueda()
         estado_actual = self._estado_actual()
         puede_ver_archivados = self._puede_ver_archivados()
         estados_turno = dict(Turno.Estado.choices)
@@ -262,6 +262,10 @@ class PacienteListView(VerPacientesRequeridoMixin, ListView):
             }
             for valor, etiqueta in estados
         ]
+
+    def _busqueda(self):
+        # PostgreSQL rechaza el carácter nulo.
+        return self.request.GET.get("q", "").replace("\x00", "").strip()
 
     def _estado_actual(self):
         estado = self.request.GET.get("estado", "activos")

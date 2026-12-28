@@ -45,7 +45,7 @@ Funciones relevantes:
 horarios empiezan cada un módulo desde el inicio de cada bloque de atención, en la web, en el
 panel y al reprogramar. Un turno puede durar más o menos que el módulo, pero no cambia la grilla.
 Cambiar el módulo no modifica los turnos ya creados; al reprogramarlos se sigue ofreciendo su hora
-actual si está libre.
+actual si está libre. Admite de 10 a 240 minutos, de 5 en 5, igual que la atención de los motivos.
 
 ### Motivos por módulos
 
