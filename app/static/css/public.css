@@ -1209,6 +1209,7 @@ a.public-progress-label:hover {
 .public-home-step-avatar {
     width: 38px;
     height: 38px;
+    grid-template: 100% / 100%;
     background: var(--public-surface-soft);
     color: var(--public-accent);
     font-family: var(--public-font-serif);
@@ -1433,9 +1434,13 @@ a.public-progress-label:hover {
     background: var(--public-surface);
 }
 
+/* Fila y caja fijas: si no, una foto vertical crece y tapa los datos o desempareja las tarjetas. */
 .public-home-team-photo {
-    height: 200px;
+    flex: none;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
     display: grid;
+    grid-template: 100% / 100%;
     place-items: center;
     background: var(--public-accent-soft);
     color: var(--public-accent);
@@ -1715,6 +1720,7 @@ a.public-progress-label:hover {
     height: 46px;
     flex: none;
     display: grid;
+    grid-template: 100% / 100%;
     place-items: center;
     overflow: hidden;
     border-radius: 50%;
@@ -2530,6 +2536,7 @@ a.public-progress-label:hover {
     height: 52px;
     flex: none;
     display: grid;
+    grid-template: 100% / 100%;
     place-items: center;
     overflow: hidden;
     border-radius: 50%;
@@ -3371,22 +3378,7 @@ a.public-progress-label:hover {
     color: var(--public-muted);
 }
 
-/* Al cambiar de página, la web pública funde una con otra y la barra queda quieta. */
-@view-transition {
-    navigation: auto;
-}
-
+/* Al cambiar de página la barra queda quieta (animations.css funde el resto). */
 .public-topbar {
     view-transition-name: public-topbar;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-    animation-duration: var(--motion-normal);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    @view-transition {
-        navigation: none;
-    }
 }

@@ -205,8 +205,40 @@ html:has(.public-home-hero) {
     animation: aparecer var(--motion-normal) ease;
 }
 
+/* Al cambiar de página, una se funde con la otra. */
+@view-transition {
+    navigation: auto;
+}
+
+/* Sin esto, la página nueva no recibe clics hasta que termina la transición. */
+::view-transition {
+    pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: var(--motion-normal);
+}
+
+/* Menú lateral del panel: el recuadro se desliza hasta la sección nueva, por debajo de los textos. */
+::view-transition-group(menu-activo),
+::view-transition-group(menu-lateral),
+::view-transition-old(menu-lateral),
+::view-transition-new(menu-lateral) {
+    animation-duration: var(--motion-slow);
+    animation-timing-function: var(--ease-move);
+}
+
+::view-transition-group(menu-lateral) {
+    z-index: 1;
+}
+
 /* La regla general acorta las duraciones pero no las demoras: acá no hay animación. */
 @media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+
     .trazo-dibujo path,
     .public-home-hero-copy > *,
     .public-home-photo,
