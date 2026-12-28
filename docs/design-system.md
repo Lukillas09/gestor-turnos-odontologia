@@ -102,15 +102,15 @@ El ritmo sale de las variables de `tokens.css`; no se escriben duraciones suelta
 | --- | --- | --- |
 | `--motion-instant` | 140 ms | Respuesta al tocar un botón. |
 | `--motion-fast` | 220 ms | Color y borde al pasar el mouse o elegir. |
-| `--motion-normal` | 320 ms | Menús, diálogos, tarjetas y cambio de página en la web pública. |
-| `--motion-slow` | 550 ms | Barra superior, horarios y avisos. |
+| `--motion-normal` | 320 ms | Menús, diálogos, tarjetas y cambio de página. |
+| `--motion-slow` | 550 ms | Barra superior, horarios, avisos y recuadro del menú lateral. |
 | `--motion-reveal` | 1100 ms | Entradas de la portada. Solo web pública. |
 
 - Portada: el texto entra en orden mientras se dibuja el trazo; el resto aparece una vez al llegar con el scroll, escalonado cada 110 ms. En "Cómo pedir tu turno" los pasos se cuentan uno por uno: sube la tarjeta, se elige lo de su miniatura y la línea sigue hasta el próximo globo.
 - Reserva: la línea de avance se llena en 1,4 s al entrar a cada paso; los horarios entran al cargar y el calendario se desliza hacia el lado del mes elegido.
 - "¿Qué necesitás?": al pasar el mouse la fila se adelanta y su tarjeta verde, con sombra, se abre en círculo desde el centro (700 ms); al salir se cierra en 320 ms. Con el foco del teclado pasa lo mismo.
 - La barra superior pública se va al bajar y vuelve al subir; no se esconde con el menú abierto ni con el foco del teclado adentro.
-- El panel usa solo las cuatro primeras: se abre muchas veces por día y no tiene entradas de página.
+- El panel usa solo las cuatro primeras: se abre muchas veces por día y no tiene entradas de página. Al cambiar de sección, el recuadro del menú lateral se desliza hasta la nueva (`view-transition-name: menu-activo`); en un navegador sin transiciones entre páginas, cambia de golpe.
 - `js/public-motion.js` maneja la barra y las apariciones: sin él, todo queda visible.
 - `prefers-reduced-motion: reduce` muestra todo en su lugar, con el trazo ya dibujado. Esa regla no acorta las demoras: una animación con demora necesita `animation: none`, y una hecha con `element.animate()` tiene que consultar la preferencia.
 
