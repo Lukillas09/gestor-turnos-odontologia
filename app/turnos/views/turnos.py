@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Count
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
@@ -764,14 +764,30 @@ class TurnoSolicitudPublicaRechazarView(VerTurnosRequeridoMixin, FormView):
 
 
 class TurnoCancelView(GestionConsultorioRequeridaMixin, View):
-    def post(self, request, pk):
-        turno = get_object_or_404(
+    def _obtener_turno(self):
+        return get_object_or_404(
             limitar_turnos_por_usuario(
-                Turno.objects.select_related("solicitud_publica"),
-                request.user,
+                Turno.objects.select_related(
+                    "paciente",
+                    "odontologo",
+                    "odontologo__usuario",
+                    "solicitud_publica",
+                ),
+                self.request.user,
             ),
-            pk=pk,
+            pk=self.kwargs["pk"],
         )
+
+    def get(self, request, pk):
+        turno = self._obtener_turno()
+        if turno.estado == Turno.Estado.CANCELADO:
+            messages.info(request, "Este turno ya estaba cancelado.")
+            return redirect("turnos:detalle", pk=turno.pk)
+
+        return render(request, "turnos/turno_cancel_confirm.html", {"turno": turno})
+
+    def post(self, request, pk):
+        turno = self._obtener_turno()
         cancelar_turno(
             turno,
             motivo_cancelacion_paciente="Turno cancelado desde el panel interno.",

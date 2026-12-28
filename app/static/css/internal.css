@@ -1371,10 +1371,6 @@
     margin-top: 6px;
 }
 
-.inline-form {
-    margin: 0;
-}
-
 .status-badge {
     display: inline-flex;
     align-items: center;

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Cancelar turno | Gestor de Turnos{% endblock %}
+
+{% block content %}
+    <div class="patient-backline">
+        <a class="button button-secondary button-small button-subtle" href="{% url 'turnos:detalle' turno.pk %}">&larr; Volver al turno</a>
+    </div>
+
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">Cancelación de turno</p>
+            <h1>¿Cancelar este turno?</h1>
+            <p class="subtitle">El horario queda libre y no se puede deshacer. Si solo cambia el día o la hora, usá Reprogramar.</p>
+        </div>
+        <span class="status-badge status-{{ turno.estado }}">{{ turno.get_estado_display }}</span>
+    </div>
+
+    <section class="turno-detail-grid" aria-label="Turno que se va a cancelar">
+        <article class="turno-info-card">
+            <div class="turno-info-card-header">
+                <span>Paciente</span>
+            </div>
+            <h2>{{ turno.paciente }}</h2>
+            <dl>
+                <div>
+                    <dt>Teléfono</dt>
+                    <dd>{{ turno.paciente.telefono|default:"-" }}</dd>
+                </div>
+            </dl>
+        </article>
+
+        <article class="turno-info-card">
+            <div class="turno-info-card-header">
+                <span>Turno</span>
+            </div>
+            <h2>{{ turno.fecha|date:"d/m/Y" }}</h2>
+            <dl>
+                <div>
+                    <dt>Horario</dt>
+                    <dd>{{ turno.hora_inicio|time:"H:i" }} a {{ turno.hora_fin|time:"H:i" }}</dd>
+                </div>
+                <div>
+                    <dt>Odontólogo</dt>
+                    <dd>{{ turno.odontologo }}</dd>
+                </div>
+            </dl>
+        </article>
+    </section>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button class="button-danger" type="submit">Sí, cancelar turno</button>
+            <a class="button button-secondary" href="{% url 'turnos:detalle' turno.pk %}">No, conservar turno</a>
+            <a class="button button-soft-primary" href="{% url 'turnos:reprogramar' turno.pk %}">Reprogramar</a>
+        </div>
+    </form>
+{% endblock %}
