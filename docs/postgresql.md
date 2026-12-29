@@ -25,7 +25,7 @@ pip install -r requirements.txt
 El proyecto incluye:
 
 ```text
-psycopg[binary]==3.3.4
+psycopg[binary]==3.3.11
 ```
 
 Ese paquete permite que Django se conecte a PostgreSQL.
