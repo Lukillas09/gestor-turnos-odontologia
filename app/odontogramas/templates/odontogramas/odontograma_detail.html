@@ -2,40 +2,33 @@
 {% load static %}
 
 {% block title %}Odontograma de {{ paciente.nombre_completo }} | Gestor de Turnos{% endblock %}
-
-{% block extra_head %}
-    {% get_static_prefix as STATIC_PREFIX %}
-    <link rel="stylesheet" href="{{ STATIC_PREFIX }}odontogramas/odontograma.css">
-{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'odontogramas/odontograma.css' %}">{% endblock %}
 
 {% block content %}
-    <div class="patient-backline">
-        <a class="button button-secondary button-small button-subtle" href="{% url 'pacientes:detalle' paciente.pk %}">&larr; Volver al perfil</a>
-    </div>
-
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Odontograma clínico</p>
-            <h1>{{ paciente.nombre }} {{ paciente.apellido }}</h1>
-            <p class="subtitle">
-                Nomenclatura FDI · Edición por caras dentales · Historial clínico persistente
-            </p>
-        </div>
+    <header class="internal-page-heading">
+        <div><p class="eyebrow">Odontograma</p><h1>{{ paciente.nombre }} {{ paciente.apellido }}</h1><p class="subtitle">Estado de la boca según los asientos finalizados.</p></div>
         <div class="header-actions">
-            {% if puede_editar_odontograma %}
-                <span class="status-badge status-confirmado">Edición habilitada</span>
-            {% else %}
-                <span class="status-badge status-sync-pending">Solo lectura</span>
-            {% endif %}
+            <a class="button button-secondary" href="{% url 'pacientes:detalle' paciente.pk %}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a>
+            {% if borrador %}<a class="button" href="{% url 'historias:editar' borrador.pk %}#odontograma">{% include "includes/icon.html" with name="edit" %} Continuar borrador</a>{% elif puede_registrar %}<a class="button" href="{% url 'historias:crear' paciente.pk %}#odontograma">{% include "includes/icon.html" with name="plus" %} Registrar cambios</a>{% endif %}
         </div>
+    </header>
+
+    {% if borrador %}<div class="clinical-state-banner clinical-state-draft" role="status">{% include "includes/icon.html" with name="edit" %}<div><strong>Tenés una entrada en borrador</strong><span>Lo que cargaste ahí aparece en este dibujo cuando la finalices.</span></div></div>{% endif %}
+
+    <section class="panel-section odonto-panel" aria-label="Dibujo de la boca">
+        {% include "odontogramas/includes/dibujo.html" %}
+    </section>
+
+    <div class="odonto-columnas">
+        <section class="panel-section" aria-labelledby="pendientes-titulo">
+            <div class="section-heading"><div><h2 id="pendientes-titulo">A tratar</h2><p>Lo que falta hacer.</p></div></div>
+            {% if pendientes %}<ul class="odonto-lista">{% for registro in pendientes %}{% include "odontogramas/includes/registro.html" with mostrar_pieza=True mostrar_asiento=True %}{% endfor %}</ul>{% else %}{% include "includes/empty_state.html" with icon_name="check" title="Nada pendiente" description="No hay tratamientos por hacer registrados." compact=True %}{% endif %}
+        </section>
+        <section class="panel-section" aria-labelledby="historial-titulo">
+            <div class="section-heading"><div><h2 id="historial-titulo">Historial por pieza</h2><p>Tocá una pieza del dibujo para ir a su historial.</p></div></div>
+            {% for pieza, registros in historial.items %}<section class="odonto-historial" id="pieza-{{ pieza }}" aria-label="Pieza {{ pieza }}"><h3>Pieza {{ pieza }}</h3><ul class="odonto-lista">{% for registro in registros %}{% include "odontogramas/includes/registro.html" with mostrar_asiento=True %}{% endfor %}</ul></section>{% empty %}{% include "includes/empty_state.html" with icon_name="history" title="Sin registros" description="Los cambios aparecen acá al finalizar una entrada clínica." compact=True %}{% endfor %}
+        </section>
     </div>
 
-    {% include "odontogramas/includes/odontograma_editor.html" %}
-{% endblock %}
-
-{% block extra_scripts %}
-    {% if puede_editar_odontograma %}
-        {% get_static_prefix as STATIC_PREFIX %}
-        <script src="{{ STATIC_PREFIX }}odontogramas/odontograma.js"></script>
-    {% endif %}
+    {% if estados_anteriores %}<section class="panel-section" aria-labelledby="anterior-titulo"><div class="section-heading"><div><h2 id="anterior-titulo">Registros del odontograma anterior</h2><p>No están en el dibujo: aquella versión mostraba mesial y distal cruzadas del lado derecho. Revisalos con el paciente y volvé a cargarlos.</p></div></div><ul class="odonto-lista">{% for estado in estados_anteriores %}{% include "odontogramas/includes/estado_anterior.html" %}{% endfor %}</ul></section>{% endif %}
 {% endblock %}

@@ -99,7 +99,9 @@ o enmienda existente.
 
 ## Snapshot
 
-El snapshot tiene `schema_version=1` y conserva:
+El snapshot tiene `schema_version=1`, o `2` si la entrada tiene registros del odontograma. Los
+asientos sin registros conservan el formato anterior para que sus sellos sigan verificando.
+Contiene:
 
 - identificadores y datos básicos históricos del paciente;
 - identificador, nombre, matrícula y especialidad del profesional;
@@ -109,7 +111,8 @@ El snapshot tiene `schema_version=1` y conserva:
 - estado, folio y finalización;
 - autor de creación y actualización y sus timestamps;
 - metadatos y SHA-256 de adjuntos;
-- referencias odontológicas ya existentes, sin activar el odontograma experimental;
+- referencias a marcas de la primera versión del odontograma, si las hay;
+- registros del [odontograma](odontograma.md) de la entrada, si los hay;
 - indicador legacy y ausencia de trazabilidad previa cuando corresponde.
 
 No guarda binarios, URLs firmadas, tokens, claves, IP, cookies ni datos de sesión. Se

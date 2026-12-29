@@ -55,7 +55,7 @@ Dos módulos están en el código pero desactivados por defecto:
 | Módulo | Variable | Estado |
 | --- | --- | --- |
 | Indicaciones postoperatorias en PDF | `INDICACIONES_POSTOPERATORIAS_ENABLED` | Completo; falta validar el entorno ([detalle](docs/indicaciones_postoperatorias.md)) |
-| Odontograma FDI | `ODONTOGRAMA_FEATURE_ENABLED` | Experimental, para una etapa futura |
+| Odontograma FDI | `ODONTOGRAMA_FEATURE_ENABLED` | Completo; falta que lo validen los odontólogos ([detalle](docs/odontograma.md)) |
 
 ## Decisiones técnicas
 
@@ -203,7 +203,7 @@ Antes de usarlo con pacientes reales, seguí el [checklist de producción](docs/
 | Tema | Documentos |
 | --- | --- |
 | Uso | [Guía de uso en PDF](docs/guia-de-uso/guia-de-uso.pdf) |
-| Producto | [Flujo de turnos](docs/flujo-turnos.md) · [Historia clínica](docs/historia_clinica_inmutable.md) · [Indicaciones postoperatorias](docs/indicaciones_postoperatorias.md) |
+| Producto | [Flujo de turnos](docs/flujo-turnos.md) · [Historia clínica](docs/historia_clinica_inmutable.md) · [Odontograma](docs/odontograma.md) · [Indicaciones postoperatorias](docs/indicaciones_postoperatorias.md) |
 | Arquitectura | [Arquitectura](docs/arquitectura.md) · [Configuración](docs/configuracion.md) · [Modelos de turnos](docs/refactor_modelos_turnos.md) · [Rendimiento](docs/rendimiento_y_fluidez.md) |
 | Diseño | [Sistema de diseño](docs/design-system.md) · [Web pública (V3)](docs/ui-ux-v3.md) · [Panel interno (V2)](docs/ui-ux-v2.md) |
 | Operación | [Deploy](docs/deploy.md) · [Staging](docs/staging.md) · [Hosting](docs/proveedor_deploy.md) · [PostgreSQL](docs/postgresql.md) · [Storage](docs/supabase_storage.md) · [Estáticos](docs/staticfiles.md) · [Email](docs/email_api.md) · [Recordatorios](docs/recordatorios.md) |
@@ -214,7 +214,7 @@ Antes de usarlo con pacientes reales, seguí el [checklist de producción](docs/
 - Reportes de turnos por período, ausencias y pendientes.
 - Dominio propio y HSTS definitivo.
 - Validar el entorno para activar las indicaciones postoperatorias.
-- Retomar el odontograma.
+- Validar el odontograma con los odontólogos y activarlo.
 
 ## Autor
 

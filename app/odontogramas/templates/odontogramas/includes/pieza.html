@@ -1,0 +1,16 @@
+<svg class="odonto-svg" viewBox="0 0 40 53"{% if editable %} focusable="false"{% else %} role="img" aria-label="Pieza {{ pieza.numero }}: {{ pieza.resumen|default:'sin registros' }}"{% endif %}>
+    <g class="odonto-corona" transform="translate(0 {% if pieza.superior %}17{% else %}2{% endif %})">
+        {% for cara in pieza.caras %}<polygon class="odonto-cara" points="{{ cara.puntos }}" data-cara="{{ cara.codigo }}"{% if cara.hecho %} data-hecho{% endif %}{% if cara.a_tratar %} data-a-tratar{% endif %}{% if editable %} role="button" tabindex="-1" data-nombre="{{ cara.nombre }}" aria-label="Pieza {{ pieza.numero }}, {{ cara.nombre }}"{% endif %}></polygon>{% endfor %}
+        <path class="odonto-marca" data-marca="fractura" data-estado="{{ pieza.marcas.fractura }}" d="M6 25 15 12l7 11L34 8"></path>
+        <circle class="odonto-marca" data-marca="corona" data-estado="{{ pieza.marcas.corona }}" cx="20" cy="17" r="18.5"></circle>
+        <path class="odonto-marca" data-marca="ausente" data-estado="{{ pieza.marcas.ausente }}" d="M5 2l30 30M35 2 5 32"></path>
+        <g class="odonto-marca" data-marca="extraccion" data-estado="{{ pieza.marcas.extraccion }}"><path class="odonto-doble" d="M1 12h38M1 22h38"></path><path class="odonto-cruz" d="M5 2l30 30M35 2 5 32"></path></g>
+    </g>
+    <g class="odonto-raiz" transform="translate(0 {% if pieza.superior %}0{% else %}39{% endif %})">
+        <path class="odonto-marca" data-marca="endodoncia" data-estado="{{ pieza.marcas.endodoncia }}" d="M20 1v12"></path>
+        <path class="odonto-marca" data-marca="implante" data-estado="{{ pieza.marcas.implante }}" d="M21 1v12M16 3h10M17 7h8M18.5 11h5"></path>
+        <text class="odonto-marca" data-marca="protesis_fija" data-estado="{{ pieza.marcas.protesis_fija }}" x="1" y="11">PF</text>
+        <text class="odonto-marca" data-marca="protesis_removible" data-estado="{{ pieza.marcas.protesis_removible }}" x="1" y="11">PR</text>
+        <text class="odonto-marca" data-marca="sellador" data-estado="{{ pieza.marcas.sellador }}" x="39" y="11" text-anchor="end">S</text>
+    </g>
+</svg>

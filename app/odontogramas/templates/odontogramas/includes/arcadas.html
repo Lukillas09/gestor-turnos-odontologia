@@ -1,0 +1,16 @@
+<div class="odonto-arcadas{% if temporales %} odonto-arcadas-temporales{% endif %}">
+    {% for arcada in arcadas %}
+        <div class="odonto-arcada" role="group" aria-label="{{ arcada.nombre }}{% if temporales %}, dientes temporales{% endif %}">
+            <span class="odonto-arcada-nombre" aria-hidden="true">{{ arcada.nombre }}</span>
+            {% for pieza in arcada.piezas %}
+                {% if editable %}
+                    <div class="odonto-pieza{% if pieza.superior %} es-superior{% endif %}" data-pieza="{{ pieza.numero }}"{% if pieza.falta %} data-falta{% endif %} role="group" aria-label="Pieza {{ pieza.numero }}">{% include "odontogramas/includes/pieza.html" %}<span class="odonto-numero" aria-hidden="true">{{ pieza.numero }}</span></div>
+                {% elif pieza.tiene_detalle %}
+                    <a class="odonto-pieza{% if pieza.superior %} es-superior{% endif %}" href="#pieza-{{ pieza.numero }}"{% if pieza.falta %} data-falta{% endif %}>{% include "odontogramas/includes/pieza.html" %}<span class="odonto-numero" aria-hidden="true">{{ pieza.numero }}</span></a>
+                {% else %}
+                    <div class="odonto-pieza{% if pieza.superior %} es-superior{% endif %}">{% include "odontogramas/includes/pieza.html" %}<span class="odonto-numero" aria-hidden="true">{{ pieza.numero }}</span></div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endfor %}
+</div>

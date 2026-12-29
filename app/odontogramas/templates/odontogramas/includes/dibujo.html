@@ -1,0 +1,12 @@
+<svg class="odonto-tramas" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+        <pattern id="odonto-a-tratar" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="odonto-trama-fondo" width="5" height="5"></rect><rect class="odonto-trama-azul" width="2.8" height="5"></rect></pattern>
+        <pattern id="odonto-hecho-y-a-tratar" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="odonto-trama-roja" width="5" height="5"></rect><rect class="odonto-trama-azul" width="2.8" height="5"></rect></pattern>
+    </defs>
+</svg>
+<p class="odonto-referencias"><span><i class="odonto-muestra" aria-hidden="true"></i>Rojo: ya existe o está hecho</span><span><i class="odonto-muestra es-a-tratar" aria-hidden="true"></i>Azul rayado: a tratar</span></p>
+{% include "odontogramas/includes/arcadas.html" with arcadas=arcadas.permanentes %}
+<details class="odonto-temporales"{% if abrir_temporales %} open{% endif %}>
+    <summary>Dientes temporales</summary>
+    {% include "odontogramas/includes/arcadas.html" with arcadas=arcadas.temporales temporales=True %}
+</details>

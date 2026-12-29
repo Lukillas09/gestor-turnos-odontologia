@@ -222,18 +222,17 @@ El diseño, la migración legacy, la exportación y las limitaciones están deta
 
 Responsabilidades:
 
-- Odontograma FDI por paciente.
-- Estados dentales por diente y cara.
-- Historial de cambios por inactivación del estado anterior.
-- Editor interactivo con SVG/HTML y JavaScript.
-- Asociación opcional de estados dentales a una entrada de historia clínica.
+- Reglas del odontograma FDI en `domain.py`: piezas, caras, tipos de registro y qué sigue vigente.
+- Registros por pieza que pertenecen a una entrada de historia clínica.
+- Página de solo lectura con el estado de la boca y el historial por pieza.
+- Editor dentro del formulario de la entrada clínica.
 
 Modelos:
 
-- `Odontograma`
-- `EstadoDental`
+- `RegistroDental`: lo que se vio o se hizo en una pieza durante una atención.
+- `Odontograma` y `EstadoDental`: primera versión, de solo lectura.
 
-El odontograma mantiene un estado activo por diente/cara y conserva registros anteriores como historial.
+El detalle está en [Odontograma](odontograma.md).
 
 ## Flujo de URLs
 
@@ -281,7 +280,7 @@ URLs internas:
 /admin/
 ```
 
-La URL independiente de odontograma se conserva para compatibilidad interna, pero el flujo clínico principal lo integra en la creación de una entrada de historia clínica.
+`/odontogramas/pacientes/<paciente_id>/` es de solo lectura. Los cambios se cargan en el borrador de una entrada de historia clínica.
 
 ### `indicaciones`
 

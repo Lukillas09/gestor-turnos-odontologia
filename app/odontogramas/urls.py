@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import EstadoDentalCreateView, OdontogramaDetailView
+from .views import OdontogramaDetailView
 
 app_name = "odontogramas"
 
@@ -9,10 +9,5 @@ urlpatterns = [
         "pacientes/<int:paciente_pk>/",
         OdontogramaDetailView.as_view(),
         name="detalle_paciente",
-    ),
-    path(
-        "pacientes/<int:paciente_pk>/estados/",
-        EstadoDentalCreateView.as_view(),
-        name="crear_estado",
     ),
 ]

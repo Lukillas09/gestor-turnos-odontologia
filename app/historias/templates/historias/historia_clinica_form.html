@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}{{ titulo }} | Gestor de Turnos{% endblock %}
-{% block extra_head %}{% if mostrar_odontograma_en_form %}{% get_static_prefix as STATIC_PREFIX %}<link rel="stylesheet" href="{{ STATIC_PREFIX }}odontogramas/odontograma.css">{% endif %}{% endblock %}
+{% block extra_head %}{% if odontograma %}<link rel="stylesheet" href="{% static 'odontogramas/odontograma.css' %}">{% endif %}{% endblock %}
 
 {% block content %}
     <header class="internal-page-heading"><div><p class="eyebrow">Historia clínica</p><h1>{{ titulo }}</h1><p class="subtitle">{{ subtitulo }}</p></div><a class="button button-secondary" href="{{ url_cancelar }}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a></header>
@@ -30,10 +30,10 @@
 
         {% if form.motivo_cambio %}<section class="form-section clinical-change-reason" aria-labelledby="clinical-reason-title"><header><span>{% include "includes/icon.html" with name="history" %}</span><div><h2 id="clinical-reason-title">Motivo de la modificación</h2><p>Este texto acompañará la nueva versión y no reemplaza el contenido anterior.</p></div></header><div class="form-grid">{% include "includes/form_field.html" with field=form.motivo_cambio full=True %}</div></section>{% endif %}
 
-        {% if mostrar_odontograma_en_form %}<section class="form-section form-clinical-section"><header><span>{% include "includes/icon.html" with name="clinical" %}</span><div><h2>Odontograma de la entrada</h2><p>Registrá los cambios dentales de esta atención antes de guardar.</p></div></header>{% include "odontogramas/includes/odontograma_editor.html" %}</section>{% endif %}
+        {% if odontograma %}<section class="form-section" id="odontograma" aria-labelledby="clinical-odontogram-title"><header><span>{% include "includes/icon.html" with name="clinical" %}</span><div><h2 id="clinical-odontogram-title">Odontograma</h2><p>Los cambios se guardan junto con esta entrada.</p></div></header>{% include "odontogramas/includes/editor.html" %}</section>{% endif %}
 
         <div class="form-actions sticky-form-actions"><button class="button button-large" type="submit">{% include "includes/icon.html" with name="check" %} {{ texto_boton }}</button><a class="button button-secondary" href="{{ url_cancelar }}">Cancelar</a></div>
     </form>
 {% endblock %}
 
-{% block extra_scripts %}{% if mostrar_odontograma_en_form and puede_editar_odontograma %}{% get_static_prefix as STATIC_PREFIX %}<script src="{{ STATIC_PREFIX }}odontogramas/odontograma.js"></script>{% endif %}{% endblock %}
+{% block extra_scripts %}{% if odontograma %}<script src="{% static 'odontogramas/odontograma.js' %}" defer></script>{% endif %}{% endblock %}

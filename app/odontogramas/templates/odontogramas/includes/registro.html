@@ -1,0 +1,8 @@
+<li class="odonto-registro">
+    <i class="odonto-muestra{% if registro.situacion == 'a_tratar' %} es-a-tratar{% elif registro.situacion == 'retirado' %} es-quitado{% endif %}" aria-hidden="true"></i>
+    <div>
+        <strong>{% if mostrar_pieza %}{{ registro.pieza }} · {% endif %}{{ registro.descripcion }}</strong>
+        <span>{{ registro.get_situacion_display }}{% if registro.caras %} · {{ registro.nombres_caras }}{% endif %}{% if registro.anterior %} · {% if registro.situacion == 'retirado' %}quita{% else %}resuelve{% endif %} {{ registro.anterior.descripcion|lower }}{% endif %}{% if mostrar_asiento %} · <a href="{% url 'historias:detalle' registro.historia_id %}">asiento {{ registro.historia.numero_asiento }}</a>, {{ registro.historia.fecha|date:"d/m/Y" }}, {{ registro.historia.odontologo }}{% endif %}</span>
+        {% if registro.observacion %}<span>{{ registro.observacion }}</span>{% endif %}
+    </div>
+</li>

@@ -12,7 +12,7 @@ from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from odontogramas.models import EstadoDental, Odontograma
+from odontogramas.models import RegistroDental
 from pacientes.models import Paciente, PacienteOdontologo
 from turnos.models import DisponibilidadOdontologo, Odontologo, Turno
 from usuarios.roles import ROL_ADMINISTRADOR, ROL_ODONTOLOGO, ROL_RECEPCIONISTA
@@ -334,63 +334,8 @@ class HistoriaClinicaViewsTests(TransactionTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, "Odontograma de la entrada")
-        self.assertNotContains(response, 'id="id_estados_odontograma"')
-
-    @override_settings(ODONTOGRAMA_FEATURE_ENABLED=True)
-    def test_formulario_nueva_entrada_incluye_odontograma_diferido_si_esta_activo(self):
-        response = self.client.get(
-            reverse("historias:crear", kwargs={"paciente_pk": self.paciente.pk})
-        )
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Odontograma de la entrada")
-        self.assertContains(response, 'data-save-mode="deferred"')
-        self.assertContains(response, 'id="id_estados_odontograma"')
-
-    @override_settings(ODONTOGRAMA_FEATURE_ENABLED=True)
-    def test_creacion_guarda_estados_de_odontograma_asociados_a_historia(self):
-        fecha = timezone.localdate()
-        estados_odontograma = [
-            {
-                "diente": 16,
-                "cara": EstadoDental.CaraDental.OCLUSAL_INCISAL,
-                "estado_clinico": EstadoDental.EstadoClinico.CARIES,
-                "observacion": "Caries activa registrada durante la consulta.",
-                "realizado": False,
-            }
-        ]
-
-        response = self.client.post(
-            reverse("historias:crear", kwargs={"paciente_pk": self.paciente.pk}),
-            {
-                "fecha_hora_atencion": fecha_hora_form(fecha),
-                "motivo_consulta": "Control con odontograma",
-                "diagnostico": "Caries oclusal",
-                "tratamiento_realizado": "",
-                "pieza_dental": "16",
-                "observaciones": "",
-                "proximo_control": "",
-                "estados_odontograma": json.dumps(estados_odontograma),
-            },
-        )
-
-        historia = HistoriaClinica.objects.get(motivo_consulta="Control con odontograma")
-        estado = EstadoDental.objects.get(historia_clinica=historia)
-
-        self.assertRedirects(response, reverse("historias:detalle", kwargs={"pk": historia.pk}))
-        self.assertTrue(Odontograma.objects.filter(paciente=self.paciente).exists())
-        self.assertEqual(estado.odontograma.paciente, self.paciente)
-        self.assertEqual(estado.diente, 16)
-        self.assertEqual(estado.cara, EstadoDental.CaraDental.OCLUSAL_INCISAL)
-        self.assertEqual(estado.estado_clinico, EstadoDental.EstadoClinico.CARIES)
-        self.assertEqual(estado.odontologo, self.odontologo)
-        self.assertFalse(estado.realizado)
-
-        detalle_response = self.client.get(reverse("historias:detalle", kwargs={"pk": historia.pk}))
-        self.assertContains(detalle_response, "Odontograma de esta entrada")
-        self.assertContains(detalle_response, "16 - Oclusal")
-        self.assertContains(detalle_response, "Caries")
+        self.assertNotContains(response, "data-odontograma")
+        self.assertNotContains(response, 'id="id_registros_dentales"')
 
     def test_listado_muestra_historia_clinica_del_paciente(self):
         HistoriaClinica.objects.create(
@@ -517,8 +462,7 @@ class HistoriaClinicaViewsTests(TransactionTestCase):
             HistoriaClinica.objects.filter(motivo_consulta="Control no permitido").exists()
         )
         self.assertFalse(HistoriaClinicaAdjunto.objects.exists())
-        self.assertFalse(Odontograma.objects.filter(paciente=self.paciente).exists())
-        self.assertFalse(EstadoDental.objects.exists())
+        self.assertFalse(RegistroDental.objects.exists())
 
     def test_odontologo_asociado_por_derivacion_puede_crear_historia_clinica(self):
         otro_usuario, otro_odontologo = crear_odontologo(

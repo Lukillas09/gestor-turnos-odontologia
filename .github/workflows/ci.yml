@@ -163,7 +163,7 @@ jobs:
           consultorio
           historias
           indicaciones.tests
-          odontogramas
+          odontogramas.tests
           pacientes
           usuarios
           turnos.tests
@@ -244,6 +244,7 @@ jobs:
           python manage.py test
           historias
           indicaciones.tests
+          odontogramas.tests
           turnos.tests_concurrency.AgendaConcurrentePostgreSQLTests
           turnos.tests_public_protection.ProteccionesPublicasPostgreSQLTests
           --verbosity 2
@@ -353,4 +354,4 @@ jobs:
 
       - name: Ejecutar E2E
         working-directory: app
-        run: python manage.py test turnos.tests_e2e indicaciones.tests_e2e --verbosity 2
+        run: python manage.py test turnos.tests_e2e indicaciones.tests_e2e odontogramas.tests_e2e --verbosity 2
