@@ -970,7 +970,8 @@ a.public-progress-label:hover {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-bottom: 40px;
+    margin: 0 auto 40px;
+    text-align: center;
 }
 
 .public-home-section > h2,
@@ -1454,13 +1455,24 @@ a.public-progress-label:hover {
     margin-top: 20px;
 }
 
+/* Filas centradas de hasta tres: con uno o dos profesionales no queda un hueco al costado. */
 .public-home-team-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    --por-fila: 3;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 20px;
 }
 
+/* Cuatro van de a dos: el último no queda solo. */
+.public-home-team-grid:has(> :nth-child(4):last-child) {
+    --por-fila: 2;
+    max-width: 793px;
+    margin-inline: auto;
+}
+
 .public-home-team-card {
+    flex: 0 1 max(300px, calc((100% - 20px * (var(--por-fila) - 1)) / var(--por-fila) - 1px));
     display: flex;
     flex-direction: column;
     overflow: hidden;
