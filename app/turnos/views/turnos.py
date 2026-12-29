@@ -11,6 +11,7 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, DetailView, FormView, ListView, UpdateView
 
+from historias.access_policy import puede_modificar_datos_clinicos_de_paciente
 from usuarios.mixins import GestionConsultorioRequeridaMixin, VerTurnosRequeridoMixin
 from usuarios.roles import (
     limitar_turnos_por_usuario,
@@ -432,8 +433,20 @@ class TurnoDetailView(VerTurnosRequeridoMixin, DetailView):
             and puede_revisar_publica
             and self.object.estado == Turno.Estado.PENDIENTE
         )
+        context["puede_programar_retorno"] = self._puede_programar_retorno()
         context["google_calendar_ultimo_error"] = self._obtener_ultimo_error_google_calendar()
         return context
+
+    def _puede_programar_retorno(self):
+        turno = self.object
+        odontologo = obtener_odontologo_del_usuario(self.request.user)
+        return (
+            odontologo is not None
+            and turno.odontologo_id == odontologo.pk
+            and turno.estado == Turno.Estado.CONFIRMADO
+            and turno.fecha <= timezone.localdate()
+            and puede_modificar_datos_clinicos_de_paciente(self.request.user, turno.paciente)
+        )
 
     def _obtener_ultimo_error_google_calendar(self):
         try:

@@ -49,6 +49,7 @@ urlpatterns = [
         "pacientes/<int:paciente_pk>/indicaciones/",
         include("indicaciones.urls"),
     ),
+    path("volver-a-citar/", include("pacientes.retornos.urls")),
     path("turnos/", include("turnos.urls")),
     path("historias/", include("historias.urls")),
     path("odontogramas/", include("odontogramas.urls")),

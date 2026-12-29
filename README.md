@@ -45,6 +45,7 @@ Todas usan un consultorio, profesionales y pacientes ficticios.
 - Agenda por día, semana y lista, con bloqueos por feriados, vacaciones o ausencias.
 - Revisión de cada solicitud web: se comparan los datos enviados con los registrados y se decide qué actualizar.
 - Pacientes con ficha odontológica, asociación por profesional, derivación y archivado reversible.
+- Avisos para volver a citar: el odontólogo ve a quién le toca repetir un tratamiento y abre WhatsApp con el mensaje ya escrito.
 - Historia clínica con borradores versionados, asientos finalizados inmutables, enmiendas y adjuntos.
 - Servicios, perfil del consultorio, fotos de los profesionales y Google Calendar por odontólogo.
 - Emails de solicitud, confirmación, cancelación, reprogramación y recordatorio.

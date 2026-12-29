@@ -41,6 +41,7 @@ from usuarios.mixins import (
 from usuarios.roles import (
     limitar_pacientes_por_usuario,
     limitar_turnos_por_usuario,
+    obtener_odontologo_del_usuario,
     puede_archivar_pacientes,
     puede_gestionar_historias_clinicas,
 )
@@ -53,7 +54,7 @@ from .forms import (
     PacienteForm,
     PacienteReactivateForm,
 )
-from .models import FichaOdontologica, Paciente, PacienteOdontologo
+from .models import FichaOdontologica, Paciente, PacienteOdontologo, RetornoPaciente
 from .services import (
     archivar_paciente,
     asignar_paciente_a_odontologo,
@@ -557,6 +558,15 @@ class PacienteDetailView(VerPacientesRequeridoMixin, DetailView):
                 "puede_crear_indicacion_postoperatoria": (puede_crear_indicacion_postoperatoria),
                 "indicaciones_postoperatorias_recientes": indicaciones_recientes,
                 "cantidad_indicaciones_postoperatorias": cantidad_indicaciones,
+                "puede_programar_retorno": puede_crear_historia,
+                "retornos_paciente": (
+                    paciente.retornos.filter(
+                        odontologo=obtener_odontologo_del_usuario(self.request.user),
+                        estado=RetornoPaciente.Estado.ACTIVO,
+                    ).select_related("tratamiento")
+                    if puede_crear_historia
+                    else []
+                ),
                 "resumen_rapido": self._obtener_resumen_rapido(
                     cantidad_turnos_activos,
                     proximo_turno,

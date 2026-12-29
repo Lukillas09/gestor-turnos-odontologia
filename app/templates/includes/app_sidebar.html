@@ -29,6 +29,12 @@
             <span class="app-sidebar-link-text">Pacientes</span>
         </a>
         {% endif %}
+        {% if puede_volver_a_citar %}
+        <a class="app-sidebar-link{% if seccion_panel == 'retornos' %} is-active{% endif %}" href="{% url 'retornos:lista' %}"{% if seccion_panel == 'retornos' %} aria-current="page"{% endif %}>
+            <span class="app-sidebar-link-icon">{% include "includes/icon.html" with name="refresh" %}</span>
+            <span class="app-sidebar-link-text">Volver a citar</span>
+        </a>
+        {% endif %}
         {% if puede_revisar_solicitudes_publicas %}
         <a class="app-sidebar-link{% if seccion_panel == 'solicitudes' %} is-active{% endif %}" href="{% url 'turnos:solicitudes_publicas' %}"{% if seccion_panel == 'solicitudes' %} aria-current="page"{% endif %}>
             <span class="app-sidebar-link-icon">{% include "includes/icon.html" with name="send" %}</span>

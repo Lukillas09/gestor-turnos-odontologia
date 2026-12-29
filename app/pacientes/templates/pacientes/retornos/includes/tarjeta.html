@@ -1,0 +1,44 @@
+<article class="turno-list-card{% if not retorno.proximo_turno and retorno.fecha_retorno < hoy %} turno-list-card-pendiente{% endif %}">
+    <div class="turno-card-time">
+        <span>{% if retorno.fecha_retorno < hoy %}Le tocaba volver{% else %}Le toca volver{% endif %}</span>
+        <strong>{{ retorno.fecha_retorno|date:"d/m/Y" }}</strong>
+    </div>
+    <div class="turno-card-main">
+        <h2><a class="text-link" href="{% url 'pacientes:detalle' retorno.paciente_id %}">{{ retorno.paciente }}</a></h2>
+        <p>{{ retorno.tratamiento }} · última vez el {{ retorno.fecha_tratamiento|date:"d/m/Y" }}</p>
+        {% if retorno.ultimo_turno and not retorno.proximo_turno %}<p class="retorno-advertencia">{% include "includes/icon.html" with name="alert" %} Tuvo turno el {{ retorno.ultimo_turno|date:"d/m/Y" }}. Si ya se lo hiciste, <a class="text-link" href="{% url 'retornos:crear' retorno.paciente_id %}?turno={{ retorno.ultimo_turno_id }}">registralo</a> antes de escribirle.</p>{% endif %}
+        <div class="turno-card-meta">
+            <span>{{ retorno.paciente.telefono|default:"Sin teléfono" }}</span>
+            {% if retorno.avisos %}<span>WhatsApp abierto {{ retorno.avisos }} {% if retorno.avisos == 1 %}vez{% else %}veces{% endif %}{% if retorno.ultimo_aviso_en %} · último {{ retorno.ultimo_aviso_en|date:"d/m/Y" }}{% endif %}</span>{% endif %}
+            {% if retorno.proximo_turno %}<span>Tiene turno el {{ retorno.proximo_turno|date:"d/m/Y" }}</span>{% elif retorno.mostrar_desde > hoy %}<span>Aviso desde el {{ retorno.mostrar_desde|date:"d/m/Y" }}</span>{% endif %}
+        </div>
+    </div>
+    <div class="turno-card-status retorno-acciones">
+        {% if retorno.proximo_turno %}
+            <span class="status-badge status-confirmado">Con turno</span>
+        {% elif retorno.tiene_celular %}
+            <form method="post" action="{% url 'retornos:whatsapp' retorno.pk %}" target="_blank" rel="noopener" data-abrir-whatsapp>
+                {% csrf_token %}<input type="hidden" name="vista" value="{{ vista }}">
+                <button class="button {% if avisado_hoy or vista == 'programados' %}button-secondary {% endif %}button-small" type="submit" data-no-loading>{% include "includes/icon.html" with name="send" %} {% if avisado_hoy %}Abrir de nuevo{% else %}WhatsApp{% endif %}<span class="sr-only"> a {{ retorno.paciente }} (abre en otra pestaña)</span></button>
+            </form>
+        {% else %}
+            <a class="button button-secondary button-small" href="{% url 'pacientes:ficha_odontologica' retorno.paciente_id %}">{% include "includes/icon.html" with name="alert" %} Revisar teléfono</a>
+        {% endif %}
+        {% if avisado_hoy %}
+            <form method="post" action="{% url 'retornos:deshacer' retorno.pk %}">{% csrf_token %}<button class="button button-secondary button-small" type="submit">No lo envié</button></form>
+        {% endif %}
+        <details class="retorno-mas">
+            <summary class="button button-secondary button-small">Más<span class="sr-only"> opciones para {{ retorno.paciente }}</span></summary>
+            <div class="retorno-mas-panel">
+                <form method="post" action="{% url 'retornos:posponer' retorno.pk %}">
+                    {% csrf_token %}<input type="hidden" name="vista" value="{{ vista }}">
+                    <label for="posponer-{{ retorno.pk }}">Recordármelo el</label>
+                    <input id="posponer-{{ retorno.pk }}" type="date" name="hasta" min="{{ manana|date:'Y-m-d' }}" required>
+                    <button class="button button-secondary button-small" type="submit">Posponer</button>
+                </form>
+                <form method="post" action="{% url 'retornos:descartar' retorno.pk %}">{% csrf_token %}<input type="hidden" name="vista" value="{{ vista }}"><button class="button button-soft-danger button-small" type="submit">Descartar este aviso</button></form>
+                <form method="post" action="{% url 'retornos:preferencia_avisos' retorno.paciente_id %}">{% csrf_token %}<input type="hidden" name="vista" value="{{ vista }}"><button class="button button-soft-danger button-small" type="submit" name="acepta" value="no">No quiere recordatorios</button></form>
+            </div>
+        </details>
+    </div>
+</article>

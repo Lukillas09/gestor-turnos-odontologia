@@ -168,7 +168,7 @@
         </dl>
     </section>
 
-    {% if puede_confirmar_turno or puede_reprogramar_turno or puede_rechazar_solicitud_publica or puede_gestionar_turnos and turno.estado != turno.Estado.CANCELADO %}
+    {% if puede_confirmar_turno or puede_reprogramar_turno or puede_rechazar_solicitud_publica or puede_programar_retorno or puede_gestionar_turnos and turno.estado != turno.Estado.CANCELADO %}
         <section class="panel-section turno-actions-panel">
             <div class="section-header">
                 <div>
@@ -178,6 +178,10 @@
             </div>
 
             <div class="turno-detail-actions">
+                {% if puede_programar_retorno %}
+                    <a class="button" href="{% url 'retornos:crear' turno.paciente_id %}?turno={{ turno.pk }}">{% include "includes/icon.html" with name="calendar" %} ¿Cuándo vuelve?</a>
+                {% endif %}
+
                 {% if puede_confirmar_turno %}
                     <a class="button button-success" href="{% url 'turnos:confirmar' turno.pk %}">
                         {% include "includes/icon.html" with name="check" %} {% if confirmacion_requiere_revision_publica %}Revisar y confirmar turno{% else %}Confirmar turno{% endif %}

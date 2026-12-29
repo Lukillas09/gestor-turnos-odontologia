@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}¿Cuándo vuelve? | Gestor de Turnos{% endblock %}
+
+{% block content %}
+    <header class="internal-page-heading">
+        <div>
+            <p class="eyebrow">Volver a citar</p>
+            <h1>¿Cuándo vuelve?</h1>
+            <p class="subtitle">{{ paciente }}{% if turno %} · turno del {{ turno.fecha|date:"d/m/Y" }}{% endif %}</p>
+        </div>
+        <a class="button button-secondary" href="{{ url_cancelar }}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a>
+    </header>
+
+    {% if not paciente.acepta_avisos_retorno %}
+        <div class="clinical-state-banner clinical-state-draft" role="status">{% include "includes/icon.html" with name="ban" %}<div><strong>No quiere recordatorios</strong><span>Podés registrar la fecha, pero no va a aparecer en los avisos. Se cambia desde su ficha.</span></div></div>
+    {% endif %}
+
+    <form class="form-panel internal-form-v2" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-error-summary" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <section class="form-section">
+            <header><span>{% include "includes/icon.html" with name="calendar" %}</span><div><h2>Tratamiento y fecha</h2><p>{% if form.initial.fecha_retorno %}Revisá la fecha para volver: viene de la historia.{% else %}Elegí el tratamiento: la fecha para volver se calcula sola.{% endif %}</p></div></header>
+            <div class="form-grid">
+                <fieldset class="form-field field-full retorno-tratamientos">
+                    <legend>{{ form.tratamiento.label }}</legend>
+                    <div>{% for opcion in form.tratamiento %}<label for="{{ opcion.id_for_label }}">{{ opcion.tag }} <span>{{ opcion.choice_label }}</span></label>{% endfor %}</div>
+                    {% if form.tratamiento.errors %}<div class="field-error" role="alert">{{ form.tratamiento.errors }}</div>{% endif %}
+                </fieldset>
+                {% include "includes/form_field.html" with field=form.fecha_tratamiento short=True %}
+                {% include "includes/form_field.html" with field=form.fecha_retorno short=True %}
+            </div>
+        </section>
+        <div class="form-actions sticky-form-actions">
+            <button class="button" type="submit">{% include "includes/icon.html" with name="check" %} Guardar</button>
+            <button class="button button-secondary" type="submit" name="agregar_otro" value="1">Guardar y agregar otro</button>
+            <a class="button button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+        </div>
+    </form>
+{% endblock %}

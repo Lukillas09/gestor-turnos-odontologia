@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Tratamientos y plazos | Gestor de Turnos{% endblock %}
+
+{% block content %}
+    <header class="internal-page-heading">
+        <div>
+            <p class="eyebrow">Volver a citar</p>
+            <h1>Tratamientos y plazos</h1>
+            <p class="subtitle">Qué se repite y cada cuántos meses conviene volver.</p>
+        </div>
+        <div class="header-actions">
+            <a class="button button-secondary" href="{% url 'retornos:lista' %}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a>
+            <a class="button" href="{% url 'retornos:tratamiento_crear' %}">{% include "includes/icon.html" with name="plus" %} Nuevo tratamiento</a>
+        </div>
+    </header>
+
+    {% if tratamientos %}
+        <section class="section-panel">
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr><th>Tratamiento</th><th>Vuelve a los</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+                    <tbody>
+                        {% for tratamiento in tratamientos %}
+                            <tr>
+                                <td><strong>{{ tratamiento.nombre }}</strong>{% if not tratamiento.activo %}<br><span class="muted">Sin usar</span>{% endif %}</td>
+                                <td>{{ tratamiento.meses }} {% if tratamiento.meses == 1 %}mes{% else %}meses{% endif %}</td>
+                                <td><a class="button button-secondary button-small" href="{% url 'retornos:tratamiento_editar' tratamiento.pk %}">Editar<span class="sr-only"> {{ tratamiento.nombre }}</span></a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% else %}
+        <section class="empty-state">
+            <h2>Todavía no hay tratamientos</h2>
+            <p>Podés empezar con una lista sugerida: botox 4 meses, ácido hialurónico 9, blanqueamiento 12, control 6 y limpieza 6. Son plazos orientativos: revisalos y cambialos según tu criterio.</p>
+            <form method="post" action="{% url 'retornos:tratamientos_sugeridos' %}">{% csrf_token %}<button class="button button-secondary" type="submit">Usar la lista sugerida</button></form>
+        </section>
+    {% endif %}
+{% endblock %}

@@ -112,6 +112,26 @@
         {% endfor %}
     </section>
 
+    {% if puede_programar_retorno %}
+    <section class="panel-section" id="volver-a-citar">
+        <div class="section-header">
+            <div>
+                <h2>Volver a citar</h2>
+                <p class="subtitle">{% if paciente.acepta_avisos_retorno %}Cuándo le toca repetir un tratamiento.{% else %}No quiere recordatorios: no aparece en los avisos.{% endif %}</p>
+            </div>
+            <div class="clinical-actions">
+                <a class="button button-small" href="{% url 'retornos:crear' paciente.pk %}">{% include "includes/icon.html" with name="calendar" %} ¿Cuándo vuelve?</a>
+                <form method="post" action="{% url 'retornos:preferencia_avisos' paciente.pk %}">{% csrf_token %}{% if paciente.acepta_avisos_retorno %}<button class="button button-secondary button-small" type="submit" name="acepta" value="no">No quiere recordatorios</button>{% else %}<button class="button button-secondary button-small" type="submit" name="acepta" value="si">Volver a avisarle</button>{% endif %}</form>
+            </div>
+        </div>
+        {% if retornos_paciente %}
+        <div class="compact-list">
+            {% for retorno in retornos_paciente %}<article class="compact-item"><div><strong>{{ retorno.tratamiento }}</strong><span>Última vez el {{ retorno.fecha_tratamiento|date:"d/m/Y" }} · le toca el {{ retorno.fecha_retorno|date:"d/m/Y" }}</span></div></article>{% endfor %}
+        </div>
+        {% else %}<p class="muted">Sin fechas cargadas.</p>{% endif %}
+    </section>
+    {% endif %}
+
     {% if puede_ver_indicaciones_postoperatorias %}
     <section class="panel-section patient-indications-panel" id="indicaciones-postoperatorias">
         <div class="section-header">
