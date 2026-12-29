@@ -1,250 +1,517 @@
 (function () {
-    const chart = document.querySelector("#odontogramaChart");
-    const modal = document.querySelector("#odontogramaModal");
-    const form = document.querySelector("#odontogramaForm");
+    "use strict";
 
-    if (!chart || !modal || !form || chart.dataset.canEdit !== "true") {
+    const editor = document.querySelector("[data-odontograma]");
+    const entrada = document.querySelector("#id_registros_dentales");
+    const fuente = document.querySelector("#odontograma-datos");
+    if (!editor || !entrada || !fuente) {
         return;
     }
 
-    const saveMode = chart.dataset.saveMode || "ajax";
-    const deferredInput = chart.dataset.deferredInput
-        ? document.querySelector(chart.dataset.deferredInput)
-        : null;
-    const pendingStates = new Map();
-    const colorByState = {
-        sano: "neutro",
-        caries: "rojo",
-        restauracion_necesaria: "rojo",
-        extraccion_indicada: "rojo",
-        obturacion: "azul",
-        corona: "azul",
-        implante: "azul",
-        conducto: "azul",
-        protesis: "azul",
-        sellador: "verde",
-        temporal: "verde",
-        control: "verde",
-        ausente: "negro",
-        extraido: "negro",
-        fractura: "negro",
-        observacion_especial: "negro",
+    // El servidor define tipos, situaciones y vigentes, y vuelve a validar todo al guardar.
+    const datos = JSON.parse(fuente.textContent);
+    const situaciones = Object.keys(datos.situaciones).filter(function (codigo) {
+        return Object.values(datos.tipos).some(function (tipo) {
+            return tipo.situaciones.includes(codigo);
+        });
+    });
+    const TAMANO_TACTIL = 44;
+    const parte = function (nombre) {
+        return editor.querySelector("[data-" + nombre + "]");
     };
-    const colorLabels = {
-        neutro: "Sin color clínico",
-        azul: "Azul: tratamiento realizado o existente",
-        rojo: "Rojo: tratamiento pendiente",
-        verde: "Verde: control u observación",
-        negro: "Negro: ausente, extraído o especial",
-    };
-    const faceColorClasses = [
-        "tooth-face-neutro",
-        "tooth-face-azul",
-        "tooth-face-rojo",
-        "tooth-face-verde",
-        "tooth-face-negro",
-    ];
+    const barra = parte("barra");
+    const ayuda = parte("ayuda");
+    const aviso = parte("aviso");
+    const detalle = parte("detalle");
+    const detalleTitulo = parte("detalle-titulo");
+    const ampliada = parte("ampliada");
+    const piezas = Array.from(editor.querySelectorAll(".odonto-pieza"));
+    const lugarDetalle = detalle.previousElementSibling;
+    const enCelular = window.matchMedia("(max-width: 767px)");
 
-    const fields = {
-        diente: form.querySelector("[name='diente']"),
-        cara: form.querySelector("[name='cara']"),
-        estado: form.querySelector("[name='estado_clinico']"),
-        observacion: form.querySelector("[name='observacion']"),
-        realizado: form.querySelector("[name='realizado']"),
-        csrf: form.querySelector("[name='csrfmiddlewaretoken']"),
-        saveButton: form.querySelector("[data-save-odontograma]"),
-        error: document.querySelector("#odontogramaFormError"),
-        title: document.querySelector("#odontogramaModalTitle"),
-        subtitle: document.querySelector("#odontogramaModalSubtitle"),
-        colorPreview: document.querySelector("#odontogramaColorPreview"),
-        history: document.querySelector("#odontogramaHistory"),
-    };
-    let activeFace = null;
+    let registros = leerEntrada();
+    let situacion = situaciones[0];
+    let herramienta = "";
+    let elegida = null;
 
-    function openModal(face) {
-        activeFace = face;
-        fields.diente.value = face.dataset.tooth;
-        fields.cara.value = face.dataset.face;
-        fields.estado.value = face.dataset.state || "sano";
-        fields.observacion.value = face.dataset.observation || "";
-        fields.realizado.checked = face.dataset.realized === "true";
-        fields.title.textContent = `Diente ${face.dataset.tooth}`;
-        fields.subtitle.textContent = `${face.dataset.faceLabel} · ${face.dataset.stateLabel || "Sin estado registrado"}`;
-        clearError();
-        updateColorPreview();
-        modal.hidden = false;
-        fields.estado.focus();
-    }
-
-    function closeModal() {
-        modal.hidden = true;
-        activeFace = null;
-        clearError();
-    }
-
-    function clearError() {
-        fields.error.hidden = true;
-        fields.error.textContent = "";
-    }
-
-    function showError(message) {
-        fields.error.textContent = message;
-        fields.error.hidden = false;
-    }
-
-    function updateColorPreview() {
-        const color = colorByState[fields.estado.value] || "neutro";
-        fields.colorPreview.className = `odontograma-color-preview is-${color}`;
-        fields.colorPreview.textContent = colorLabels[color];
-    }
-
-    function updateFace(face, estado) {
-        face.classList.remove(...faceColorClasses);
-        face.classList.add(`tooth-face-${estado.color}`);
-        face.dataset.state = estado.estado_clinico;
-        face.dataset.stateLabel = estado.estado_label;
-        face.dataset.observation = estado.observacion || "";
-        face.dataset.realized = estado.realizado ? "true" : "false";
-
-        let title = face.querySelector("title");
-        if (!title) {
-            title = document.createElementNS("http://www.w3.org/2000/svg", "title");
-            face.appendChild(title);
-        }
-        title.textContent = estado.tooltip;
-    }
-
-    function prependHistory(html) {
-        if (!fields.history || !html) {
-            return;
-        }
-
-        const empty = document.querySelector("#odontogramaHistoryEmpty");
-        if (empty) {
-            empty.remove();
-        }
-
-        const template = document.createElement("template");
-        template.innerHTML = html.trim();
-        fields.history.prepend(template.content.firstElementChild);
-    }
-
-    function buildDeferredState() {
-        const selectedOption = fields.estado.options[fields.estado.selectedIndex];
-        const color = colorByState[fields.estado.value] || "neutro";
-        const estadoLabel = selectedOption ? selectedOption.textContent : fields.estado.value;
-        const caraLabel = activeFace.dataset.faceLabel || fields.cara.value;
-        const realizado = fields.realizado.checked;
-        const observacion = fields.observacion.value || "";
-
-        return {
-            diente: Number(fields.diente.value),
-            cara: fields.cara.value,
-            cara_label: caraLabel,
-            estado_clinico: fields.estado.value,
-            estado_label: estadoLabel,
-            color,
-            observacion,
-            realizado,
-            tooltip: [
-                `${fields.diente.value} - ${caraLabel}`,
-                estadoLabel,
-                realizado ? "Realizado" : "Pendiente",
-                observacion,
-            ].filter(Boolean).join("\n"),
-        };
-    }
-
-    function saveDeferredState() {
-        if (!deferredInput) {
-            showError("No se pudo preparar el guardado del odontograma.");
-            return;
-        }
-
-        const estado = buildDeferredState();
-        const key = `${estado.diente}:${estado.cara}`;
-        pendingStates.set(key, estado);
-        deferredInput.value = JSON.stringify(Array.from(pendingStates.values()));
-        updateFace(activeFace, estado);
-        closeModal();
-    }
-
-    async function saveAjaxState() {
-        clearError();
-
+    function leerEntrada() {
         try {
-            const response = await fetch(chart.dataset.saveUrl, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRFToken": fields.csrf.value,
-                },
-                body: JSON.stringify({
-                    diente: fields.diente.value,
-                    cara: fields.cara.value,
-                    estado_clinico: fields.estado.value,
-                    observacion: fields.observacion.value,
-                    realizado: fields.realizado.checked,
-                }),
-            });
-            const data = await response.json();
+            const valor = JSON.parse(entrada.value || "[]");
+            return Array.isArray(valor) ? valor : [];
+        } catch (error) {
+            return [];
+        }
+    }
 
-            if (!response.ok || !data.ok) {
-                showError(data.error || "No se pudo guardar el estado dental.");
+    function crear(etiqueta, clase, texto) {
+        const elemento = document.createElement(etiqueta);
+        if (clase) {
+            elemento.className = clase;
+        }
+        if (texto) {
+            elemento.textContent = texto;
+        }
+        return elemento;
+    }
+
+    function boton(texto, accion, clase) {
+        const elemento = crear("button", clase || "button button-secondary button-small", texto);
+        elemento.type = "button";
+        elemento.addEventListener("click", accion);
+        return elemento;
+    }
+
+    function dibujoDe(pieza) {
+        return piezas.find(function (elemento) {
+            return Number(elemento.dataset.pieza) === pieza;
+        });
+    }
+
+    function nombreCara(pieza, cara) {
+        return dibujoDe(pieza).querySelector('[data-cara="' + cara + '"]').dataset.nombre;
+    }
+
+    function describir(registro) {
+        const siglas = Array.from(registro.caras || "").map(function (cara) {
+            return nombreCara(registro.pieza, cara).charAt(0).toUpperCase();
+        });
+        return (datos.tipos[registro.tipo].nombre + " " + siglas.join("")).trim();
+    }
+
+    function quitaPieza(registro) {
+        return datos.tipos[registro.tipo].quitaPieza.includes(registro.situacion);
+    }
+
+    function cierreDe(id) {
+        return registros.find(function (registro) {
+            return registro.anterior === id;
+        });
+    }
+
+    function previosDe(pieza) {
+        return datos.vigentes.filter(function (registro) {
+            return registro.pieza === pieza && !cierreDe(registro.id);
+        });
+    }
+
+    function nuevosDe(pieza) {
+        return registros.filter(function (registro) {
+            return registro.pieza === pieza && registro.situacion !== "retirado";
+        });
+    }
+
+    function visiblesDe(pieza) {
+        const nuevos = nuevosDe(pieza);
+        return nuevos.some(quitaPieza) ? nuevos : previosDe(pieza).concat(nuevos);
+    }
+
+    function informar(texto, esAviso) {
+        ayuda.textContent = texto;
+        ayuda.classList.toggle("es-aviso", Boolean(esAviso));
+        aviso.textContent = texto;
+    }
+
+    function ayudar() {
+        const tipo = datos.tipos[herramienta];
+        ayuda.classList.remove("es-aviso");
+        if (!tipo) {
+            ayuda.textContent = "Elegí qué registrar. Sin nada elegido, tocar una pieza muestra lo que tiene.";
+        } else if (tipo.porCara) {
+            ayuda.textContent = tipo.nombre + ": tocá cada cara. Volvé a tocarla para deshacer.";
+        } else {
+            ayuda.textContent = tipo.nombre + ": tocá la pieza. Volvé a tocarla para deshacer.";
+        }
+    }
+
+    // Adelanta el aviso que daría el servidor al guardar.
+    function motivoDeRechazo(pieza, tipo, situacionNueva) {
+        if (datos.tipos[tipo].quitaPieza.includes(situacionNueva)) {
+            const otros = nuevosDe(pieza).some(function (registro) {
+                return registro.tipo !== tipo && !datos.tipos[registro.tipo].sinPieza;
+            });
+            if (otros) {
+                return "deshacé primero los otros cambios de esta atención.";
+            }
+        }
+        if (!datos.tipos[tipo].sinPieza && visiblesDe(pieza).some(quitaPieza)) {
+            return "no está en la boca. Si es un error, quitá ese registro.";
+        }
+        return "";
+    }
+
+    function aplicar(pieza, cara) {
+        const tipo = datos.tipos[herramienta];
+        const borrador = registros.find(function (registro) {
+            return registro.pieza === pieza && registro.tipo === herramienta && registro.situacion === situacion;
+        });
+        const repetido = situacion !== "realizado" && previosDe(pieza).some(function (registro) {
+            return registro.tipo === herramienta && registro.situacion === situacion
+                && (!tipo.porCara || registro.caras.includes(cara));
+        });
+
+        let rechazo = "";
+        if (repetido) {
+            rechazo = "eso ya estaba registrado.";
+        } else if (!borrador) {
+            rechazo = motivoDeRechazo(pieza, herramienta, situacion);
+        }
+
+        if (rechazo) {
+            mostrarDetalle();
+            informar("Pieza " + pieza + ": " + rechazo, true);
+            return;
+        }
+
+        if (!borrador) {
+            registros.push({
+                pieza: pieza,
+                tipo: herramienta,
+                situacion: situacion,
+                caras: tipo.porCara ? cara : "",
+                observacion: "",
+                anterior: null,
+            });
+        } else if (tipo.porCara) {
+            borrador.caras = Array.from(datos.ordenCaras).filter(function (codigo) {
+                return borrador.caras.includes(codigo) !== (codigo === cara);
+            }).join("");
+            if (!borrador.caras) {
+                descartar(borrador);
+            }
+        } else {
+            descartar(borrador);
+        }
+
+        actualizar();
+        informar("Pieza " + pieza + ": " + resumir(pieza) + ".");
+    }
+
+    function resumir(pieza) {
+        return visiblesDe(pieza).map(function (registro) {
+            return describir(registro) + " (" + datos.situaciones[registro.situacion].toLowerCase() + ")";
+        }).join(", ") || "sin registros";
+    }
+
+    function descartar(registro) {
+        registros = registros.filter(function (otro) {
+            return otro !== registro;
+        });
+    }
+
+    function pintar(elemento, pieza) {
+        const visibles = visiblesDe(pieza);
+        elemento.querySelectorAll("[data-cara]").forEach(function (cara) {
+            const enCara = visibles.filter(function (registro) {
+                return registro.caras.includes(cara.dataset.cara);
+            });
+            cara.toggleAttribute("data-a-tratar", enCara.some(function (registro) {
+                return registro.situacion === "a_tratar";
+            }));
+            cara.toggleAttribute("data-hecho", enCara.some(function (registro) {
+                return registro.situacion !== "a_tratar";
+            }));
+            cara.setAttribute("aria-label", "Pieza " + pieza + ", " + cara.dataset.nombre
+                + (enCara.length ? ": " + enCara.map(describir).join(", ") : ""));
+        });
+        elemento.querySelectorAll("[data-marca]").forEach(function (marca) {
+            const delTipo = visibles.filter(function (registro) {
+                return registro.tipo === marca.dataset.marca;
+            });
+            const pendiente = delTipo.some(function (registro) {
+                return registro.situacion === "a_tratar";
+            });
+            marca.dataset.estado = delTipo.length ? (pendiente ? "a_tratar" : "hecho") : "";
+        });
+        elemento.toggleAttribute("data-falta", visibles.some(quitaPieza));
+    }
+
+    function filaRegistro(registro, conPieza) {
+        const esNuevo = registro.id === undefined;
+        const fila = crear("div", "odonto-registro" + (esNuevo ? " es-nuevo" : ""));
+        const muestra = crear("i", "odonto-muestra"
+            + (registro.situacion === "a_tratar" ? " es-a-tratar" : "")
+            + (registro.situacion === "retirado" ? " es-quitado" : ""));
+        muestra.setAttribute("aria-hidden", "true");
+        const texto = crear("div");
+        texto.append(crear("strong", "", (conPieza ? registro.pieza + " · " : "") + describir(registro)));
+        texto.append(crear("span", "", datos.situaciones[registro.situacion]
+            + (esNuevo ? " · en esta atención" : " · asiento " + registro.asiento + ", " + registro.fecha)));
+        if (registro.observacion) {
+            texto.append(crear("span", "", registro.observacion));
+        }
+        const acciones = crear("div", "odonto-registro-acciones");
+        fila.append(muestra, texto, acciones);
+
+        if (esNuevo) {
+            if (registro.situacion !== "retirado") {
+                acciones.append(boton(registro.observacion ? "Cambiar nota" : "Agregar nota", function () {
+                    pedirTexto(fila, acciones, "Nota", registro.observacion, false, function (nota) {
+                        registro.observacion = nota;
+                    });
+                }));
+            }
+            acciones.append(boton("Deshacer", function () {
+                descartar(registro);
+                terminarAccion("Pieza " + registro.pieza + ": cambio deshecho.");
+            }));
+            return fila;
+        }
+
+        if (registro.situacion === "a_tratar") {
+            datos.tipos[registro.tipo].resultados.forEach(function (resultado) {
+                acciones.append(boton("Hecho: " + datos.tipos[resultado].nombre.toLowerCase(), function () {
+                    resolver(registro, resultado);
+                }));
+            });
+        }
+        acciones.append(boton("Quitar", function () {
+            pedirTexto(fila, acciones, "¿Por qué se quita?", "", true, function (motivo) {
+                registros.push({
+                    pieza: registro.pieza,
+                    tipo: registro.tipo,
+                    situacion: "retirado",
+                    caras: registro.caras,
+                    observacion: motivo,
+                    anterior: registro.id,
+                });
+            });
+        }));
+        return fila;
+    }
+
+    function resolver(registro, resultado) {
+        const rechazo = motivoDeRechazo(registro.pieza, resultado, "realizado");
+        if (rechazo) {
+            informar("Pieza " + registro.pieza + ": " + rechazo, true);
+            return;
+        }
+        registros.push({
+            pieza: registro.pieza,
+            tipo: resultado,
+            situacion: "realizado",
+            caras: datos.tipos[resultado].porCara ? registro.caras : "",
+            observacion: "",
+            anterior: registro.id,
+        });
+        terminarAccion("Pieza " + registro.pieza + ": " + datos.tipos[resultado].nombre.toLowerCase() + " registrada como hecha.");
+    }
+
+    function pedirTexto(fila, acciones, etiqueta, valor, obligatorio, guardar) {
+        const caja = crear("div", "odonto-registro-nota");
+        const label = crear("label", "", etiqueta);
+        const campo = crear("input");
+        const error = crear("p", "field-error");
+        campo.type = "text";
+        campo.maxLength = 200;
+        campo.value = valor;
+        campo.id = "odonto-nota-" + Math.random().toString(36).slice(2);
+        error.id = campo.id + "-error";
+        error.setAttribute("aria-live", "polite");
+        campo.setAttribute("aria-describedby", error.id);
+        label.htmlFor = campo.id;
+
+        function confirmar() {
+            const texto = campo.value.trim();
+            if (obligatorio && !texto) {
+                error.textContent = "Escribí el motivo.";
+                campo.focus();
                 return;
             }
+            guardar(texto);
+            terminarAccion("Cambio registrado.");
+        }
 
-            updateFace(activeFace, data.estado);
-            prependHistory(data.historial_html);
-            closeModal();
-        } catch (error) {
-            showError("No se pudo conectar con el servidor. Intentá nuevamente.");
+        campo.addEventListener("keydown", function (evento) {
+            // Enter dentro del formulario guardaría la entrada completa.
+            if (evento.key === "Enter") {
+                evento.preventDefault();
+                confirmar();
+            }
+        });
+        const botones = crear("div", "odonto-registro-acciones");
+        botones.append(boton("Guardar", confirmar), boton("Cancelar", function () {
+            caja.remove();
+            acciones.hidden = false;
+            acciones.querySelector("button").focus();
+        }));
+        caja.append(label, campo, error, botones);
+        acciones.hidden = true;
+        fila.append(caja);
+        campo.focus();
+    }
+
+    function terminarAccion(texto) {
+        actualizar();
+        informar(texto);
+        // El botón usado ya no existe: el foco vuelve a un lugar conocido.
+        if (elegida === null) {
+            editor.querySelector("#odonto-cambios-titulo").focus();
+        } else {
+            detalleTitulo.focus({ preventScroll: true });
         }
     }
 
-    chart.addEventListener("click", function (event) {
-        const face = event.target.closest(".tooth-face");
-        if (face) {
-            openModal(face);
-        }
-    });
+    function llenar(contenedor, filas, vacio) {
+        contenedor.replaceChildren.apply(contenedor, filas.length ? filas : [crear("p", "odonto-ayuda", vacio)]);
+    }
 
-    chart.addEventListener("keydown", function (event) {
-        const face = event.target.closest(".tooth-face");
-        if (!face) {
+    function mostrarDetalle() {
+        detalle.hidden = elegida === null;
+        piezas.forEach(function (elemento) {
+            elemento.classList.toggle("es-elegida", Number(elemento.dataset.pieza) === elegida);
+        });
+        if (elegida === null) {
             return;
         }
+        detalleTitulo.textContent = "Pieza " + elegida;
+        if (Number(ampliada.dataset.pieza) !== elegida) {
+            const copia = dibujoDe(elegida).querySelector("svg").cloneNode(true);
+            copia.querySelectorAll("[data-cara]").forEach(function (cara) {
+                cara.setAttribute("tabindex", "0");
+            });
+            ampliada.dataset.pieza = elegida;
+            ampliada.replaceChildren(copia);
+        }
+        pintar(ampliada, elegida);
+        llenar(parte("detalle-lista"), visiblesDe(elegida).map(function (registro) {
+            return filaRegistro(registro, false);
+        }), "Sin registros.");
+    }
 
-        if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openModal(face);
+    function actualizar() {
+        entrada.value = JSON.stringify(registros);
+        piezas.forEach(function (elemento) {
+            pintar(elemento, Number(elemento.dataset.pieza));
+        });
+        mostrarDetalle();
+        llenar(parte("cambios"), registros.map(function (registro) {
+            return filaRegistro(registro, true);
+        }), "Todavía no registraste cambios.");
+        llenar(parte("pendientes"), datos.vigentes.filter(function (registro) {
+            return registro.situacion === "a_tratar" && !cierreDe(registro.id);
+        }).map(function (registro) {
+            return filaRegistro(registro, true);
+        }), "No hay tratamientos pendientes.");
+    }
+
+    function mostrarHerramientas() {
+        const contenedorSituaciones = parte("situaciones");
+        const contenedorHerramientas = parte("herramientas");
+        contenedorSituaciones.replaceChildren();
+        contenedorHerramientas.replaceChildren();
+
+        situaciones.forEach(function (codigo) {
+            const texto = codigo === "realizado" ? "Hecho acá" : datos.situaciones[codigo];
+            const elemento = boton(texto, function () {
+                situacion = codigo;
+                if (herramienta && !datos.tipos[herramienta].situaciones.includes(codigo)) {
+                    herramienta = "";
+                }
+                mostrarHerramientas();
+                editor.querySelector('[data-situacion="' + codigo + '"]').focus();
+            }, "odonto-opcion");
+            elemento.dataset.situacion = codigo;
+            elemento.setAttribute("aria-pressed", String(codigo === situacion));
+            contenedorSituaciones.append(elemento);
+        });
+        Object.keys(datos.tipos).forEach(function (codigo) {
+            const tipo = datos.tipos[codigo];
+            if (!tipo.situaciones.includes(situacion)) {
+                return;
+            }
+            const elemento = boton(tipo.nombre, function () {
+                herramienta = herramienta === codigo ? "" : codigo;
+                mostrarHerramientas();
+                editor.querySelector('[data-herramienta="' + codigo + '"]').focus();
+            }, "odonto-opcion");
+            elemento.dataset.herramienta = codigo;
+            elemento.setAttribute("aria-pressed", String(codigo === herramienta));
+            contenedorHerramientas.append(elemento);
+        });
+        ayudar();
+    }
+
+    // En el celular la pieza ampliada se abre debajo de su fila, sin salir del dibujo.
+    function ubicarDetalle() {
+        const lugar = enCelular.matches && elegida !== null
+            ? dibujoDe(elegida).closest(".odonto-arcada")
+            : lugarDetalle;
+        if (detalle.previousElementSibling !== lugar) {
+            lugar.after(detalle);
+        }
+    }
+
+    function tocar(contenedor, cara) {
+        const pieza = Number(contenedor.dataset.pieza);
+        const tipo = datos.tipos[herramienta];
+        const ancho = contenedor.querySelector("svg").getBoundingClientRect().width;
+        elegida = pieza;
+        ubicarDetalle();
+
+        if (!tipo) {
+            mostrarDetalle();
+        } else if (!tipo.porCara) {
+            aplicar(pieza, "");
+        } else if (cara && ancho >= TAMANO_TACTIL) {
+            aplicar(pieza, cara.dataset.cara);
+        } else {
+            // En el celular las caras son más chicas que un dedo: se marcan en la pieza ampliada.
+            mostrarDetalle();
+            informar("Pieza " + pieza + ": tocá la cara en el dibujo ampliado.");
+            detalle.scrollIntoView({ block: "nearest" });
+        }
+    }
+
+    editor.addEventListener("click", function (evento) {
+        const contenedor = evento.target.closest("[data-pieza]");
+        if (contenedor) {
+            tocar(contenedor, evento.target.closest("[data-cara]"));
         }
     });
 
-    modal.addEventListener("click", function (event) {
-        if (event.target.matches("[data-close-modal]")) {
-            closeModal();
-        }
-    });
-
-    document.addEventListener("keydown", function (event) {
-        if (!modal.hidden && event.key === "Escape") {
-            closeModal();
-        }
-    });
-
-    fields.estado.addEventListener("change", updateColorPreview);
-
-    fields.saveButton.addEventListener("click", function () {
-        if (!activeFace) {
+    // Las piezas son una sola parada de Tab: con las flechas se recorren piezas y caras.
+    editor.addEventListener("keydown", function (evento) {
+        const cara = evento.target.closest("[data-cara]");
+        if (!cara) {
             return;
         }
-
-        if (saveMode === "deferred") {
-            saveDeferredState();
+        const contenedor = cara.closest("[data-pieza]");
+        if (evento.key === "Enter" || evento.key === " ") {
+            evento.preventDefault();
+            tocar(contenedor, cara);
             return;
         }
-
-        saveAjaxState();
+        if (contenedor === ampliada) {
+            return;
+        }
+        const visibles = piezas.filter(function (elemento) {
+            return elemento.getClientRects().length > 0;
+        });
+        const indice = visibles.indexOf(contenedor);
+        const caras = Array.from(contenedor.querySelectorAll("[data-cara]"));
+        const posicion = caras.indexOf(cara);
+        let destino = null;
+        if (evento.key === "ArrowRight" && indice < visibles.length - 1) {
+            destino = visibles[indice + 1].querySelectorAll("[data-cara]")[posicion];
+        } else if (evento.key === "ArrowLeft" && indice > 0) {
+            destino = visibles[indice - 1].querySelectorAll("[data-cara]")[posicion];
+        } else if (evento.key === "ArrowDown") {
+            destino = caras[(posicion + 1) % caras.length];
+        } else if (evento.key === "ArrowUp") {
+            destino = caras[(posicion + caras.length - 1) % caras.length];
+        }
+        if (destino) {
+            evento.preventDefault();
+            cara.setAttribute("tabindex", "-1");
+            destino.setAttribute("tabindex", "0");
+            destino.focus();
+        }
     });
+
+    enCelular.addEventListener("change", ubicarDetalle);
+    piezas[0].querySelector("[data-cara]").setAttribute("tabindex", "0");
+    barra.hidden = false;
+    parte("resumen").hidden = false;
+    mostrarHerramientas();
+    actualizar();
 })();

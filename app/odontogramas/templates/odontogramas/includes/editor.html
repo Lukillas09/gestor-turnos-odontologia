@@ -1,0 +1,24 @@
+<div class="odonto-editor" data-odontograma>
+    {{ odontograma.datos_editor|json_script:"odontograma-datos" }}
+    <noscript><p class="odonto-aviso">Para registrar cambios en el odontograma activá JavaScript en el navegador.</p></noscript>
+    {% if form.registros_dentales.errors %}<div class="form-error-panel" role="alert">{{ form.registros_dentales.errors }}</div>{% endif %}
+
+    <div class="odonto-barra" data-barra hidden>
+        <div class="segmented-control odonto-situaciones" role="group" aria-label="Situación" data-situaciones></div>
+        <div class="odonto-herramientas" role="group" aria-label="Qué registrar" data-herramientas></div>
+        <p class="odonto-ayuda" data-ayuda></p>
+    </div>
+
+    {% include "odontogramas/includes/dibujo.html" with arcadas=odontograma.arcadas abrir_temporales=odontograma.abrir_temporales editable=True %}
+    <p class="sr-only" aria-live="polite" data-aviso></p>
+
+    <section class="odonto-detalle" data-detalle aria-labelledby="odonto-detalle-titulo" hidden>
+        <div class="odonto-ampliada" data-ampliada></div>
+        <div><h3 id="odonto-detalle-titulo" tabindex="-1" data-detalle-titulo></h3><div class="odonto-lista" data-detalle-lista></div></div>
+    </section>
+
+    <div class="odonto-resumen" data-resumen hidden>
+        <section aria-labelledby="odonto-cambios-titulo"><h3 id="odonto-cambios-titulo" tabindex="-1">Cambios de esta atención</h3><div class="odonto-lista" data-cambios></div></section>
+        <section aria-labelledby="odonto-pendientes-titulo"><h3 id="odonto-pendientes-titulo">Pendientes de antes</h3><div class="odonto-lista" data-pendientes></div></section>
+    </div>
+</div>

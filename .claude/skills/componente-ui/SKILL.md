@@ -46,17 +46,18 @@ Leé `docs/design-system.md` antes de empezar.
 
 ## 4. Datos dinámicos (fetch + JsonResponse)
 
-Patrón del repo, con dos referencias:
+Patrón del repo:
 
 - **Lectura (GET)**: `HorariosDisponiblesJsonView` en `app/turnos/views/turnos.py`. Mixin de rol,
   parámetros validados en el servidor y respuesta `{"horarios": [...], "mensaje": "..."}`.
-- **Mutación (POST)**: `EstadoDentalCreateView` en `app/odontogramas/views.py` con
-  `app/odontogramas/static/odontogramas/odontograma.js`:
+- **Mutación (POST)**: ninguna pantalla guarda por `fetch` hoy; el odontograma viaja en el
+  formulario de la entrada clínica. Si hace falta una (`app/static/js/patient-picker.js` muestra
+  el `POST` con CSRF):
   - header `X-CSRFToken` (nunca `csrf_exempt`);
   - permiso de objeto verificado en la vista → `403 {"ok": false, "error": ...}`;
   - cuerpo validado con un Django `Form` → `400 {"ok": false, "errors": form.errors}`;
   - mutación delegada a un service; respuesta `{"ok": true, ...}`;
-  - fragmentos HTML renderizados en el servidor con `render_to_string` (ej. `historial_html`),
+  - fragmentos HTML renderizados en el servidor con `render_to_string`,
     no armados en JS con datos sin escapar.
 - En el JS, manejá `!response.ok`, `data.ok === false` y errores de red (`catch`) con mensajes en
   español para el usuario.

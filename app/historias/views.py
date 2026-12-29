@@ -8,11 +8,9 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
-from odontogramas.forms import EstadoDentalForm
-from odontogramas.models import EstadoDental
-from odontogramas.permissions import puede_editar_odontograma
-from odontogramas.selectors import construir_filas_odontograma, construir_leyenda_colores
-from odontogramas.services import obtener_o_crear_odontograma
+from odontogramas.models import EstadoDental, RegistroDental
+from odontogramas.selectors import contexto_editor, registros_desde_snapshot
+from odontogramas.services import RegistroDentalError
 from pacientes.models import Paciente
 from usuarios.mixins import HistoriaClinicaOdontologoRequeridoMixin
 from usuarios.roles import obtener_odontologo_del_usuario
@@ -190,24 +188,9 @@ class HistoriaClinicaCreateView(PacienteHistoriaClinicaMixin, CreateView):
             "historias:lista_paciente",
             kwargs={"paciente_pk": self.paciente.pk},
         )
-        context["mostrar_odontograma_en_form"] = settings.ODONTOGRAMA_FEATURE_ENABLED
         context["es_borrador"] = True
-
-        if not settings.ODONTOGRAMA_FEATURE_ENABLED:
-            return context
-
-        odontograma = obtener_o_crear_odontograma(self.paciente)
-        context["odontograma"] = odontograma
-        context["filas_odontograma"] = construir_filas_odontograma(odontograma)
-        context["estado_form"] = EstadoDentalForm()
-        context["leyenda_colores"] = construir_leyenda_colores()
-        context["puede_editar_odontograma"] = puede_editar_odontograma(
-            self.request.user,
-            self.paciente,
-        )
-        context["odontograma_titulo"] = "Odontograma de la entrada"
-        context["odontograma_mostrar_historial"] = False
-        context["odontograma_save_mode"] = "deferred"
+        if settings.ODONTOGRAMA_FEATURE_ENABLED:
+            context["odontograma"] = contexto_editor(self.paciente)
         return context
 
     def form_valid(self, form):
@@ -215,15 +198,19 @@ class HistoriaClinicaCreateView(PacienteHistoriaClinicaMixin, CreateView):
         if odontologo is None:
             raise PermissionDenied("Solo un odontólogo puede cargar historia clínica.")
 
-        self.object, _ = crear_historia_borrador(
-            paciente=self.paciente,
-            odontologo=odontologo,
-            usuario=self.request.user,
-            datos=form.cleaned_data,
-            adjuntos=form.cleaned_data.get("adjuntos", []),
-            estados_odontograma=form.cleaned_data.get("estados_odontograma", []),
-            request=self.request,
-        )
+        try:
+            self.object, _ = crear_historia_borrador(
+                paciente=self.paciente,
+                odontologo=odontologo,
+                usuario=self.request.user,
+                datos=form.cleaned_data,
+                adjuntos=form.cleaned_data.get("adjuntos", []),
+                registros_dentales=form.cleaned_data.get("registros_dentales"),
+                request=self.request,
+            )
+        except RegistroDentalError as error:
+            form.add_error("registros_dentales", error)
+            return self.form_invalid(form)
         messages.success(
             self.request,
             "Borrador clínico creado. Revisalo y finalizalo cuando esté completo.",
@@ -258,6 +245,10 @@ class HistoriaClinicaDetailView(HistoriaClinicaOdontologoRequeridoMixin, DetailV
             "enmiendas__odontologo",
             "enmiendas__odontologo__usuario",
             Prefetch(
+                "registros_dentales",
+                queryset=RegistroDental.objects.select_related("anterior"),
+            ),
+            Prefetch(
                 "estados_dentales",
                 queryset=EstadoDental.objects.select_related(
                     "odontologo",
@@ -287,7 +278,11 @@ class HistoriaClinicaDetailView(HistoriaClinicaOdontologoRequeridoMixin, DetailV
             self.request.user,
             self.object,
         )
-        context["mostrar_odontograma"] = settings.ODONTOGRAMA_FEATURE_ENABLED
+        context["mostrar_odontograma"] = bool(
+            settings.ODONTOGRAMA_FEATURE_ENABLED
+            or self.object.registros_dentales.all()
+            or self.object.estados_dentales.all()
+        )
         context["integridad_inicializada"] = bool(self.object.versiones.all())
         return context
 
@@ -332,8 +327,9 @@ class HistoriaClinicaUpdateView(HistoriaClinicaOdontologoRequeridoMixin, UpdateV
         context["subtitulo"] = f"Registro clínico de {self.object.paciente}."
         context["texto_boton"] = "Guardar nueva versión"
         context["url_cancelar"] = self.get_success_url()
-        context["mostrar_odontograma_en_form"] = False
         context["es_borrador"] = True
+        if settings.ODONTOGRAMA_FEATURE_ENABLED:
+            context["odontograma"] = contexto_editor(self.object.paciente)
         return context
 
     def form_valid(self, form):
@@ -344,9 +340,12 @@ class HistoriaClinicaUpdateView(HistoriaClinicaOdontologoRequeridoMixin, UpdateV
                 datos=form.cleaned_data,
                 motivo_cambio=form.cleaned_data["motivo_cambio"],
                 adjuntos=form.cleaned_data.get("adjuntos", []),
-                estados_odontograma=form.cleaned_data.get("estados_odontograma", []),
+                registros_dentales=form.cleaned_data.get("registros_dentales"),
                 request=self.request,
             )
+        except RegistroDentalError as error:
+            form.add_error("registros_dentales", error)
+            return self.form_invalid(form)
         except HistoriaClinicaFinalizadaError as error:
             raise PermissionDenied(error.messages[0]) from error
 
@@ -380,11 +379,18 @@ class HistoriaClinicaFinalizarView(HistoriaClinicaOdontologoRequeridoMixin, View
                 status=400,
             )
 
-        historia, _ = finalizar_historia_clinica(
-            historia=historia,
-            usuario=request.user,
-            request=request,
-        )
+        try:
+            historia, _ = finalizar_historia_clinica(
+                historia=historia,
+                usuario=request.user,
+                request=request,
+            )
+        except RegistroDentalError as error:
+            messages.error(
+                request,
+                f"No se finalizó la entrada. {error.messages[0]} Corregilo en el borrador.",
+            )
+            return HttpResponseRedirect(reverse("historias:detalle", kwargs={"pk": pk}))
         messages.success(
             request,
             f"Entrada finalizada como asiento {historia.numero_asiento}. "
@@ -491,6 +497,7 @@ class HistoriaClinicaVersionDetailView(HistoriaClinicaOdontologoRequeridoMixin, 
             paciente=self.object.historia.paciente,
             motivo=f"Versión {self.object.numero_version} consultada.",
         )
+        context["registros_dentales"] = registros_desde_snapshot(self.object.snapshot)
         return context
 
 

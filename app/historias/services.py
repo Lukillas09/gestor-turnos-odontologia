@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 
+from odontogramas.services import guardar_registros_borrador, validar_registros_para_finalizar
 from pacientes.models import Paciente
 
 from .access_policy import (
@@ -87,7 +88,7 @@ def crear_historia_borrador(
     usuario,
     datos,
     adjuntos=(),
-    estados_odontograma=(),
+    registros_dentales=None,
     request=None,
 ):
     if odontologo.usuario_id != usuario.pk or not puede_crear_historia_de_paciente(
@@ -104,8 +105,8 @@ def crear_historia_borrador(
         **valores,
     )
     historia.save()
+    _guardar_registros_dentales(historia, registros_dentales, request)
     _guardar_adjuntos(historia, adjuntos, usuario)
-    _guardar_estados_odontograma(historia, estados_odontograma, usuario)
     version = _crear_version_bloqueada(
         historia,
         usuario=usuario,
@@ -129,7 +130,7 @@ def actualizar_historia_borrador(
     datos,
     motivo_cambio,
     adjuntos=(),
-    estados_odontograma=(),
+    registros_dentales=None,
     request=None,
 ):
     motivo_cambio = validar_motivo_cambio(motivo_cambio)
@@ -153,7 +154,7 @@ def actualizar_historia_borrador(
         campo for campo, valor in valores.items() if getattr(historia, campo) != valor
     ]
     hay_adjuntos = bool(adjuntos)
-    hay_odontograma = bool(estados_odontograma) and settings.ODONTOGRAMA_FEATURE_ENABLED
+    hay_odontograma = _guardar_registros_dentales(historia, registros_dentales, request)
 
     if not campos_cambiados and not hay_adjuntos and not hay_odontograma:
         return historia, None, False
@@ -164,7 +165,6 @@ def actualizar_historia_borrador(
     historia.actualizado_por = usuario
     historia.save()
     _guardar_adjuntos(historia, adjuntos, usuario)
-    _guardar_estados_odontograma(historia, estados_odontograma, usuario)
     version = _crear_version_bloqueada(
         historia,
         usuario=usuario,
@@ -190,6 +190,8 @@ def finalizar_historia_clinica(*, historia, usuario, request=None):
         .get(pk=historia.pk)
     )
     _validar_edicion_borrador(historia, usuario)
+    if settings.ODONTOGRAMA_FEATURE_ENABLED:
+        validar_registros_para_finalizar(historia)
 
     if not historia.versiones.exists():
         _crear_version_bloqueada(
@@ -344,8 +346,21 @@ def construir_snapshot_historia(historia):
         }
         for estado in historia.estados_dentales.order_by("pk")
     ]
+    registros_dentales = [
+        {
+            "id": registro.pk,
+            "pieza": registro.pieza,
+            "tipo": registro.tipo,
+            "situacion": registro.situacion,
+            "caras": registro.caras,
+            "observacion": registro.observacion,
+            "anterior_id": registro.anterior_id,
+            "creado_en": _instante_iso(registro.creado_en),
+        }
+        for registro in historia.registros_dentales.order_by("pk")
+    ]
 
-    return {
+    snapshot = {
         "schema_version": 1,
         "historia_id": historia.pk,
         "numero_asiento": historia.numero_asiento,
@@ -389,6 +404,12 @@ def construir_snapshot_historia(historia):
         "adjuntos": adjuntos,
         "referencias_odontograma": referencias_odontograma,
     }
+    if registros_dentales:
+        # Solo cambia el esquema de los asientos que usan el odontograma: agregar la clave
+        # siempre haría fallar la verificación de todo lo sellado antes.
+        snapshot["schema_version"] = 2
+        snapshot["registros_dentales"] = registros_dentales
+    return snapshot
 
 
 def verificar_integridad_historia(historia, *, verificar_adjuntos=False):
@@ -679,24 +700,20 @@ def _guardar_adjuntos(historia, adjuntos, usuario):
         )
 
 
-def _guardar_estados_odontograma(historia, estados, usuario):
-    if not settings.ODONTOGRAMA_FEATURE_ENABLED or not estados:
-        return
+def _guardar_registros_dentales(historia, registros, request):
+    """`None` significa que el formulario no incluyó el odontograma: no se toca nada."""
+    if registros is None or not settings.ODONTOGRAMA_FEATURE_ENABLED:
+        return False
 
-    from odontogramas.services import obtener_o_crear_odontograma, registrar_estado_dental
-
-    odontograma = obtener_o_crear_odontograma(historia.paciente)
-    for estado in estados:
-        registrar_estado_dental(
-            odontograma=odontograma,
-            diente=estado["diente"],
-            cara=estado["cara"],
-            estado_clinico=estado["estado_clinico"],
-            observacion=estado["observacion"],
-            realizado=estado["realizado"],
-            usuario=usuario,
-            historia_clinica=historia,
+    hubo_cambios = guardar_registros_borrador(historia=historia, registros=registros)
+    if hubo_cambios:
+        _auditar_escritura(
+            request,
+            AccesoClinicoAuditoria.Accion.EDITAR_ODONTOGRAMA,
+            historia,
+            "Odontograma del borrador actualizado.",
         )
+    return hubo_cambios
 
 
 def _sha256_adjunto(adjunto):

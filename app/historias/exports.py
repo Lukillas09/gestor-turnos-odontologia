@@ -182,6 +182,8 @@ def _obtener_historias_bloqueadas(paciente):
                 "adjuntos",
                 queryset=HistoriaClinicaAdjunto.objects.select_related("subido_por").order_by("pk"),
             ),
+            "registros_dentales",
+            "estados_dentales",
         )
         .order_by(
             F("numero_asiento").asc(nulls_last=True),

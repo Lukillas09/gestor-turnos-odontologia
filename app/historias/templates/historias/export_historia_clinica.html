@@ -68,6 +68,20 @@
                     <div><dt>Próximo control</dt><dd>{{ historia.proximo_control|date:"d/m/Y"|default:"-" }}</dd></div>
                 </dl>
 
+                {% if historia.registros_dentales.all or historia.estados_dentales.all %}
+                    <section>
+                        <h3>Odontograma</h3>
+                        <ul>
+                            {% for registro in historia.registros_dentales.all %}
+                                <li>Pieza {{ registro.pieza }}: {{ registro.get_tipo_display }}{% if registro.caras %} ({{ registro.nombres_caras }}){% endif %} · {{ registro.get_situacion_display }}{% if registro.observacion %} · {{ registro.observacion }}{% endif %}</li>
+                            {% endfor %}
+                            {% for estado in historia.estados_dentales.all %}
+                                <li>Pieza {{ estado.diente }}: {{ estado.get_estado_clinico_display }} ({{ estado.get_cara_display|lower }}) · {% if estado.realizado %}Realizado{% else %}Pendiente{% endif %}{% if estado.observacion %} · {{ estado.observacion }}{% endif %} · Versión anterior del odontograma</li>
+                            {% endfor %}
+                        </ul>
+                    </section>
+                {% endif %}
+
                 <section>
                     <h3>Versiones del borrador</h3>
                     {% for version in historia.versiones.all %}

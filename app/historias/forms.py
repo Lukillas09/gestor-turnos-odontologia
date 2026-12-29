@@ -6,8 +6,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from config.form_widgets import HtmlDateInput
-from odontogramas.domain import DIENTES_FDI
-from odontogramas.models import EstadoDental
+from odontogramas.selectors import registros_para_editor
+from odontogramas.services import interpretar_registros
 
 from .models import HistoriaClinica, validar_archivo_clinico
 from .services import validar_motivo_cambio
@@ -76,7 +76,7 @@ class HistoriaClinicaForm(forms.ModelForm):
         help_text="Explicá qué información corregiste o completaste.",
         widget=forms.Textarea(attrs={"rows": 2}),
     )
-    estados_odontograma = forms.CharField(
+    registros_dentales = forms.CharField(
         required=False,
         widget=forms.HiddenInput(),
     )
@@ -127,7 +127,9 @@ class HistoriaClinicaForm(forms.ModelForm):
             self.fields.pop("motivo_cambio", None)
 
         if not settings.ODONTOGRAMA_FEATURE_ENABLED:
-            self.fields.pop("estados_odontograma", None)
+            self.fields.pop("registros_dentales", None)
+        elif self.instance and self.instance.pk:
+            self.initial["registros_dentales"] = json.dumps(registros_para_editor(self.instance))
 
     def clean_motivo_cambio(self):
         motivo = self.cleaned_data.get("motivo_cambio")
@@ -146,54 +148,18 @@ class HistoriaClinicaForm(forms.ModelForm):
 
         return adjuntos
 
-    def clean_estados_odontograma(self):
-        valor = self.cleaned_data.get("estados_odontograma")
-
+    def clean_registros_dentales(self):
+        valor = self.cleaned_data.get("registros_dentales")
         if not valor:
-            return []
+            return None
 
         try:
-            datos = json.loads(valor)
-        except json.JSONDecodeError as exc:
+            items = json.loads(valor)
+        except json.JSONDecodeError as error:
             raise forms.ValidationError(
-                "No se pudieron interpretar los cambios del odontograma."
-            ) from exc
-
-        if not isinstance(datos, list):
-            raise forms.ValidationError("Los cambios del odontograma no son válidos.")
-
-        estados = []
-
-        for item in datos:
-            if not isinstance(item, dict):
-                raise forms.ValidationError("Los cambios del odontograma no son válidos.")
-
-            try:
-                diente = int(item.get("diente"))
-            except (TypeError, ValueError) as exc:
-                raise forms.ValidationError("El diente del odontograma no es válido.") from exc
-
-            cara = item.get("cara")
-            estado_clinico = item.get("estado_clinico")
-
-            if diente not in DIENTES_FDI:
-                raise forms.ValidationError("El diente del odontograma no es válido.")
-            if cara not in EstadoDental.CaraDental.values:
-                raise forms.ValidationError("La cara dental seleccionada no es válida.")
-            if estado_clinico not in EstadoDental.EstadoClinico.values:
-                raise forms.ValidationError("El estado clínico seleccionado no es válido.")
-
-            estados.append(
-                {
-                    "diente": diente,
-                    "cara": cara,
-                    "estado_clinico": estado_clinico,
-                    "observacion": (item.get("observacion") or "").strip(),
-                    "realizado": bool(item.get("realizado")),
-                }
-            )
-
-        return estados
+                "No se pudieron leer los cambios del odontograma."
+            ) from error
+        return interpretar_registros(items)
 
 
 class FinalizarHistoriaClinicaForm(forms.Form):
