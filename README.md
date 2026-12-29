@@ -14,9 +14,7 @@ Todas usan un consultorio, profesionales y pacientes ficticios.
 
 ### Lo que ve el paciente
 
-| Elegir motivo, día y horario | En el celular |
-| --- | --- |
-| ![Reserva de turno con motivos, calendario y resumen](docs/screenshots/readme/web-reserva.webp) | <img src="docs/screenshots/readme/web-reserva-celular.webp" alt="Reserva de turno en un celular" width="260"> |
+![Reserva de turno con motivos, calendario y resumen](docs/screenshots/readme/web-reserva.webp)
 
 ### Lo que usa el consultorio
 
@@ -27,6 +25,12 @@ Todas usan un consultorio, profesionales y pacientes ficticios.
 | ![Agenda semanal por profesional](docs/screenshots/readme/panel-semana.webp) | ![Solicitudes públicas con datos por revisar](docs/screenshots/readme/panel-solicitudes.webp) |
 | **Ficha del paciente** | **Historia clínica** |
 | ![Ficha con alertas clínicas](docs/screenshots/readme/panel-paciente.webp) | ![Línea de tiempo de la historia clínica](docs/screenshots/readme/panel-historia.webp) |
+
+### En el celular
+
+| Portada | Reserva | Panel Hoy |
+| --- | --- | --- |
+| <img src="docs/screenshots/readme/web-inicio-celular.webp" alt="Portada en un celular" width="240"> | <img src="docs/screenshots/readme/web-reserva-celular.webp" alt="Reserva de turno en un celular" width="240"> | <img src="docs/screenshots/readme/panel-hoy-celular.webp" alt="Panel interno en un celular" width="240"> |
 
 ## Qué resuelve
 
