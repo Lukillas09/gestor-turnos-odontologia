@@ -900,6 +900,7 @@ a.public-progress-label:hover {
 /* Sobresale 20px de la franja: el desenfoque aclara los bordes de la foto. */
 .public-home-cover img {
     width: calc(100% + 40px);
+    max-width: none;
     height: calc(100% + 40px);
     display: block;
     position: absolute;

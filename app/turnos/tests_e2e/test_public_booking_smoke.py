@@ -587,6 +587,9 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
                 self.page.get_by_role("link", name="Reservá tu turno").first.wait_for()
                 self.page.wait_for_timeout(150)
                 self._assert_centered(".public-home-hero")
+                foto = self.page.locator(".public-home-cover img").bounding_box()
+                self.assertLessEqual(foto["x"], 0)
+                self.assertGreaterEqual(foto["x"] + foto["width"], width)
                 self._assert_no_horizontal_overflow()
 
         self.page.set_viewport_size({"width": 390, "height": 844})
