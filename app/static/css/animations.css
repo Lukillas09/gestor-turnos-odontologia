@@ -40,8 +40,7 @@
     }
 }
 
-.public-home-hero-copy > *,
-.public-home-photo {
+.public-home-hero-copy > * {
     animation: entrar var(--motion-reveal) var(--ease-reveal) backwards;
 }
 
@@ -57,9 +56,8 @@
     animation-delay: 360ms;
 }
 
-.public-home-photo {
-    --entrar-desde: 40px;
-    animation-delay: 480ms;
+.public-home-cover img {
+    animation: aparecer var(--motion-reveal) ease;
 }
 
 /* Pasos: llega el globo, sube la tarjeta, se elige lo de adentro y la línea sigue hasta el próximo. */
@@ -241,7 +239,6 @@ html:has(.public-home-hero) {
 
     .trazo-dibujo path,
     .public-home-hero-copy > *,
-    .public-home-photo,
     .public-progress.is-advancing li.is-current .public-progress-bar::after {
         animation: none;
     }

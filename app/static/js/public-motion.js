@@ -83,7 +83,7 @@
         });
     }
 
-    preparar(".public-home-photo-wide, .public-home-final-card", CRECER);
+    preparar(".public-home-final-card", CRECER);
     // Sin escala: achicaría el mapa y su texto temblaría.
     preparar(".public-home-place", SUBIR_MAS);
     preparar(

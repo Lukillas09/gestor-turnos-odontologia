@@ -7,6 +7,10 @@
 
 {% block content %}
     <section class="public-home-hero" aria-labelledby="public-home-title">
+        <div class="public-home-cover"><img src="{% static 'images/dental-clinic-hero.webp' %}" width="1448" height="1086" alt=""></div>
+        {% if not configuracion_consultorio.logo_url %}
+            <div class="public-home-trazo">{% include "includes/trazo.html" with dibujar=True %}</div>
+        {% endif %}
         <div class="public-home-hero-copy">
             <h1 id="public-home-title">{{ configuracion_consultorio.titulo_portada }}</h1>
             <p class="public-home-lead">{{ configuracion_consultorio.texto_bienvenida }}</p>
@@ -18,16 +22,7 @@
             </div>
             <p class="public-home-note">No hace falta crear una cuenta ni recordar una contraseña.</p>
         </div>
-        {% if configuracion_consultorio.logo_url %}
-            <img class="public-home-photo" src="{% static 'images/dental-clinic-hero.webp' %}" width="1448" height="1086" alt="">
-        {% else %}
-            <div class="public-home-trazo">{% include "includes/trazo.html" with dibujar=True %}</div>
-        {% endif %}
     </section>
-
-    {% if not configuracion_consultorio.logo_url %}
-        <img class="public-home-photo public-home-photo-wide" src="{% static 'images/dental-clinic-hero.webp' %}" width="1448" height="1086" alt="">
-    {% endif %}
 
     {% if motivos_publicos %}
         <section class="public-home-section public-home-reasons" id="motivos" aria-labelledby="reasons-title">
