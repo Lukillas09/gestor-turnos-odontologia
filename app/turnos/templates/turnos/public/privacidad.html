@@ -33,6 +33,7 @@
         <ul>
             <li>Dar, confirmar, cambiar y cancelar turnos, y avisarte.</li>
             <li>Mantener tu registro como paciente y tu historia clínica.</li>
+            <li>Recordarte cuándo te convendría repetir un tratamiento o un control. Si no querés recibir estos recordatorios, avisanos y dejamos de mandártelos.</li>
             <li>Comprobar que sos vos cuando consultás tus turnos por la web.</li>
         </ul>
 
@@ -41,6 +42,7 @@
         <ul>
             <li><strong>Alojamiento del sitio, la base de datos y los archivos:</strong> guardan la información por cuenta del consultorio.</li>
             <li><strong>Envío de emails:</strong> recibe tu dirección y el contenido de los avisos, que pueden incluir tu nombre, el profesional, la fecha y el motivo del turno. Si el profesional te manda indicaciones por email, también recibe ese documento.</li>
+            <li><strong>WhatsApp:</strong> si el profesional te escribe por ahí, recibe tu teléfono y el mensaje, que puede incluir tu nombre, el tratamiento, la fecha de tu última visita y cuándo te convendría volver.</li>
             <li><strong>Google Calendar:</strong> si el profesional lo usa, recibe el día y la hora con el título «Turno odontológico», sin tu nombre ni tus datos.</li>
             {% if config.direccion_completa and config.mostrar_direccion %}<li><strong>Google Maps:</strong> el mapa de la página de inicio se carga desde Google, que puede recibir datos técnicos de tu navegador y usar sus propias cookies.</li>{% endif %}
             {% if turnstile_activo %}<li><strong>Cloudflare Turnstile:</strong> comprueba que el pedido lo hace una persona y recibe datos técnicos de tu navegador.</li>{% endif %}
@@ -68,7 +70,7 @@
         <p>LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.</p>
         <p><a href="https://www.argentina.gob.ar/aaip/datospersonales" target="_blank" rel="noopener noreferrer">Sitio de la Agencia de Acceso a la Información Pública<span class="sr-only"> (abre en otra pestaña)</span></a></p>
 
-        <p class="public-legal-date">Última actualización: 27 de diciembre de 2026.</p>
+        <p class="public-legal-date">Última actualización: 29 de diciembre de 2026.</p>
     </article>
 {% endwith %}
 {% endblock %}

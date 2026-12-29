@@ -1,8 +1,10 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 from .normalizacion import normalizar_documento, validar_dni
@@ -96,6 +98,8 @@ class Paciente(models.Model):
         related_name="pacientes_archivados",
     )
     motivo_archivado = models.TextField(blank=True)
+    # `db_default`: si se revierte el código, el anterior tiene que poder crear pacientes.
+    acepta_avisos_retorno = models.BooleanField(default=True, db_default=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
@@ -321,3 +325,127 @@ class PacienteOdontologo(models.Model):
 
     def __str__(self):
         return f"{self.paciente} - {self.odontologo}"
+
+
+class TratamientoRetorno(models.Model):
+    """Tratamiento que se repite y el plazo habitual de cada odontólogo para volver a citar."""
+
+    odontologo = models.ForeignKey(
+        "turnos.Odontologo",
+        on_delete=models.CASCADE,
+        related_name="tratamientos_retorno",
+    )
+    nombre = models.CharField(max_length=80)
+    meses = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(60)]
+    )
+    activo = models.BooleanField(default=True)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["nombre"]
+        verbose_name = "Tratamiento para volver a citar"
+        verbose_name_plural = "Tratamientos para volver a citar"
+        constraints = [
+            models.UniqueConstraint(
+                "odontologo",
+                Lower("nombre"),
+                name="uniq_tratamiento_retorno_por_odontologo",
+                violation_error_message="Ya tenés un tratamiento con ese nombre.",
+            )
+        ]
+
+    def __str__(self):
+        return self.nombre
+
+
+class RetornoPaciente(models.Model):
+    """Cuándo conviene volver a citar a un paciente por un tratamiento ya hecho."""
+
+    class Estado(models.TextChoices):
+        ACTIVO = "activo", "Activo"
+        REEMPLAZADO = "reemplazado", "Reemplazado por uno más nuevo"
+        DESCARTADO = "descartado", "Descartado"
+        SIN_RETORNO = "sin_retorno", "No hace falta que vuelva"
+        AUSENTE = "ausente", "No vino"
+
+    # Solo dejan constancia de que el turno ya se resolvió: no llevan tratamiento ni fecha.
+    ESTADOS_SIN_FECHA = (Estado.SIN_RETORNO, Estado.AUSENTE)
+
+    paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="retornos")
+    odontologo = models.ForeignKey(
+        "turnos.Odontologo",
+        on_delete=models.PROTECT,
+        related_name="retornos",
+    )
+    turno = models.ForeignKey(
+        "turnos.Turno",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="retornos",
+    )
+    tratamiento = models.ForeignKey(
+        TratamientoRetorno,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="retornos",
+    )
+    fecha_tratamiento = models.DateField()
+    fecha_retorno = models.DateField(null=True, blank=True)
+    mostrar_desde = models.DateField(null=True, blank=True)
+    estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ACTIVO)
+    # Cuenta cuántas veces se abrió WhatsApp: el sistema no puede saber si el mensaje se envió.
+    avisos = models.PositiveSmallIntegerField(default=0)
+    ultimo_aviso_en = models.DateTimeField(null=True, blank=True)
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="retornos_creados",
+    )
+    creado_en = models.DateTimeField(auto_now_add=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["fecha_retorno", "pk"]
+        verbose_name = "Paciente para volver a citar"
+        verbose_name_plural = "Pacientes para volver a citar"
+        indexes = [
+            models.Index(fields=["odontologo", "estado", "mostrar_desde"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["paciente", "odontologo", "tratamiento"],
+                condition=Q(estado="activo"),
+                name="uniq_retorno_activo",
+            ),
+            models.UniqueConstraint(
+                fields=["turno"],
+                condition=Q(estado__in=["sin_retorno", "ausente"]),
+                name="uniq_turno_sin_retorno",
+            ),
+            models.CheckConstraint(
+                name="retorno_datos_consistentes",
+                condition=(
+                    Q(
+                        estado__in=["sin_retorno", "ausente"],
+                        tratamiento__isnull=True,
+                        fecha_retorno__isnull=True,
+                        mostrar_desde__isnull=True,
+                    )
+                    | Q(
+                        estado__in=["activo", "reemplazado", "descartado"],
+                        tratamiento__isnull=False,
+                        fecha_retorno__gt=models.F("fecha_tratamiento"),
+                        mostrar_desde__isnull=False,
+                    )
+                ),
+            ),
+        ]
+
+    def __str__(self):
+        return f"Retorno {self.pk} ({self.get_estado_display()})"

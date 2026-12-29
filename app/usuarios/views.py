@@ -8,6 +8,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.generic import FormView, TemplateView
 
+from pacientes.retornos.selectors import retornos_por_citar, turnos_sin_definir
 from turnos.models import Turno
 from turnos.selectors import obtener_inicio_semana
 from turnos.solicitudes_publicas.selectors import (
@@ -23,6 +24,7 @@ from .roles import (
     puede_configurar_disponibilidad,
     puede_gestionar_consultorio,
     puede_revisar_solicitudes_publicas,
+    puede_volver_a_citar,
 )
 
 
@@ -153,6 +155,9 @@ class InicioView(TemplateView):
                 "url_alertas_administrativas": reverse("turnos:alertas_administrativas"),
             }
         )
+        if puede_volver_a_citar(usuario):
+            context["retornos_por_citar"] = retornos_por_citar(odontologo).count()
+            context["turnos_sin_definir"] = turnos_sin_definir(odontologo).count()
         return context
 
     def _obtener_rol_principal(self, usuario):

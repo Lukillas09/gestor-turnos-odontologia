@@ -278,6 +278,10 @@ class HistoriaClinicaDetailView(HistoriaClinicaOdontologoRequeridoMixin, DetailV
         )
         puede_editar = puede_editar_historia_clinica(self.request.user, self.object)
         context["puede_editar_historia"] = puede_editar
+        context["puede_programar_retorno"] = puede_editar or puede_enmendar_historia_clinica(
+            self.request.user,
+            self.object,
+        )
         context["puede_finalizar_historia"] = puede_editar
         context["puede_enmendar_historia"] = puede_enmendar_historia_clinica(
             self.request.user,

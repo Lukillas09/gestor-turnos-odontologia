@@ -3014,3 +3014,162 @@
 .internal-shell {
     font-variant-numeric: tabular-nums;
 }
+
+/* Volver a citar */
+.internal-shell .retornos-aviso {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.internal-shell .retornos-aviso .clinical-state-banner {
+    margin: 0;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.internal-shell .retornos-aviso .clinical-state-banner:hover strong {
+    text-decoration: underline;
+}
+
+.internal-shell .retornos-pestanas {
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: var(--space-4);
+    overflow-x: auto;
+}
+
+.internal-shell .retornos-pestanas a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.internal-shell .retornos-ayuda {
+    margin: 0 0 var(--space-4);
+    color: var(--muted);
+}
+
+.internal-shell .retornos-subtitulo {
+    margin: var(--space-6) 0 var(--space-1);
+}
+
+.internal-shell .turno-card-main .retorno-advertencia {
+    margin-top: var(--space-2);
+    color: var(--warning-text);
+    font-weight: 700;
+}
+
+.internal-shell .retorno-advertencia .ui-icon {
+    vertical-align: -0.2em;
+}
+
+.internal-shell .retorno-acciones form {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.internal-shell .retorno-mas {
+    display: grid;
+    justify-items: end;
+}
+
+.internal-shell .retorno-mas > summary {
+    list-style: none;
+}
+
+.internal-shell .retorno-mas > summary::-webkit-details-marker {
+    display: none;
+}
+
+.internal-shell .retorno-mas-panel {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.internal-shell .retorno-mas-panel label {
+    width: 100%;
+    font-size: var(--font-sm);
+    text-align: right;
+}
+
+.internal-shell .retorno-mas-panel input[type="date"] {
+    width: auto;
+}
+
+.internal-shell .retorno-tratamientos {
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+
+.internal-shell .retorno-tratamientos legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+    font-weight: 700;
+}
+
+.internal-shell .retorno-tratamientos > div:first-of-type {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.internal-shell .retorno-tratamientos label {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-4);
+    background: var(--surface);
+    cursor: pointer;
+}
+
+.internal-shell .retorno-tratamientos label:has(input:checked) {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.internal-shell .retorno-tratamientos input {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+}
+
+@media (max-width: 767px) {
+    .internal-shell .retornos .turno-list-card {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .internal-shell .clinical-turnos .retorno-acciones {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .internal-shell .retorno-acciones form > .button {
+        flex: 1 1 auto;
+    }
+
+    .internal-shell .retorno-mas,
+    .internal-shell .retorno-mas-panel {
+        justify-items: stretch;
+    }
+
+    .internal-shell .retorno-mas-panel input[type="date"] {
+        flex: 1 1 10rem;
+        min-width: 0;
+    }
+
+    .internal-shell .retorno-mas-panel label {
+        text-align: left;
+    }
+}

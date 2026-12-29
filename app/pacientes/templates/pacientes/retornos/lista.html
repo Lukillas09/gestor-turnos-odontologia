@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Volver a citar | Gestor de Turnos{% endblock %}
+
+{% block content %}
+<div class="clinical-turnos retornos">
+    <header class="internal-page-heading turnos-page-heading">
+        <div>
+            <h1>Volver a citar</h1>
+            <p class="subtitle">Pacientes a los que les toca repetir un tratamiento o un control.</p>
+        </div>
+        <a class="button button-secondary" href="{% url 'retornos:tratamientos' %}">{% include "includes/icon.html" with name="settings" %} Tratamientos y plazos</a>
+    </header>
+
+    <nav class="segmented-control retornos-pestanas" aria-label="Listas para volver a citar">
+        {% for pestana in pestanas %}
+            <a{% if pestana.vista == vista %} class="is-active" aria-current="page"{% endif %} href="?vista={{ pestana.vista }}">{{ pestana.nombre }} ({{ pestana.cantidad }})</a>
+        {% endfor %}
+    </nav>
+
+    {% if sin_tratamientos %}
+        {% url 'retornos:tratamientos' as url_tratamientos %}
+        {% include "includes/empty_state.html" with icon_name="settings" title="Primero, tus tratamientos" description="Cargá qué tratamientos se repiten y cada cuántos meses. Después, al terminar una atención, elegís uno y el aviso aparece solo." action_url=url_tratamientos action_label="Cargar tratamientos" %}
+    {% elif vista == "sin_definir" %}
+        <p class="retornos-ayuda">Turnos confirmados de los últimos 30 días. Indicá si el paciente tiene que volver, así no se pierde ningún aviso.</p>
+        {% if items %}
+            <section class="turno-card-list" aria-label="Turnos sin definir">
+                {% for turno in items %}
+                    <article class="turno-list-card">
+                        <div class="turno-card-time"><span>Turno</span><strong>{{ turno.fecha|date:"d/m/Y" }}</strong><small>{{ turno.hora_inicio|time:"H:i" }}</small></div>
+                        <div class="turno-card-main">
+                            <h2><a class="text-link" href="{% url 'pacientes:detalle' turno.paciente_id %}">{{ turno.paciente }}</a></h2>
+                            <p>{{ turno.tipo_turno_nombre_snapshot|default:turno.motivo|default:"Sin motivo cargado" }}</p>
+                        </div>
+                        <div class="turno-card-status retorno-acciones">
+                            <a class="button button-small" href="{% url 'retornos:crear' turno.paciente_id %}?turno={{ turno.pk }}">{% include "includes/icon.html" with name="calendar" %} ¿Cuándo vuelve?</a>
+                            <form method="post" action="{% url 'retornos:turno_sin_retorno' turno.pk %}">
+                                {% csrf_token %}
+                                <button class="button button-secondary button-small" type="submit" name="estado" value="sin_retorno">No hace falta</button>
+                                <button class="button button-secondary button-small" type="submit" name="estado" value="ausente">No vino</button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </section>
+        {% else %}
+            {% include "includes/empty_state.html" with icon_name="check" title="No hay turnos sin definir" description="Cuando pase un turno confirmado, va a aparecer acá para que indiques si el paciente vuelve." %}
+        {% endif %}
+    {% else %}
+        {% if vista == "sin_respuesta" %}<p class="retornos-ayuda">Ya les escribiste dos veces y no sacaron turno. Podés llamarlos, posponer el aviso o descartarlo.</p>{% endif %}
+        {% if items %}
+            <section class="turno-card-list" aria-label="Pacientes">
+                {% for retorno in items %}{% include "pacientes/retornos/includes/tarjeta.html" %}{% endfor %}
+            </section>
+        {% elif vista == "por_citar" %}
+            {% include "includes/empty_state.html" with icon_name="check" title="No hay pacientes para escribir hoy" description="Aparecen 15 días antes de la fecha en que les toca volver." %}
+        {% else %}
+            {% include "includes/empty_state.html" with icon_name="calendar" title="No hay pacientes en esta lista" %}
+        {% endif %}
+
+        {% if avisados_hoy %}
+            <h2 class="retornos-subtitulo">Abriste WhatsApp hoy</h2>
+            <p class="retornos-ayuda">Si no llegaste a enviar el mensaje, tocá "No lo envié".</p>
+            <section class="turno-card-list" aria-label="Avisados hoy">
+                {% for retorno in avisados_hoy %}{% include "pacientes/retornos/includes/tarjeta.html" with avisado_hoy=True %}{% endfor %}
+            </section>
+        {% endif %}
+    {% endif %}
+
+    {% if is_paginated %}
+        <div class="pagination-actions turno-detail-actions">
+            {% if page_obj.has_previous %}<a class="button button-secondary" href="?vista={{ vista }}&amp;page={{ page_obj.previous_page_number }}">Anterior</a>{% endif %}
+            <span class="muted">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a class="button button-secondary" href="?vista={{ vista }}&amp;page={{ page_obj.next_page_number }}">Siguiente</a>{% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}<script src="{% static 'js/retornos.js' %}" defer></script>{% endblock %}

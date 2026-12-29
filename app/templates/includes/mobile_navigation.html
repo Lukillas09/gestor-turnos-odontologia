@@ -4,10 +4,13 @@
     {% if puede_ver_pacientes %}<a class="mobile-nav-link{% if seccion_panel == 'pacientes' %} is-active{% endif %}" href="{% url 'pacientes:lista' %}"{% if seccion_panel == 'pacientes' %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="patients" %}<span>Pacientes</span></a>{% endif %}
     {% if puede_revisar_solicitudes_publicas %}<a class="mobile-nav-link{% if seccion_panel == 'solicitudes' %} is-active{% endif %}" href="{% url 'turnos:solicitudes_publicas' %}"{% if seccion_panel == 'solicitudes' %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="send" %}<span>Solicitudes</span></a>{% endif %}
     <details class="mobile-more" data-mobile-more>
-        <summary{% if seccion_panel == 'configuracion' %} class="is-active"{% endif %} aria-label="Abrir más opciones" aria-expanded="false" aria-controls="mobile-more-panel">{% include "includes/icon.html" with name="more" %}<span>Más</span></summary>
+        <summary{% if seccion_panel == 'configuracion' or seccion_panel == 'retornos' %} class="is-active"{% endif %} aria-label="Abrir más opciones" aria-expanded="false" aria-controls="mobile-more-panel">{% include "includes/icon.html" with name="more" %}<span>Más</span></summary>
         <span class="mobile-more-overlay" data-mobile-more-close aria-hidden="true"></span>
         <div class="mobile-more-panel" id="mobile-more-panel" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title">
             <div class="mobile-more-title"><h2 id="mobile-more-title">Más opciones</h2><button class="button button-icon button-secondary" type="button" data-mobile-more-close aria-label="Cerrar menú">{% include "includes/icon.html" with name="close" %}</button></div>
+            {% if puede_volver_a_citar %}
+            <div class="mobile-more-links"><a class="mobile-more-link" href="{% url 'retornos:lista' %}"{% if seccion_panel == 'retornos' %} aria-current="page"{% endif %}>{% include "includes/icon.html" with name="refresh" %} Volver a citar</a></div>
+            {% endif %}
             {% if puede_configurar_consultorio or puede_ver_configuracion_servicios or puede_ver_excepciones_agenda or puede_conectar_google_calendar %}
             <h3 class="mobile-more-group">Configuración</h3>
             <div class="mobile-more-links">

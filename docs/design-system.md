@@ -63,6 +63,7 @@ Cada pantalla del panel tiene un único nombre, igual en el menú, el título y 
 | Hoy | Resumen y turnos del día (`/inicio/`). |
 | Agenda | Día, Semana y Lista: las tres vistas se cambian con el mismo selector. |
 | Pacientes | Directorio, fichas e historias. |
+| Volver a citar | Pacientes a los que les toca repetir un tratamiento. Solo odontólogos; en móvil está en Más. |
 | Solicitudes | Turnos de la web con datos por revisar y alertas administrativas. |
 | Configuración | Perfil del consultorio, Servicios, Bloqueos y Google Calendar. |
 

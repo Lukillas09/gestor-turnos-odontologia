@@ -65,12 +65,23 @@ Responsabilidades:
 - Derivación/asignación a otro odontólogo.
 - Borrado seguro con confirmaciones.
 - Perfil clínico del paciente.
+- Avisos para volver a citar (`pacientes/retornos/`).
 
 Modelos:
 
 - `Paciente`
 - `FichaOdontologica`
 - `PacienteOdontologo`
+- `TratamientoRetorno`
+- `RetornoPaciente`
+
+Volver a citar:
+
+- El odontólogo registra qué hizo y cuándo vuelve el paciente; no se deduce del turno, porque `Turno` no guarda asistencia y un mismo servicio puede cubrir tratamientos con plazos distintos.
+- Hay un solo retorno activo por paciente, odontólogo y tratamiento. Uno más nuevo reemplaza al anterior.
+- La lista se calcula al abrirla: no hay tareas programadas. Un turno futuro con ese odontólogo saca al paciente de la lista y cancelarlo lo devuelve.
+- El botón redirige a `wa.me` con el mensaje escrito y anota "WhatsApp abierto". El sistema no envía mensajes ni sabe si se enviaron.
+- Si el teléfono es ambiguo, no se arma el enlace y se pide revisarlo (`pacientes/retornos/whatsapp.py`).
 
 Notas:
 
@@ -251,6 +262,9 @@ URLs internas:
 /perfil/
 /perfil/contrasena/
 /pacientes/
+/volver-a-citar/
+/volver-a-citar/paciente/<paciente_id>/
+/volver-a-citar/tratamientos/
 /turnos/
 /turnos/agenda/dia/
 /turnos/agenda/semana/
@@ -357,6 +371,7 @@ Odontólogo:
 - Puede editar entradas clinicas propias.
 - Puede gestionar excepciones solo de su propia agenda; no puede crear bloqueos globales ni modificar excepciones de otro odontólogo.
 - Puede conectar su propia cuenta de Google Calendar.
+- Ve y gestiona solo sus propios avisos para volver a citar. Recepción y administración no acceden.
 
 Lectura clinica compartida y emergencia:
 

@@ -10,6 +10,7 @@
         <div class="header-actions">
             <a class="button button-secondary" href="{% url 'historias:lista_paciente' historia.paciente.pk %}">{% include "includes/icon.html" with name="arrow-left" %} Volver</a>
             <a class="button button-secondary" href="{% url 'historias:exportar' historia.pk %}">{% include "includes/icon.html" with name="attachment" %} Exportar</a>
+            {% if puede_programar_retorno %}<a class="button button-secondary" href="{% url 'retornos:crear' historia.paciente_id %}?historia={{ historia.pk }}">{% include "includes/icon.html" with name="calendar" %} ¿Cuándo vuelve?</a>{% endif %}
             {% if puede_editar_historia %}<a class="button button-secondary" href="{% url 'historias:editar' historia.pk %}">{% include "includes/icon.html" with name="edit" %} Editar borrador</a>{% endif %}
             {% if puede_finalizar_historia %}<button class="button" type="button" data-finalize-open>{% include "includes/icon.html" with name="lock" %} Finalizar</button>{% endif %}
             {% if puede_enmendar_historia and integridad_inicializada %}<a class="button" href="{% url 'historias:crear_enmienda' historia.pk %}">{% include "includes/icon.html" with name="plus" %} Agregar enmienda</a>{% endif %}

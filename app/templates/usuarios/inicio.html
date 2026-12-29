@@ -25,6 +25,17 @@
         </div>
     </header>
 
+    {% if retornos_por_citar or turnos_sin_definir %}
+        <section class="retornos-aviso" aria-label="Volver a citar">
+            {% if retornos_por_citar %}
+                <a class="clinical-state-banner clinical-state-draft" href="{% url 'retornos:lista' %}">{% include "includes/icon.html" with name="refresh" %}<div><strong>{{ retornos_por_citar }} paciente{{ retornos_por_citar|pluralize }} para volver a citar</strong><span>Les toca repetir un tratamiento. Escribiles por WhatsApp.</span></div></a>
+            {% endif %}
+            {% if turnos_sin_definir %}
+                <a class="clinical-state-banner" href="{% url 'retornos:lista' %}?vista=sin_definir">{% include "includes/icon.html" with name="calendar" %}<div><strong>{{ turnos_sin_definir }} turno{{ turnos_sin_definir|pluralize }} sin definir</strong><span>Indicá si el paciente tiene que volver.</span></div></a>
+            {% endif %}
+        </section>
+    {% endif %}
+
     <section class="metric-grid dashboard-metric-grid" aria-label="Resumen de agenda">
         <a class="metric-card dashboard-metric dashboard-metric-blue" href="{{ url_turnos_hoy }}">
             <span class="dashboard-metric-icon">{% include "includes/icon.html" with name="calendar" %}</span>

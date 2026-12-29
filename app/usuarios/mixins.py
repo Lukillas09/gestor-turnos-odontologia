@@ -8,6 +8,7 @@ from .roles import (
     puede_gestionar_historias_clinicas,
     puede_ver_pacientes,
     puede_ver_turnos,
+    puede_volver_a_citar,
 )
 
 
@@ -42,6 +43,11 @@ class VerTurnosRequeridoMixin(RolRequeridoMixin):
 class GoogleCalendarRequeridoMixin(RolRequeridoMixin):
     def test_func(self):
         return puede_conectar_google_calendar(self.request.user)
+
+
+class VolverACitarRequeridoMixin(RolRequeridoMixin):
+    def test_func(self):
+        return puede_volver_a_citar(self.request.user)
 
 
 class HistoriaClinicaOdontologoRequeridoMixin(RolRequeridoMixin):

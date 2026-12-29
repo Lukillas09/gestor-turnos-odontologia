@@ -91,6 +91,11 @@ def puede_conectar_google_calendar(usuario):
     return usuario.is_authenticated and obtener_odontologo_del_usuario(usuario) is not None
 
 
+def puede_volver_a_citar(usuario):
+    """Solo el odontólogo: los avisos nombran tratamientos y recepción no los ve."""
+    return obtener_odontologo_del_usuario(usuario) is not None
+
+
 def puede_gestionar_historias_clinicas(usuario):
     return usuario.is_authenticated and (
         usuario.is_superuser or obtener_odontologo_del_usuario(usuario) is not None

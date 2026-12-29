@@ -13,6 +13,7 @@ from .roles import (
     puede_ver_configuracion_servicios,
     puede_ver_pacientes,
     puede_ver_turnos,
+    puede_volver_a_citar,
 )
 
 SECCIONES_POR_NAMESPACE = {
@@ -20,6 +21,7 @@ SECCIONES_POR_NAMESPACE = {
     "historias": "pacientes",
     "indicaciones": "pacientes",
     "odontogramas": "pacientes",
+    "retornos": "retornos",
     "consultorio": "configuracion",
 }
 RUTAS_DE_CONFIGURACION = {
@@ -89,6 +91,7 @@ def permisos_usuario(request):
         "puede_configurar_disponibilidad": puede_configurar_disponibilidad(usuario),
         "puede_conectar_google_calendar": puede_conectar_google_calendar(usuario),
         "puede_gestionar_historias_clinicas": puede_gestionar_historias_clinicas(usuario),
+        "puede_volver_a_citar": puede_volver_a_citar(usuario),
         "odontograma_feature_enabled": settings.ODONTOGRAMA_FEATURE_ENABLED,
         "acceso_clinico_emergencia": acceso_clinico_emergencia,
     }
