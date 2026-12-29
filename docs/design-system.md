@@ -92,7 +92,7 @@ Cada color de marca tiene una función:
 
 El logo por defecto es `includes/trazo.html`, un SVG calcado del PNG original. Si el consultorio carga su propio logo, se muestra ese archivo y el trazo no aparece. Sobre verde profundo (barra lateral y portada), `--public-trazo` se aclara a `#d9b26a`.
 
-El ícono de la pestaña (`images/favicon.svg`) es la parte del trazo que dibuja la muela, en dorado claro sobre `--public-accent`. `apple-touch-icon.png` es la misma imagen a 180 px, sin esquinas redondeadas. No cambia con el logo que cargue el consultorio.
+El ícono de la pestaña (`images/favicon.svg`) es el trazo completo en `--public-trazo` sobre blanco, con la línea más gruesa para que se lea a 16 px. `apple-touch-icon.png` es el mismo dibujo a 180 px, con la línea más fina y sin esquinas redondeadas. No cambia con el logo que cargue el consultorio.
 
 ## Movimiento
 

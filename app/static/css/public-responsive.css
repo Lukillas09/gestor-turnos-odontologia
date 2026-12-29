@@ -412,8 +412,10 @@
         font-size: 1.75rem;
     }
 
+    /* Entran deslizando de costado; si hay uno solo, queda centrado. */
     .public-home-team-grid {
-        grid-template-columns: none;
+        display: grid;
+        justify-content: safe center;
         grid-auto-flow: column;
         grid-auto-columns: minmax(220px, 78%);
         overflow-x: auto;

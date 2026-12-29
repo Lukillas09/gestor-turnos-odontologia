@@ -587,6 +587,8 @@ class PublicBookingSmokeE2ETests(StaticLiveServerTestCase):
                 self.page.get_by_role("link", name="Reservá tu turno").first.wait_for()
                 self.page.wait_for_timeout(150)
                 self._assert_centered(".public-home-hero")
+                # Un solo profesional: su tarjeta va al medio, sin hueco al costado.
+                self._assert_centered(".public-home-team-card")
                 foto = self.page.locator(".public-home-cover img").bounding_box()
                 self.assertLessEqual(foto["x"], 0)
                 self.assertGreaterEqual(foto["x"] + foto["width"], width)
