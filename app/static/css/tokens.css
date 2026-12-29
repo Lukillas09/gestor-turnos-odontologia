@@ -94,7 +94,7 @@
 
     /* Marca: verde para acciones y selección, salvia para bandas, bronce para avisos.
        El dorado del trazo no alcanza contraste de texto: solo línea, avance y foco. */
-    --public-bg: #ffffff;
+    --public-bg: var(--public-surface-soft);
     --public-surface: #ffffff;
     --public-surface-soft: #eff5f1;
     --public-text: #16291f;

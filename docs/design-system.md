@@ -78,19 +78,19 @@ La sección activa la calcula `obtener_seccion_panel` (`usuarios/context_process
 
 ## Iconografía e ilustraciones
 
-`includes/icon.html` contiene SVG de trazo redondeado, `currentColor` y tamaño estable. La excepción es `whatsapp`: usa el logo y el verde de la marca, sin recolorear. Las ilustraciones originales están en `app/static/images/`: calendario vacío y sin resultados. La landing usa la fotografía `dental-clinic-hero.webp`.
+`includes/icon.html` contiene SVG de trazo redondeado, `currentColor` y tamaño estable. La excepción es `whatsapp`: usa el logo y el verde de la marca, sin recolorear. Las ilustraciones originales están en `app/static/images/`: calendario vacío y sin resultados. La portada usa la fotografía `dental-clinic-hero.webp` difuminada, de lado a lado, con un velo verde y el texto blanco centrado encima.
 
 ## Experiencia pública V3
 
-La superficie pública usa los tokens `--public-*` (blanco, verde y salvia), Fraunces para titulares, botón primario en `--public-accent` y componentes propios: header, línea de avance, footer público y chip de estado. El detalle de pantallas, decisiones y criterios de accesibilidad está en [Interfaz UI/UX V3](ui-ux-v3.md).
+La superficie pública usa los tokens `--public-*` (salvia de fondo, tarjetas blancas y verde), Fraunces para titulares, botón primario en `--public-accent` y componentes propios: header, línea de avance, footer público y chip de estado. El detalle de pantallas, decisiones y criterios de accesibilidad está en [Interfaz UI/UX V3](ui-ux-v3.md).
 
 Cada color de marca tiene una función:
 
-- Verde (`--public-accent`, `--public-accent-strong`): acciones y selección. Salvia (`--public-accent-soft`): bandas, fechas e íconos.
+- Verde (`--public-accent`, `--public-accent-strong`): acciones y selección. Salvia (`--public-accent-soft`): bandas, fechas e íconos. Salvia clara (`--public-bg`): fondo de página; lo que va directo sobre ella es blanco o `--public-accent-soft`, porque `--public-surface-soft` es el mismo color y no se vería.
 - Bronce sobre arena (`--public-warning-text`, `--public-warning-bg`): avisos y pendientes.
 - Dorado (`--public-trazo`): solo el trazo, el paso actual y el foco. No llega a 4,5:1 sobre blanco, así que nunca va en texto.
 
-El logo por defecto es `includes/trazo.html`, un SVG calcado del PNG original. Si el consultorio carga su propio logo, se muestra ese archivo y el trazo no aparece. Sobre la barra lateral, verde profundo, `--public-trazo` se aclara a `#d9b26a`.
+El logo por defecto es `includes/trazo.html`, un SVG calcado del PNG original. Si el consultorio carga su propio logo, se muestra ese archivo y el trazo no aparece. Sobre verde profundo (barra lateral y portada), `--public-trazo` se aclara a `#d9b26a`.
 
 El ícono de la pestaña (`images/favicon.svg`) es la parte del trazo que dibuja la muela, en dorado claro sobre `--public-accent`. `apple-touch-icon.png` es la misma imagen a 180 px, sin esquinas redondeadas. No cambia con el logo que cargue el consultorio.
 

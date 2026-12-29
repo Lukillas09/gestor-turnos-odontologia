@@ -277,10 +277,6 @@
 
 /* Rediseño público V3: portada */
 @media (max-width: 1023px) {
-    .public-home-hero {
-        padding-top: var(--space-6);
-    }
-
     .public-home-section,
     .public-home-band {
         padding: 64px 0;
@@ -298,12 +294,13 @@
 
 @media (max-width: 767px) {
     .public-home-hero {
-        gap: var(--space-5);
-        padding: var(--space-5) 0 0;
+        min-height: 0;
+        padding: 56px 0;
     }
 
-    .public-home-hero {
-        grid-template-columns: minmax(0, 1fr);
+    /* El texto ocupa todo el ancho: el velo es parejo para que se lea hasta el borde. */
+    .public-home-cover::after {
+        background: rgba(22, 53, 41, 0.8);
     }
 
     .public-home-steps {
@@ -331,17 +328,6 @@
         bottom: -24px;
         left: calc(var(--globo) / 2 - 1px);
         transform-origin: top;
-    }
-
-    .public-home-trazo {
-        max-width: 190px;
-        order: -1;
-    }
-
-    .public-home-photo-wide {
-        margin-top: var(--space-5);
-        border-radius: 20px;
-        aspect-ratio: 3 / 2;
     }
 
     .public-home-reasons ul {
@@ -400,6 +386,7 @@
     }
 
     .public-home-actions {
+        width: 100%;
         flex-direction: column;
     }
 
